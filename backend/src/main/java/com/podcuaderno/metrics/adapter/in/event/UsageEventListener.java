@@ -26,7 +26,7 @@ class UsageEventListener {
 
     @ApplicationModuleListener
     void on(NotebookCreated event) {
-        recordUsageEvent.record(
-                new RecordUsageEventCommand(event.ownerId(), UsageEventType.NOTEBOOK_CREATED, 0, event.occurredAt()));
+        recordUsageEvent.record(new RecordUsageEventCommand(
+                event.ownerId(), UsageEventType.NOTEBOOK_CREATED, event.characters(), event.occurredAt()));
     }
 }

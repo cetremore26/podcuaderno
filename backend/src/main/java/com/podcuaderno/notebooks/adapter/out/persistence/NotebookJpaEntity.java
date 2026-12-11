@@ -7,15 +7,20 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Persistable;
 
+/** Implements {@link Persistable} so saving a new notebook persists it with its children, without a select each. */
 @Entity
 @Table(name = "notebooks")
-class NotebookJpaEntity {
+class NotebookJpaEntity implements Persistable<UUID> {
 
     @Id
     private UUID id;
@@ -37,6 +42,9 @@ class NotebookJpaEntity {
     @OrderBy("position")
     private List<TopicJpaEntity> topics = new ArrayList<>();
 
+    @Transient
+    private boolean newRow;
+
     protected NotebookJpaEntity() {}
 
     NotebookJpaEntity(
@@ -47,6 +55,18 @@ class NotebookJpaEntity {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.topics = new ArrayList<>(topics);
+        this.newRow = true;
+    }
+
+    @PostLoad
+    @PostPersist
+    void markStored() {
+        newRow = false;
+    }
+
+    @Override
+    public boolean isNew() {
+        return newRow;
     }
 
     void rename(String newTitle, Instant newUpdatedAt) {
@@ -54,7 +74,8 @@ class NotebookJpaEntity {
         this.updatedAt = newUpdatedAt;
     }
 
-    UUID getId() {
+    @Override
+    public UUID getId() {
         return id;
     }
 

@@ -45,11 +45,11 @@ class UsageEventListenerModuleTests {
     }
 
     @Test
-    void recordsANotebookCreation(Scenario scenario) {
+    void recordsANotebookCreationWithItsCharacters(Scenario scenario) {
         UserId owner = UserId.newId();
 
-        scenario.publish(new NotebookCreated(UUID.randomUUID(), owner, Instant.now()))
+        scenario.publish(new NotebookCreated(UUID.randomUUID(), owner, 1_234, Instant.now()))
                 .andWaitForStateChange(() -> countOf(owner, "NOTEBOOK_CREATED"), count -> count == 1)
-                .andVerify(count -> assertThat(charactersOf(owner)).isZero());
+                .andVerify(count -> assertThat(charactersOf(owner)).isEqualTo(1_234));
     }
 }
