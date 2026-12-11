@@ -7,6 +7,7 @@ import com.podcuaderno.IntegrationTest;
 import com.podcuaderno.identity.application.port.out.ConsentRepository;
 import com.podcuaderno.identity.application.port.out.EmailVerificationTokenRepository;
 import com.podcuaderno.identity.application.port.out.PasswordResetTokenRepository;
+import com.podcuaderno.identity.application.port.out.RefreshTokenRepository;
 import com.podcuaderno.identity.application.port.out.UserRepository;
 import com.podcuaderno.identity.domain.model.Consent;
 import com.podcuaderno.identity.domain.model.ConsentId;
@@ -17,6 +18,7 @@ import com.podcuaderno.identity.domain.model.PasswordHash;
 import com.podcuaderno.identity.domain.model.PasswordResetToken;
 import com.podcuaderno.identity.domain.model.PasswordResetTokenId;
 import com.podcuaderno.identity.domain.model.PrivacyPolicy;
+import com.podcuaderno.identity.domain.model.RefreshToken;
 import com.podcuaderno.identity.domain.model.Role;
 import com.podcuaderno.identity.domain.model.TokenHash;
 import com.podcuaderno.identity.domain.model.User;
@@ -49,6 +51,9 @@ class IdentityPersistenceIntegrationTests {
 
     @Autowired
     private PasswordResetTokenRepository resetTokens;
+
+    @Autowired
+    private RefreshTokenRepository refreshTokens;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -226,6 +231,33 @@ class IdentityPersistenceIntegrationTests {
                 .orElseThrow()
                 .token()
                 .usedAt();
+    }
+
+    @Test
+    void revokesEveryRefreshTokenOfTheUser() {
+        User user = savedUser();
+        User other = savedUser();
+        RefreshToken first =
+                RefreshToken.issue(user.id(), TokenHash.of(UUID.randomUUID().toString()), NOW);
+        RefreshToken second =
+                RefreshToken.issue(user.id(), TokenHash.of(UUID.randomUUID().toString()), NOW);
+        RefreshToken othersToken =
+                RefreshToken.issue(other.id(), TokenHash.of(UUID.randomUUID().toString()), NOW);
+        refreshTokens.save(first);
+        refreshTokens.save(second);
+        refreshTokens.save(othersToken);
+
+        transaction.executeWithoutResult(status -> refreshTokens.revokeAllOf(user.id(), NOW.plusSeconds(60)));
+
+        assertThat(refreshTokens.findByHash(first.tokenHash()).orElseThrow().revokedAt())
+                .contains(NOW.plusSeconds(60));
+        assertThat(refreshTokens.findByHash(second.tokenHash()).orElseThrow().revokedAt())
+                .contains(NOW.plusSeconds(60));
+        assertThat(refreshTokens
+                        .findByHash(othersToken.tokenHash())
+                        .orElseThrow()
+                        .revokedAt())
+                .isEmpty();
     }
 
     @Test
