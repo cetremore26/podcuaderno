@@ -10,13 +10,23 @@ import java.util.List;
 /** Fake of {@link EmailSender} that keeps the sent emails, for service tests. */
 class FakeEmailSender implements EmailSender {
 
-    record SentEmail(EmailAddress to, OpaqueToken token, Instant expiresAt) {}
+    enum EmailKind {
+        VERIFICATION,
+        PASSWORD_RESET
+    }
+
+    record SentEmail(EmailKind kind, EmailAddress to, OpaqueToken token, Instant expiresAt) {}
 
     private final List<SentEmail> sent = new ArrayList<>();
 
     @Override
     public void sendVerificationEmail(EmailAddress to, OpaqueToken token, Instant expiresAt) {
-        sent.add(new SentEmail(to, token, expiresAt));
+        sent.add(new SentEmail(EmailKind.VERIFICATION, to, token, expiresAt));
+    }
+
+    @Override
+    public void sendPasswordResetEmail(EmailAddress to, OpaqueToken token, Instant expiresAt) {
+        sent.add(new SentEmail(EmailKind.PASSWORD_RESET, to, token, expiresAt));
     }
 
     List<SentEmail> sent() {

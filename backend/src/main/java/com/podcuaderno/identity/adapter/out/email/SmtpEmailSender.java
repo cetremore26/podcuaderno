@@ -16,6 +16,8 @@ class SmtpEmailSender implements EmailSender {
 
     static final String VERIFICATION_SUBJECT = "Activa tu cuenta de Podcuaderno";
     static final String VERIFICATION_PATH = "/verificar-correo#token=";
+    static final String RECOVERY_SUBJECT = "Restablece tu contraseña de Podcuaderno";
+    static final String RECOVERY_PATH = "/restablecer-contrasena#token=";
 
     private static final String VERIFICATION_TEXT = """
             Hola:
@@ -25,6 +27,18 @@ class SmtpEmailSender implements EmailSender {
             %s
 
             El enlace vence en 24 horas y solo sirve una vez. Si no creaste esta cuenta, ignora este mensaje.
+
+            Equipo de Podcuaderno
+            """;
+
+    private static final String RECOVERY_TEXT = """
+            Hola:
+
+            Recibimos una solicitud para cambiar la contraseña de tu cuenta de Podcuaderno. Para elegir una nueva, abre este enlace:
+
+            %s
+
+            El enlace vence en 30 minutos y solo sirve una vez. Si no pediste el cambio, ignora este mensaje: tu contraseña sigue igual.
 
             Equipo de Podcuaderno
             """;
@@ -39,13 +53,25 @@ class SmtpEmailSender implements EmailSender {
 
     @Override
     public void sendVerificationEmail(EmailAddress to, OpaqueToken token, Instant expiresAt) {
+        send(to, VERIFICATION_SUBJECT, VERIFICATION_TEXT.formatted(link(VERIFICATION_PATH, token)));
+    }
+
+    @Override
+    public void sendPasswordResetEmail(EmailAddress to, OpaqueToken token, Instant expiresAt) {
+        send(to, RECOVERY_SUBJECT, RECOVERY_TEXT.formatted(link(RECOVERY_PATH, token)));
+    }
+
+    private String link(String path, OpaqueToken token) {
         // The token goes in the fragment so it never reaches server logs or the Referer header (ADR-0009).
-        String link = properties.frontendUrl() + VERIFICATION_PATH + token.value();
+        return properties.frontendUrl() + path + token.value();
+    }
+
+    private void send(EmailAddress to, String subject, String text) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(properties.from());
         message.setTo(to.value());
-        message.setSubject(VERIFICATION_SUBJECT);
-        message.setText(VERIFICATION_TEXT.formatted(link));
+        message.setSubject(subject);
+        message.setText(text);
         mailSender.send(message);
     }
 }
