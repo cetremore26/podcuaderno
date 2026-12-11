@@ -59,6 +59,16 @@ springBoot { buildInfo { excludes = setOf("time") } } // exposes version in /act
 tasks.bootJar { archiveFileName = "podcuaderno.jar" }
 tasks.jar { enabled = false }
 
+// Downloads everything bootJar needs, so the Docker build keeps it in a cacheable layer
+// and then packages the jar with --offline (see Dockerfile).
+tasks.register("resolveDependencies") {
+    description = "Downloads the dependencies needed to build the application jar."
+    val classpaths = listOf("compileClasspath", "annotationProcessor", "productionRuntimeClasspath")
+            .map { configurations.named(it) }
+    doLast { classpaths.forEach { it.get().resolve() } }
+    notCompatibleWithConfigurationCache("resolves configurations at execution time")
+}
+
 tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
 spotless {
