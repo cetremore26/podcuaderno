@@ -1,5 +1,5 @@
 import { requestJson } from '@/core/http/httpClient';
-import type { Notebook } from '../model/types';
+import type { Notebook, NotebookDetails } from '../model/types';
 
 const BASE = '/notebooks';
 
@@ -9,6 +9,11 @@ function notebookPath(id: string): string {
 
 export function listNotebooks(): Promise<Notebook[]> {
   return requestJson<Notebook[]>(BASE);
+}
+
+/** A notebook with its topics and concepts in order; 404 when it does not exist or belongs to someone else. */
+export function getNotebook(id: string): Promise<NotebookDetails> {
+  return requestJson<NotebookDetails>(notebookPath(id));
 }
 
 export function createNotebook(title: string): Promise<Notebook> {

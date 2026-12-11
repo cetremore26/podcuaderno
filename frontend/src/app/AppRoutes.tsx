@@ -6,7 +6,7 @@ import {
   RequireSession,
   VerifyEmailPage,
 } from '@/features/auth';
-import { NotebooksPage } from '@/features/notebooks';
+import { NotebookPage, NotebooksPage } from '@/features/notebooks';
 import { PrivacyPolicyPage } from '@/features/privacy';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -24,6 +24,7 @@ export function AppRoutes() {
         <Route path="iniciar-sesion" element={<LoginPage />} />
         <Route element={<RequireSession />}>
           <Route path="cuadernos" element={<NotebooksPage />} />
+          <Route path="cuadernos/:notebookId" element={<NotebookPage />} />
         </Route>
         <Route path="politica-de-datos" element={<PrivacyPolicyPage />} />
         <Route path="*" element={<NotFoundPage />} />
