@@ -16,8 +16,8 @@ class SmtpEmailSender implements EmailSender {
 
     static final String VERIFICATION_SUBJECT = "Activa tu cuenta de Podcuaderno";
     static final String VERIFICATION_PATH = "/verificar-correo#token=";
-    static final String PASSWORD_RESET_SUBJECT = "Restablece tu contraseña de Podcuaderno";
-    static final String PASSWORD_RESET_PATH = "/restablecer-contrasena#token=";
+    static final String RECOVERY_SUBJECT = "Restablece tu contraseña de Podcuaderno";
+    static final String RECOVERY_PATH = "/restablecer-contrasena#token=";
 
     private static final String VERIFICATION_TEXT = """
             Hola:
@@ -31,7 +31,7 @@ class SmtpEmailSender implements EmailSender {
             Equipo de Podcuaderno
             """;
 
-    private static final String PASSWORD_RESET_TEXT = """
+    private static final String RECOVERY_TEXT = """
             Hola:
 
             Recibimos una solicitud para cambiar la contraseña de tu cuenta de Podcuaderno. Para elegir una nueva, abre este enlace:
@@ -58,7 +58,7 @@ class SmtpEmailSender implements EmailSender {
 
     @Override
     public void sendPasswordResetEmail(EmailAddress to, OpaqueToken token, Instant expiresAt) {
-        send(to, PASSWORD_RESET_SUBJECT, PASSWORD_RESET_TEXT.formatted(link(PASSWORD_RESET_PATH, token)));
+        send(to, RECOVERY_SUBJECT, RECOVERY_TEXT.formatted(link(RECOVERY_PATH, token)));
     }
 
     private String link(String path, OpaqueToken token) {
