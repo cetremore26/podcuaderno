@@ -43,7 +43,20 @@ describe('NotebooksPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Mis cuadernos' })).toBeInTheDocument();
     expect(screen.getByText('Todavía no tienes cuadernos.')).toBeInTheDocument();
-    expect(screen.getByText('Crea uno para cada materia.')).toBeInTheDocument();
+    expect(screen.getByText('Importa tus apuntes o crea un cuaderno vacío.')).toBeInTheDocument();
+  });
+
+  it('offers to import notes as the main action and opens each notebook from its title', async () => {
+    await renderPage();
+
+    expect(screen.getByRole('link', { name: 'Importar apuntes' })).toHaveAttribute(
+      'href',
+      '/cuadernos/importar',
+    );
+    expect(screen.getByRole('link', { name: 'Bases de datos' })).toHaveAttribute(
+      'href',
+      '/cuadernos/n-1',
+    );
   });
 
   it('lists the notebooks in the order received with their relative date', async () => {
@@ -87,7 +100,7 @@ describe('NotebooksPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Crear' }));
 
     expect(await screen.findByRole('heading', { name: 'Bases de datos' })).toBeInTheDocument();
-    expect(api.createNotebook.mock.calls[0][0]).toBe('Bases de datos');
+    expect(api.createNotebook.mock.calls[0][0]).toEqual({ title: 'Bases de datos' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

@@ -18,7 +18,7 @@ describe('notebooksApi', () => {
   it('lists, reads, creates, renames and deletes with the session', async () => {
     await listNotebooks();
     await getNotebook('n/1');
-    await createNotebook('Bases de datos');
+    await createNotebook({ title: 'Bases de datos' });
     await renameNotebook({ id: 'n/1', title: 'BD' });
     await deleteNotebook('n-1');
 
@@ -32,5 +32,17 @@ describe('notebooksApi', () => {
       ['/notebooks/n%2F1', 'PATCH', '{"title":"BD"}', undefined],
       ['/notebooks/n-1', 'DELETE', undefined, undefined],
     ]);
+  });
+
+  it('creates a notebook with the topics and concepts confirmed from an import', async () => {
+    await createNotebook({
+      title: 'BD',
+      topics: [{ title: 'Llaves', concepts: [{ title: 'Primaria', text: 'Identifica la fila.' }] }],
+    });
+
+    expect(JSON.parse(String(vi.mocked(requestJson).mock.calls[0][1]?.body))).toEqual({
+      title: 'BD',
+      topics: [{ title: 'Llaves', concepts: [{ title: 'Primaria', text: 'Identifica la fila.' }] }],
+    });
   });
 });

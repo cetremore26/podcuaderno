@@ -1,5 +1,5 @@
 import { requestJson } from '@/core/http/httpClient';
-import type { Notebook, NotebookDetails } from '../model/types';
+import type { NewNotebook, Notebook, NotebookDetails } from '../model/types';
 
 const BASE = '/notebooks';
 
@@ -16,8 +16,10 @@ export function getNotebook(id: string): Promise<NotebookDetails> {
   return requestJson<NotebookDetails>(notebookPath(id));
 }
 
-export function createNotebook(title: string): Promise<Notebook> {
-  return requestJson<Notebook>(BASE, { method: 'POST', body: JSON.stringify({ title }) });
+/** Creates an empty notebook, or one with the topics confirmed from an import (HU-07). */
+export function createNotebook({ title, topics }: NewNotebook): Promise<Notebook> {
+  const body = topics === undefined ? { title } : { title, topics };
+  return requestJson<Notebook>(BASE, { method: 'POST', body: JSON.stringify(body) });
 }
 
 export interface RenameNotebook {

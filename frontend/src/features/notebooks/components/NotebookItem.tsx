@@ -1,5 +1,7 @@
+import { Link } from 'react-router';
 import { Button } from '@/shared/components/Button';
 import { formatUpdatedAt } from '../model/formatUpdatedAt';
+import { notebookPagePath } from '../model/notebookPagePath';
 import type { Notebook } from '../model/types';
 
 interface NotebookItemProps {
@@ -11,7 +13,9 @@ interface NotebookItemProps {
 export function NotebookItem({ notebook, onRename, onDelete }: NotebookItemProps) {
   return (
     <li className="notebook">
-      <h2 className="notebook__title">{notebook.title}</h2>
+      <h2 className="notebook__title">
+        <Link to={notebookPagePath(notebook.id)}>{notebook.title}</Link>
+      </h2>
       <p className="muted">{formatUpdatedAt(notebook.updatedAt)}</p>
       <div className="notebook__actions">
         <Button
