@@ -149,4 +149,18 @@ describe('LoginPage', () => {
       '/recuperar-contrasena',
     );
   });
+
+  it('confirms that the password changed when coming back from the reset link', () => {
+    renderLogin({ route: { pathname: '/iniciar-sesion', state: { notice: 'password-changed' } } });
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Listo. Tu contraseña cambió. Inicia sesión con la nueva.',
+    );
+  });
+
+  it('shows no notice without one in the navigation state', () => {
+    renderLogin({ route: { pathname: '/iniciar-sesion', state: { notice: 'other' } } });
+
+    expect(screen.queryByRole('status')).toBeNull();
+  });
 });

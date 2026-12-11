@@ -35,6 +35,22 @@ export function requestPasswordReset(email: string): Promise<void> {
   return post('/auth/password-resets', { email });
 }
 
+/** 204 while the password reset link can still be used; 422 invalid-password-reset-token otherwise. */
+export function checkPasswordResetToken(token: string): Promise<void> {
+  return post('/auth/password-resets/checks', { token });
+}
+
+export interface NewPassword {
+  readonly token: string;
+  readonly password: string;
+}
+
+/** Sets the new password. The server closes every session of the account, so this tab forgets its own too. */
+export async function resetPassword(newPassword: NewPassword): Promise<void> {
+  await post('/auth/password-resets/confirmations', newPassword);
+  setAccessToken(null);
+}
+
 export interface Credentials {
   readonly email: string;
   readonly password: string;
