@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 /** Without {@code topics} the notebook is created empty (HU-06); with them, as confirmed from an import (HU-07). */
 record CreateNotebookRequest(
         @NotBlank @Size(max = 150) String title,
-        @Valid @Size(max = 500) @Nullable List<@NotNull @Valid TopicRequest> topics) {
+        @Size(max = 500) @Nullable List<@NotNull @Valid TopicRequest> topics) {
 
     CreateNotebookCommand toCommand(UserId owner) {
         return new CreateNotebookCommand(
