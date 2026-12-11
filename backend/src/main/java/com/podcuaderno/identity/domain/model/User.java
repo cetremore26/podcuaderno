@@ -11,7 +11,7 @@ public final class User {
 
     private final UserId id;
     private final EmailAddress email;
-    private final PasswordHash passwordHash;
+    private PasswordHash passwordHash;
     private final Role role;
     private final Instant createdAt;
     private UserStatus status;
@@ -49,6 +49,12 @@ public final class User {
             Instant createdAt,
             @Nullable Instant emailVerifiedAt) {
         return new User(id, email, passwordHash, status, role, createdAt, emailVerifiedAt);
+    }
+
+    /** New password from a reset link. Opening the link proves the mailbox, so a pending account becomes active. */
+    public void resetPassword(PasswordHash newHash, Instant now) {
+        passwordHash = Objects.requireNonNull(newHash, "newHash must not be null");
+        verifyEmail(now);
     }
 
     /** Activates the account. Verifying an active account again changes nothing. */

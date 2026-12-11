@@ -5,11 +5,13 @@ import com.podcuaderno.identity.domain.model.RefreshToken;
 import com.podcuaderno.identity.domain.model.RefreshTokenFamilyId;
 import com.podcuaderno.identity.domain.model.RefreshTokenId;
 import com.podcuaderno.identity.domain.model.TokenHash;
+import com.podcuaderno.shared.domain.UserId;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /** In-memory fake of {@link RefreshTokenRepository} for service tests. */
 class InMemoryRefreshTokens implements RefreshTokenRepository {
@@ -35,8 +37,17 @@ class InMemoryRefreshTokens implements RefreshTokenRepository {
 
     @Override
     public void revokeFamily(RefreshTokenFamilyId familyId, Instant now) {
-        tokens.replaceAll((id, token) ->
-                token.familyId().equals(familyId) && token.revokedAt().isEmpty()
+        revokeWhere(token -> token.familyId().equals(familyId), now);
+    }
+
+    @Override
+    public void revokeAllOf(UserId userId, Instant now) {
+        revokeWhere(token -> token.userId().equals(userId), now);
+    }
+
+    private void revokeWhere(Predicate<RefreshToken> selected, Instant now) {
+        tokens.replaceAll(
+                (id, token) -> selected.test(token) && token.revokedAt().isEmpty()
                         ? RefreshToken.restore(
                                 token.id(),
                                 token.userId(),
