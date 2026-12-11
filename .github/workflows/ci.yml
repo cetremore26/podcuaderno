@@ -118,6 +118,10 @@ jobs:
 
   sonar:
     name: SonarCloud
+    # The SonarCloud Free plan analyses pull requests and the main branch only; a push to
+    # develop is rejected when the quality gate is queried. Pull requests into develop keep
+    # the blocking quality gate, so develop is still covered before anything reaches it.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
