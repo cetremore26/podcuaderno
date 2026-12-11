@@ -37,6 +37,27 @@ class SmtpEmailSenderTests {
     }
 
     @Test
+    void sendsThePlainTextPasswordResetEmailWithTheTokenInTheFragment() {
+        SmtpEmailSender sender = new SmtpEmailSender(
+                mailSender, new MailProperties("no-responder@podcuaderno.local", "http://localhost:3000"));
+
+        sender.sendPasswordResetEmail(
+                new EmailAddress("ana@correo.com"), OpaqueToken.of("xyz789"), Instant.parse("2026-12-15T10:30:00Z"));
+
+        ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(captor.capture());
+        SimpleMailMessage message = captor.getValue();
+        assertThat(message.getTo()).containsExactly("ana@correo.com");
+        assertThat(message.getFrom()).isEqualTo("no-responder@podcuaderno.local");
+        assertThat(message.getSubject()).isEqualTo("Restablece tu contraseña de Podcuaderno");
+        assertThat(message.getText())
+                .contains("http://localhost:3000/restablecer-contrasena#token=xyz789")
+                .contains("vence en 30 minutos")
+                .contains("tu contraseña sigue igual")
+                .startsWith("Hola:");
+    }
+
+    @Test
     void keepsAFrontendUrlWithoutTrailingSlash() {
         assertThat(new MailProperties("a@b.co", "https://podcuaderno.app").frontendUrl())
                 .isEqualTo("https://podcuaderno.app");

@@ -8,4 +8,6 @@ import java.time.Instant;
 public interface EmailSender {
 
     void sendVerificationEmail(EmailAddress to, OpaqueToken token, Instant expiresAt);
+
+    void sendPasswordResetEmail(EmailAddress to, OpaqueToken token, Instant expiresAt);
 }
