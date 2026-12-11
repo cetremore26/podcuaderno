@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { logIn, registerVerifiedStudent } from './support/accounts';
+import { logIn, randomPassword, registerVerifiedStudent } from './support/accounts';
 import { linkFromEmail, needsStack } from './support/mailpit';
 
 needsStack();
@@ -21,7 +21,7 @@ test('a student resets a forgotten password with the emailed link and logs in wi
   await page.goto(link);
   await expect(page.getByRole('heading', { name: 'Crea una nueva contraseña' })).toBeVisible();
   await expect(page).not.toHaveURL(/token=/);
-  const newPassword = 'nueva-clave-segura-456';
+  const newPassword = randomPassword();
   await page.getByLabel('Nueva contraseña').fill(newPassword);
   await page.getByRole('button', { name: 'Guardar contraseña' }).click();
   await expect(page.getByText('Tu contraseña cambió.')).toBeVisible();

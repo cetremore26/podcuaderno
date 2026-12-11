@@ -6,13 +6,18 @@ export interface Student {
   readonly password: string;
 }
 
+/** A fresh password for each run, so no credential is written in the specs. */
+export function randomPassword(): string {
+  return `clave-${crypto.randomUUID()}`;
+}
+
 /** Registers a new student with a unique email and activates the account with the emailed link. */
 export async function registerVerifiedStudent(
   page: Page,
   request: APIRequestContext,
 ): Promise<Student> {
   const email = `e2e-${crypto.randomUUID()}@example.test`;
-  const password = 'clave-de-prueba-123';
+  const password = randomPassword();
 
   await page.goto('/registro');
   await page.getByLabel('Correo').fill(email);
