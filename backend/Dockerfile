@@ -4,9 +4,12 @@ WORKDIR /workspace
 COPY gradlew settings.gradle.kts settings-gradle.lockfile build.gradle.kts gradle.lockfile ./
 COPY gradle gradle
 RUN chmod +x gradlew
-RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon dependencies > /dev/null
+# The Gradle distribution and every dependency of the jar live in their own layer, reused
+# (locally and in CI through the GitHub Actions cache) until the build files change.
+ENV GRADLE_USER_HOME=/gradle-home
+RUN ./gradlew --no-daemon --quiet resolveDependencies
 COPY src src
-RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon bootJar -x test
+RUN ./gradlew --no-daemon --offline bootJar -x test
 RUN java -Djarmode=tools -jar build/libs/podcuaderno.jar extract --destination extracted
 
 FROM eclipse-temurin:25-jre
