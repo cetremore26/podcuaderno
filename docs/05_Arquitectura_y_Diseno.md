@@ -2,8 +2,8 @@
 
 **Proyecto:** Podcuaderno
 **Documento:** Arquitectura de software, diseño y estándares de código
-**Versión:** 0.5 (borrador)
-**Fecha:** 27 de noviembre de 2026
+**Versión:** 0.6 (borrador)
+**Fecha:** 11 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -384,6 +384,15 @@ frontend/src
 - **Variables de build.** Solo para datos públicos: `VITE_PRIVACY_CONTACT_EMAIL` es el correo de contacto de la política de datos; si está vacío, la página dice que se publicará pronto.
 - **Pruebas.** Las pruebas de componentes simulan la capa `api/` con `vi.hoisted` y `vi.mock`, así respetan la regla 1 sin importar `api/` desde `components/`. El E2E de Playwright recorre registro, correo (leído desde la API de Mailpit), inicio de sesión y primer cuaderno contra el stack de Docker Compose, en escritorio y a 360 px.
 
+### 6.2.2 Cómo quedó el Sprint 2
+
+- **Importación orquestada por el frontend.** `features/import` resuelve los dos pasos en la misma ruta, `/cuadernos/importar`: primero el origen (texto pegado o archivo) y después la vista previa. El backend solo propone la estructura (`POST /api/v1/imports`) y no guarda nada. Al confirmar, el frontend crea el cuaderno con `POST /api/v1/notebooks` y los temas de la vista previa, usando `useCreateNotebook` del `index.ts` de `notebooks`, y abre la página del cuaderno. Mientras se ve la vista previa, el formulario del origen sigue montado pero oculto, así que al volver se conserva lo pegado o el archivo elegido. Los límites (5 MB, 200 000 caracteres y 5 000 conceptos) se repiten a propósito en `features/import/model/limits.ts`, y el comentario de esa copia lo explica.
+- **`NotebookOutline` compartido.** Muestra los temas en `<h2>` y los conceptos en `<details>` nativos, que se abren con el teclado. Lo usan la página de solo lectura `/cuadernos/:notebookId` y la vista previa. `formatOutlineSummary` arma el resumen («3 temas · 5 conceptos · 214 caracteres») con `Intl.NumberFormat('es-CO')`.
+- **`FormData` en `requestJson`.** Con un cuerpo `FormData` el cliente no fija `Content-Type`, para que el navegador ponga el *boundary* del *multipart*. Los 413 y 429 de nginx llegan sin Problem Details, así que la importación los distingue por el estado HTTP.
+- **Componentes y hooks compartidos.** `TextAreaField` comparte con `TextField` los mensajes de ayuda y de error (`FieldMessages`). `EmailLinkRequestForm` es el formulario común para pedir un enlace por correo, sea de verificación o de recuperación, y su respuesta nunca revela si la cuenta existe. `useMutationOnce` envía una sola vez por vista la confirmación de un enlace, también bajo StrictMode.
+- **Recuperación de contraseña.** `/restablecer-contrasena#token=…` lee el token del fragmento, lo borra de la barra de direcciones y comprueba el enlace apenas se abre. Al guardar la contraseña nueva, la pestaña olvida su sesión, porque el servidor revocó todas, y el inicio de sesión muestra el aviso que recibe en el `state` de la navegación (`noticeFromState`).
+- **Pruebas.** Los E2E cubren la importación de Markdown, desde la subida hasta la página del cuaderno, y la recuperación de contraseña con el enlace leído en Mailpit, que busca por `to:` y `subject:`. Los ayudantes de cuentas y de correo están en `e2e/support`.
+
 ### 6.3 Ejemplo: inversión de dependencias en el motor de voz
 
 ```ts
@@ -577,6 +586,9 @@ Configuración de Spring Modulith (ADR-0008): `shared` es un módulo abierto (`O
 | Detector de temas y conceptos | `StructureDetector` |
 | Enlace de un solo uso (ciclo de vida común) | `SingleUseToken` |
 | Enlace de recuperación de contraseña | `PasswordResetToken` |
+| Cuaderno con sus temas y conceptos (lectura) | `NotebookDetails` |
+| Cuaderno por crear, con o sin temas importados | `NewNotebook` |
+| Esquema de temas y conceptos en pantalla | `NotebookOutline` (frontend) |
 | Audiolibro | `Audiobook` |
 | Voz gratuita / premium | `BrowserVoiceEngine` / `PremiumVoiceEngine` |
 
@@ -610,3 +622,4 @@ Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licenci
 | 0.3 | 26 de noviembre de 2026 | Sprint 1: autenticación y sesiones, datos y eventos entre módulos, y frontend (ADR-0009 a ADR-0011); `code`, `Retry-After` y 401 de inicio de sesión en los errores; adaptadores de salida de correo y seguridad. |
 | 0.4 | 26 de noviembre de 2026 | Cierre del Sprint 1: cómo quedaron la sesión, los errores, las rutas privadas y las pruebas del frontend (§6.2.1); términos nuevos en el lenguaje ubicuo; ADR-0012 en la tabla de decisiones. |
 | 0.5 | 27 de noviembre de 2026 | Sprint 2: contrato de importación con JSON y *multipart*, `DocumentReaderFactory` y paquete `adapter.out.document` (ADR-0013); 413 y códigos nuevos de error; recuperación de contraseña (ADR-0014); términos nuevos en el lenguaje ubicuo. |
+| 0.6 | 11 de diciembre de 2026 | Cierre del Sprint 2: cómo quedaron la importación, `NotebookOutline`, el `FormData` en `requestJson`, `useMutationOnce`, `EmailLinkRequestForm` y la recuperación de contraseña en el frontend (§6.2.2); términos nuevos en el lenguaje ubicuo. |
