@@ -33,6 +33,11 @@
   box-sizing: border-box;
 }
 
+/* Layout classes set display: keep the hidden attribute stronger than them. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--color-background);
