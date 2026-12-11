@@ -1,4 +1,6 @@
 import { useId, type ComponentPropsWithRef } from 'react';
+import { describedBy } from './fieldDescription';
+import { FieldMessages } from './FieldMessages';
 
 interface TextFieldProps extends Omit<ComponentPropsWithRef<'input'>, 'id'> {
   readonly label: string;
@@ -9,9 +11,6 @@ interface TextFieldProps extends Omit<ComponentPropsWithRef<'input'>, 'id'> {
 /** Labelled input whose hint and error are announced through aria-describedby. */
 export function TextField({ label, hint, error, type = 'text', ...props }: TextFieldProps) {
   const id = useId();
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
-  const describedBy = [hint ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ');
 
   return (
     <div className="field">
@@ -23,19 +22,10 @@ export function TextField({ label, hint, error, type = 'text', ...props }: TextF
         type={type}
         className="field__input"
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
+        aria-describedby={describedBy(id, hint, error)}
         {...props}
       />
-      {hint ? (
-        <span id={hintId} className="field__hint">
-          {hint}
-        </span>
-      ) : null}
-      {error ? (
-        <span id={errorId} className="field__error">
-          {error}
-        </span>
-      ) : null}
+      <FieldMessages id={id} hint={hint} error={error} />
     </div>
   );
 }

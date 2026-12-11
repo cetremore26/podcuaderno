@@ -180,6 +180,12 @@ a {
   font: inherit;
 }
 
+textarea.field__input {
+  min-height: 12rem;
+  resize: vertical;
+  line-height: inherit;
+}
+
 .field__input[aria-invalid='true'] {
   border-color: var(--color-danger);
 }
