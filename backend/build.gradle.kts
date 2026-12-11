@@ -35,6 +35,8 @@ dependencies {
     implementation("org.springframework.modulith:spring-modulith-starter-core")
     implementation("org.springframework.modulith:spring-modulith-starter-jpa")
     implementation(libs.springdoc.webmvc.ui)
+    implementation(libs.commonmark) // Markdown import (ADR-0013)
+    implementation(libs.commonmark.gfm.tables) // Markdown import (ADR-0013)
     runtimeOnly("org.postgresql:postgresql")
     runtimeOnly(libs.bouncycastle.bcprov) // Argon2id password hashing (ADR-0009)
 
