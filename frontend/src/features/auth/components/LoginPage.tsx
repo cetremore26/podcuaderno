@@ -14,7 +14,7 @@ import { DEFAULT_PRIVATE_PATH } from '../model/redirectTarget';
 import { loginSchema, type LoginFormValues } from '../model/schemas';
 import { ResendVerificationForm } from './ResendVerificationForm';
 
-/** Login with the generic, unverified-account, rate-limit and offline messages of sketch B4 (HU-02). */
+/** Login with the generic, unverified-account, rate-limit and offline messages of sketches B4 and B17 (HU-02). */
 export function LoginPage() {
   usePageTitle('Iniciar sesión');
   const session = useSession();
@@ -67,6 +67,9 @@ export function LoginPage() {
           Entrar
         </Button>
       </form>
+      <p>
+        <Link to="/recuperar-contrasena">¿Olvidaste tu contraseña?</Link>
+      </p>
       <p>
         ¿No tienes cuenta? <Link to="/registro">Crea una</Link>
       </p>

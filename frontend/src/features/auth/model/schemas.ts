@@ -34,9 +34,14 @@ export const loginSchema = z.object({
 
 export type LoginFormValues = z.output<typeof loginSchema>;
 
-export const resendSchema = z.object({ email: emailSchema });
+/** Forms that only ask for the email to send a link to (verification or password reset). */
+export const emailOnlySchema = z.object({ email: emailSchema });
 
-export type ResendFormValues = z.output<typeof resendSchema>;
+export type EmailOnlyFormValues = z.output<typeof emailOnlySchema>;
+
+export const resendSchema = emailOnlySchema;
+
+export type ResendFormValues = EmailOnlyFormValues;
 
 /** "Te faltan N." while the password is shorter than the minimum, so the rule is clear while typing. */
 export function passwordHint(password: string): string {

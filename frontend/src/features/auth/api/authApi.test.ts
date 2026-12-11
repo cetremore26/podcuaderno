@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { requestJson } from '@/core/http/httpClient';
-import { confirmEmail, register, requestVerificationEmail } from './authApi';
+import { confirmEmail, register, requestPasswordReset, requestVerificationEmail } from './authApi';
 
 vi.mock('@/core/http/httpClient', () => ({ requestJson: vi.fn() }));
 
@@ -47,6 +47,17 @@ describe('authApi', () => {
     expect(lastCall()).toMatchObject({
       path: '/auth/email-verifications/confirmations',
       body: { token: 'abc' },
+      options: { authenticated: false },
+    });
+  });
+
+  it('asks for a password reset link without sending the session', async () => {
+    await requestPasswordReset('ana@correo.com');
+
+    expect(lastCall()).toEqual({
+      path: '/auth/password-resets',
+      method: 'POST',
+      body: { email: 'ana@correo.com' },
       options: { authenticated: false },
     });
   });

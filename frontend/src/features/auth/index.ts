@@ -1,4 +1,6 @@
 export { CheckEmailPage } from './components/CheckEmailPage';
+export { ForgotPasswordPage } from './components/ForgotPasswordPage';
+export { ForgotPasswordSentPage } from './components/ForgotPasswordSentPage';
 export { LoginPage } from './components/LoginPage';
 export { RegisterPage } from './components/RegisterPage';
 export { RequireSession } from './components/RequireSession';
