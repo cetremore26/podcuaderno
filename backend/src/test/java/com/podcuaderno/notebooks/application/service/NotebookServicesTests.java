@@ -12,6 +12,7 @@ import com.podcuaderno.notebooks.application.port.in.TopicInput;
 import com.podcuaderno.notebooks.domain.event.NotebookCreated;
 import com.podcuaderno.notebooks.domain.exception.InvalidTitleException;
 import com.podcuaderno.notebooks.domain.exception.NotebookNotFoundException;
+import com.podcuaderno.notebooks.domain.model.Notebook;
 import com.podcuaderno.notebooks.domain.model.NotebookId;
 import com.podcuaderno.shared.application.port.out.DomainEventPublisher;
 import com.podcuaderno.shared.domain.DomainEvent;
@@ -147,5 +148,28 @@ class NotebookServicesTests {
                 .contains("1 topics");
         assertThat(topic.toString()).doesNotContain("secreto").contains("1 concepts");
         assertThat(topic.concepts().getFirst().toString()).doesNotContain("apuntes");
+    }
+
+    @Test
+    void getShowsTheOwnersNotebookWithItsStructure() {
+        NotebookSummary created = createAt(NOW)
+                .create(new CreateNotebookCommand(
+                        OWNER,
+                        "Bases",
+                        List.of(new TopicInput("Tema", List.of(new ConceptInput("Concepto", "Texto"))))));
+
+        Notebook notebook = new GetNotebookService(notebooks).get(OWNER, created.id());
+
+        assertThat(notebook.title().value()).isEqualTo("Bases");
+        assertThat(notebook.topics().getFirst().concepts().getFirst().text()).isEqualTo("Texto");
+    }
+
+    @Test
+    void getReportsAnotherUsersNotebookAsMissing() {
+        NotebookSummary created = createAt(NOW).create(new CreateNotebookCommand(OWNER, "Privado"));
+        GetNotebookService service = new GetNotebookService(notebooks);
+
+        assertThatThrownBy(() -> service.get(INTRUDER, created.id())).isInstanceOf(NotebookNotFoundException.class);
+        assertThatThrownBy(() -> service.get(OWNER, NotebookId.newId())).isInstanceOf(NotebookNotFoundException.class);
     }
 }
