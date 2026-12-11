@@ -58,7 +58,13 @@ docker compose up --build
 
 The app serves the API under `/api/` from the same origin, so no CORS setup is needed locally.
 
-**Emails stay local.** Every email the app sends (for example the account verification link) is caught by Mailpit: open `http://localhost:8025` to read it. Nothing reaches a real inbox unless the `SMTP_*` variables point to Resend (see the table below and ADR-0012).
+**Emails stay local.** Every email the app sends (the account verification link and the password reset link) is caught by Mailpit: open `http://localhost:8025` to read it. Nothing reaches a real inbox unless the `SMTP_*` variables point to Resend (see the table below and ADR-0012).
+
+**Importing notes.** After logging in, "Importar apuntes" takes pasted text or a `.txt`, `.md` or `.markdown` file of up to 5 MB. Markdown headings become the structure (`#` for topics, `##` for concepts); notes without `#` or `##` headings become one topic with a concept per paragraph. Code blocks, tables, images and HTML are left out, because they cannot be listened to, and the preview says how many. Nothing is stored until you confirm the preview and save the notebook, which holds up to 200 000 characters and 5 000 concepts (RNF-11, ADR-0013).
+
+**Forgot your password?** The login page links to the recovery form. The reset link lasts 30 minutes, works once and closes every open session when the new password is saved (ADR-0014); locally it arrives in Mailpit.
+
+The nginx of the `frontend` container accepts request bodies of up to 6 MB (`client_max_body_size`, enough for a 5 MB file plus the multipart envelope) and limits `POST /api/v1/imports` to 20 requests per minute per IP with bursts of 10; above that it answers 429.
 
 A `.env` file is **optional**: every setting has a default. To override ports or credentials, copy the example and edit it (never commit `.env`):
 
@@ -131,7 +137,7 @@ pnpm test:e2e                # Playwright smoke tests (run `pnpm exec playwright
 
 Copy `frontend/.env.example` to `frontend/.env.local` to set build-time variables such as `VITE_PRIVACY_CONTACT_EMAIL`.
 
-**Full end-to-end test** (registration, verification email, login and first notebook, at desktop size and 360 px). It needs the whole stack, because it reads the verification email from the Mailpit API:
+**Full end-to-end tests** (registration, verification email, login and first notebook; Markdown import from upload to the notebook page; password reset with the emailed link), at desktop size and 360 px. They need the whole stack, because they read the emails from the Mailpit API:
 
 ```bash
 docker compose up -d --build --wait
@@ -139,7 +145,7 @@ cd frontend
 E2E_BASE_URL=http://localhost:3000 MAILPIT_URL=http://localhost:8025 pnpm test:e2e
 ```
 
-Without those variables the end-to-end test is skipped and only the smoke test runs against `vite preview`. The CI job `E2E` runs the full suite the same way.
+Without those variables the end-to-end tests are skipped and only the smoke test runs against `vite preview`. The CI job `E2E` runs the full suite the same way.
 
 ## Contributing / branching
 
