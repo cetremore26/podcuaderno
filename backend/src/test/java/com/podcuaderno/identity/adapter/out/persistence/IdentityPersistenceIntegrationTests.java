@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.podcuaderno.IntegrationTest;
 import com.podcuaderno.identity.application.port.out.ConsentRepository;
 import com.podcuaderno.identity.application.port.out.EmailVerificationTokenRepository;
+import com.podcuaderno.identity.application.port.out.PasswordResetTokenRepository;
 import com.podcuaderno.identity.application.port.out.UserRepository;
 import com.podcuaderno.identity.domain.model.Consent;
 import com.podcuaderno.identity.domain.model.ConsentId;
@@ -13,6 +14,8 @@ import com.podcuaderno.identity.domain.model.EmailAddress;
 import com.podcuaderno.identity.domain.model.EmailVerificationToken;
 import com.podcuaderno.identity.domain.model.EmailVerificationTokenId;
 import com.podcuaderno.identity.domain.model.PasswordHash;
+import com.podcuaderno.identity.domain.model.PasswordResetToken;
+import com.podcuaderno.identity.domain.model.PasswordResetTokenId;
 import com.podcuaderno.identity.domain.model.PrivacyPolicy;
 import com.podcuaderno.identity.domain.model.Role;
 import com.podcuaderno.identity.domain.model.TokenHash;
@@ -21,11 +24,13 @@ import com.podcuaderno.identity.domain.model.UserStatus;
 import com.podcuaderno.shared.domain.UserId;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @IntegrationTest
 class IdentityPersistenceIntegrationTests {
@@ -43,10 +48,24 @@ class IdentityPersistenceIntegrationTests {
     private EmailVerificationTokenRepository tokens;
 
     @Autowired
+    private PasswordResetTokenRepository resetTokens;
+
+    @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private TransactionTemplate transaction;
 
     private static EmailAddress uniqueEmail() {
         return new EmailAddress(UUID.randomUUID() + "@correo.com");
+    }
+
+    private PasswordResetToken resetToken(User user, Instant issuedAt) {
+        return PasswordResetToken.issue(
+                PasswordResetTokenId.newId(),
+                user.id(),
+                TokenHash.of(UUID.randomUUID().toString()),
+                issuedAt);
     }
 
     private User savedUser() {
@@ -149,6 +168,67 @@ class IdentityPersistenceIntegrationTests {
     }
 
     @Test
+    void sixthMigrationCreatesThePasswordResetTable() {
+        Integer applied = jdbc.queryForObject(
+                "select count(*) from flyway_schema_history where version = '6' and success", Integer.class);
+
+        assertThat(applied).isEqualTo(1);
+    }
+
+    @Test
+    void savesAndReadsPasswordResetTokens() {
+        User user = savedUser();
+        PasswordResetToken first = resetToken(user, NOW);
+        PasswordResetToken second = resetToken(user, NOW.plusSeconds(300));
+        resetTokens.save(first);
+        resetTokens.save(second);
+        first.markUsed(NOW.plusSeconds(10));
+        resetTokens.save(first);
+
+        PasswordResetToken found =
+                resetTokens.findByHash(first.token().tokenHash()).orElseThrow();
+        PasswordResetToken locked = transaction.execute(status ->
+                resetTokens.findByHashForUpdate(second.token().tokenHash()).orElseThrow());
+
+        assertThat(found.id()).isEqualTo(first.id());
+        assertThat(found.userId()).isEqualTo(user.id());
+        assertThat(found.token().usedAt()).contains(NOW.plusSeconds(10));
+        assertThat(found.expiresAt()).isEqualTo(NOW.plus(PasswordResetToken.TIME_TO_LIVE));
+        assertThat(locked.id()).isEqualTo(second.id());
+        assertThat(locked.isUsable(NOW.plusSeconds(301))).isTrue();
+        assertThat(resetTokens.findLatestIssuedAt(user.id())).contains(NOW.plusSeconds(300));
+        assertThat(resetTokens.findLatestIssuedAt(UserId.newId())).isEmpty();
+        assertThat(resetTokens.findByHash(TokenHash.of("unknown"))).isEmpty();
+    }
+
+    @Test
+    void invalidatesEveryUnusedResetLinkOfTheUser() {
+        User user = savedUser();
+        User other = savedUser();
+        PasswordResetToken used = resetToken(user, NOW);
+        used.markUsed(NOW.plusSeconds(5));
+        PasswordResetToken pending = resetToken(user, NOW.plusSeconds(60));
+        PasswordResetToken othersLink = resetToken(other, NOW);
+        resetTokens.save(used);
+        resetTokens.save(pending);
+        resetTokens.save(othersLink);
+
+        transaction.executeWithoutResult(status -> resetTokens.invalidateAllOf(user.id(), NOW.plusSeconds(120)));
+
+        assertThat(usedAt(used)).contains(NOW.plusSeconds(5));
+        assertThat(usedAt(pending)).contains(NOW.plusSeconds(120));
+        assertThat(usedAt(othersLink)).isEmpty();
+    }
+
+    private Optional<Instant> usedAt(PasswordResetToken token) {
+        return resetTokens
+                .findByHash(token.token().tokenHash())
+                .orElseThrow()
+                .token()
+                .usedAt();
+    }
+
+    @Test
     void deletingAUserCascadesToItsConsentsAndTokens() {
         User user = savedUser();
         consents.save(Consent.accept(ConsentId.newId(), user.id(), PrivacyPolicy.CURRENT_VERSION, NOW));
@@ -157,10 +237,12 @@ class IdentityPersistenceIntegrationTests {
                 user.id(),
                 TokenHash.of(UUID.randomUUID().toString()),
                 NOW));
+        resetTokens.save(resetToken(user, NOW));
 
         jdbc.update("delete from users where id = ?", user.id().value());
 
         assertThat(consents.findByUserId(user.id())).isEmpty();
         assertThat(tokens.findLatestIssuedAt(user.id())).isEmpty();
+        assertThat(resetTokens.findLatestIssuedAt(user.id())).isEmpty();
     }
 }

@@ -54,6 +54,31 @@ class UserTests {
     }
 
     @Test
+    void resettingThePasswordActivatesAPendingAccount() {
+        User user = User.register(UserId.newId(), EMAIL, HASH, NOW);
+        PasswordHash newHash = new PasswordHash("{argon2id}new");
+
+        user.resetPassword(newHash, NOW.plusSeconds(30));
+
+        assertThat(user.passwordHash()).isEqualTo(newHash);
+        assertThat(user.isActive()).isTrue();
+        assertThat(user.emailVerifiedAt()).contains(NOW.plusSeconds(30));
+    }
+
+    @Test
+    void resettingThePasswordOfAnActiveAccountKeepsTheVerificationDate() {
+        User user = User.register(UserId.newId(), EMAIL, HASH, NOW);
+        user.verifyEmail(NOW.plusSeconds(10));
+        PasswordHash newHash = new PasswordHash("{argon2id}new");
+
+        user.resetPassword(newHash, NOW.plusSeconds(30));
+
+        assertThat(user.passwordHash()).isEqualTo(newHash);
+        assertThat(user.emailVerifiedAt()).contains(NOW.plusSeconds(10));
+        assertThatThrownBy(() -> user.resetPassword(null, NOW)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
     void restoreKeepsTheStoredState() {
         UserId id = UserId.newId();
 
