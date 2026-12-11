@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { Alert } from '@/shared/components/Alert';
 import { Button } from '@/shared/components/Button';
+import { buttonClassName } from '@/shared/components/buttonClassName';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { useCreateNotebook } from '../hooks/useCreateNotebook';
 import { useDeleteNotebook } from '../hooks/useDeleteNotebook';
@@ -23,7 +25,7 @@ type OpenDialog =
   | { readonly kind: 'delete'; readonly notebook: Notebook }
   | null;
 
-/** "Mis cuadernos" (HU-06, sketches B6 to B9). */
+/** "Mis cuadernos" (HU-06 and HU-07, sketches B6 to B10): importing notes is the main action. */
 export function NotebooksPage() {
   usePageTitle('Mis cuadernos');
   const notebooks = useNotebooks();
@@ -58,7 +60,10 @@ export function NotebooksPage() {
   return (
     <section className="stack">
       <h1>Mis cuadernos</h1>
-      <Button block onClick={() => open({ kind: 'create' })}>
+      <Link className={buttonClassName('primary', true)} to="/cuadernos/importar">
+        Importar apuntes
+      </Link>
+      <Button variant="secondary" block onClick={() => open({ kind: 'create' })}>
         <span aria-hidden="true">+&nbsp;</span>Nuevo cuaderno
       </Button>
       {notice ? <Alert tone="error">{notice}</Alert> : null}
@@ -74,7 +79,7 @@ export function NotebooksPage() {
         submitLabel="Crear"
         pending={create.isPending}
         errorMessage={create.isError ? saveNotebookErrorMessage(create.error) : undefined}
-        onSubmit={(title) => create.mutate(title, { onSuccess: close })}
+        onSubmit={(title) => create.mutate({ title }, { onSuccess: close })}
         onClose={close}
       />
       <NotebookTitleDialog
@@ -128,7 +133,7 @@ function NotebooksContent({ query, onRename, onDelete }: NotebooksContentProps) 
     return (
       <div className="empty">
         <p>Todavía no tienes cuadernos.</p>
-        <p className="muted">Crea uno para cada materia.</p>
+        <p className="muted">Importa tus apuntes o crea un cuaderno vacío.</p>
       </div>
     );
   }
