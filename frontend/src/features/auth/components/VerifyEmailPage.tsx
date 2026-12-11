@@ -6,7 +6,7 @@ import { buttonClassName } from '@/shared/components/buttonClassName';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { useVerifyEmail } from '../hooks/useVerifyEmail';
 import { isInvalidVerificationLink, verificationErrorMessage } from '../model/errorMessages';
-import { verificationTokenFrom } from '../model/schemas';
+import { tokenFromFragment } from '../model/schemas';
 import { ResendVerificationForm } from './ResendVerificationForm';
 
 /**
@@ -16,7 +16,7 @@ import { ResendVerificationForm } from './ResendVerificationForm';
 export function VerifyEmailPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [token] = useState(() => verificationTokenFrom(location.hash));
+  const [token] = useState(() => tokenFromFragment(location.hash));
   const verification = useVerifyEmail(token);
 
   useEffect(() => {

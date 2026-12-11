@@ -6,6 +6,7 @@ import {
   LoginPage,
   RegisterPage,
   RequireSession,
+  ResetPasswordPage,
   VerifyEmailPage,
 } from '@/features/auth';
 import { ImportPage } from '@/features/import';
@@ -27,6 +28,7 @@ export function AppRoutes() {
         <Route path="iniciar-sesion" element={<LoginPage />} />
         <Route path="recuperar-contrasena" element={<ForgotPasswordPage />} />
         <Route path="recuperar-contrasena/revisa-tu-correo" element={<ForgotPasswordSentPage />} />
+        <Route path="restablecer-contrasena" element={<ResetPasswordPage />} />
         <Route element={<RequireSession />}>
           <Route path="cuadernos" element={<NotebooksPage />} />
           <Route path="cuadernos/importar" element={<ImportPage />} />

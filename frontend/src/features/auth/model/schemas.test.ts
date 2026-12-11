@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { emailSchema, passwordHint, registerSchema, verificationTokenFrom } from './schemas';
+import {
+  emailSchema,
+  passwordHint,
+  registerSchema,
+  resetPasswordSchema,
+  tokenFromFragment,
+} from './schemas';
 
 describe('auth schemas', () => {
   it('trims and lowercases the email', () => {
@@ -33,11 +39,18 @@ describe('auth schemas', () => {
     expect(passwordHint('12345678')).toBe('Usa al menos 8 caracteres.');
   });
 
-  it('reads the verification token from the link fragment', () => {
-    expect(verificationTokenFrom('#token=abc-123')).toBe('abc-123');
-    expect(verificationTokenFrom('token=abc')).toBe('abc');
-    expect(verificationTokenFrom('')).toBeNull();
-    expect(verificationTokenFrom('#token=')).toBeNull();
-    expect(verificationTokenFrom(`#token=${'a'.repeat(101)}`)).toBeNull();
+  it('reads the token of an email link from its fragment', () => {
+    expect(tokenFromFragment('#token=abc-123')).toBe('abc-123');
+    expect(tokenFromFragment('token=abc')).toBe('abc');
+    expect(tokenFromFragment('')).toBeNull();
+    expect(tokenFromFragment('#token=')).toBeNull();
+    expect(tokenFromFragment(`#token=${'a'.repeat(101)}`)).toBeNull();
+  });
+
+  it('asks for a new password of 8 to 128 characters', () => {
+    expect(resetPasswordSchema.safeParse({ password: '1234567' }).error?.issues[0].message).toBe(
+      'Usa al menos 8 caracteres.',
+    );
+    expect(resetPasswordSchema.safeParse({ password: 'x'.repeat(128) }).success).toBe(true);
   });
 });

@@ -43,6 +43,24 @@ export function isInvalidVerificationLink(error: unknown): boolean {
   );
 }
 
+/** True when the password reset link expired, was used or never existed: the user needs a new one (B21). */
+export function isInvalidPasswordResetLink(error: unknown): boolean {
+  return (
+    isProblem(error, ProblemType.businessRule, 'invalid-password-reset-token') ||
+    isProblem(error, ProblemType.validation)
+  );
+}
+
+export function resetPasswordErrorMessage(error: unknown): string {
+  if (isNetworkError(error)) {
+    return NETWORK_ERROR_MESSAGE;
+  }
+  if (isProblem(error, ProblemType.businessRule, 'invalid-password')) {
+    return 'Usa una contraseña de 8 a 128 caracteres.';
+  }
+  return 'No pudimos cambiar tu contraseña. Inténtalo de nuevo en unos minutos.';
+}
+
 export function isEmailNotVerified(error: unknown): boolean {
   return isProblem(error, ProblemType.businessRule, 'email-not-verified');
 }

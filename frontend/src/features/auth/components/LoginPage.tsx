@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { Alert } from '@/shared/components/Alert';
 import { Button } from '@/shared/components/Button';
 import { CheckboxField } from '@/shared/components/CheckboxField';
@@ -10,6 +10,7 @@ import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { useLogin } from '../hooks/useLogin';
 import { useSession } from '../hooks/useSession';
 import { isEmailNotVerified, loginErrorMessage } from '../model/errorMessages';
+import { noticeFromState } from '../model/notices';
 import { DEFAULT_PRIVATE_PATH } from '../model/redirectTarget';
 import { loginSchema, type LoginFormValues } from '../model/schemas';
 import { ResendVerificationForm } from './ResendVerificationForm';
@@ -19,6 +20,7 @@ export function LoginPage() {
   usePageTitle('Iniciar sesión');
   const session = useSession();
   const login = useLogin();
+  const notice = noticeFromState(useLocation().state);
   const [showPassword, setShowPassword] = useState(false);
   const {
     register,
@@ -39,6 +41,9 @@ export function LoginPage() {
   return (
     <section className="stack">
       <h1>Inicia sesión</h1>
+      {notice === 'password-changed' && !login.isError ? (
+        <Alert tone="success">Listo. Tu contraseña cambió. Inicia sesión con la nueva.</Alert>
+      ) : null}
       {login.isError ? <Alert tone="error">{loginErrorMessage(login.error)}</Alert> : null}
       {isEmailNotVerified(login.error) ? (
         <ResendVerificationForm email={getValues('email').trim().toLowerCase()} />
