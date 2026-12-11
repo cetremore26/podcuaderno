@@ -106,6 +106,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 problem.setType(ProblemTypes.VALIDATION);
             } else if (statusCode.value() == HttpStatus.NOT_FOUND.value()) {
                 problem.setType(ProblemTypes.NOT_FOUND);
+            } else if (statusCode.value() == HttpStatus.CONTENT_TOO_LARGE.value()) {
+                problem.setType(ProblemTypes.PAYLOAD_TOO_LARGE);
             }
         }
         return response;

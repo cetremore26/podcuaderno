@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @WebMvcTest(GlobalExceptionHandlerTests.ThrowingController.class)
 @Import({SecurityConfiguration.class, JwtConfiguration.class, GlobalExceptionHandlerTests.ThrowingController.class})
@@ -105,6 +106,14 @@ class GlobalExceptionHandlerTests {
 
     @Test
     @WithMockUser
+    void oversizedUploadIsMappedTo413() {
+        MvcTestResult result = mvc.get().uri("/test/too-large").exchange();
+
+        assertProblem(result, HttpStatus.CONTENT_TOO_LARGE, "/errors/payload-too-large");
+    }
+
+    @Test
+    @WithMockUser
     void unexpectedErrorIsMappedTo500WithCorrelationIdAndNoInternals() {
         MvcTestResult result = mvc.get().uri("/test/unexpected").exchange();
 
@@ -162,6 +171,11 @@ class GlobalExceptionHandlerTests {
         @PostMapping("/validation")
         void validation(@Valid @RequestBody SampleRequest request) {
             // Never reached: validation fails before.
+        }
+
+        @GetMapping("/too-large")
+        void tooLarge() {
+            throw new MaxUploadSizeExceededException(5_242_880);
         }
 
         @GetMapping("/unexpected")
