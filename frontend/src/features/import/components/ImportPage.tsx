@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { useImportNotes } from '../hooks/useImportNotes';
-import { importErrorMessage } from '../model/errorMessages';
+import { useSaveImportedNotebook } from '../hooks/useSaveImportedNotebook';
+import { importErrorMessage, saveImportErrorMessage } from '../model/errorMessages';
 import type { ImportPreview } from '../model/types';
 import { ImportPreviewView } from './ImportPreviewView';
 import { ImportSourceForm } from './ImportSourceForm';
@@ -16,6 +17,7 @@ type Step =
  */
 export function ImportPage() {
   const importNotes = useImportNotes();
+  const saveNotebook = useSaveImportedNotebook();
   const [current, setCurrent] = useState<Step>({ step: 'source' });
   const sourceHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(current.step);
@@ -56,7 +58,15 @@ export function ImportPage() {
       {current.step === 'preview' ? (
         <ImportPreviewView
           preview={current.preview}
-          onBack={() => setCurrent({ step: 'source' })}
+          saving={saveNotebook.isPending}
+          errorMessage={
+            saveNotebook.isError ? saveImportErrorMessage(saveNotebook.error) : undefined
+          }
+          onSave={(title) => saveNotebook.save(current.preview, title)}
+          onBack={() => {
+            saveNotebook.reset();
+            setCurrent({ step: 'source' });
+          }}
         />
       ) : null}
     </>

@@ -29,3 +29,16 @@ export function toImportSource(values: ImportSourceValues): ImportSource {
     ? { mode: 'file', file }
     : { mode: 'text', text: values.text };
 }
+
+// Same rule as notebooks/model/schemas (backend Title value object); features do not share internal models.
+const TITLE_MAX_LENGTH = 150;
+
+export const notebookTitleSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Escribe un nombre.')
+    .max(TITLE_MAX_LENGTH, 'Usa máximo 150 caracteres.'),
+});
+
+export type NotebookTitleValues = z.output<typeof notebookTitleSchema>;
