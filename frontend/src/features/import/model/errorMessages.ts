@@ -36,3 +36,14 @@ export function importErrorMessage(error: unknown): string {
   }
   return 'No pudimos leer tus apuntes. Inténtalo de nuevo en unos minutos.';
 }
+
+/** Why the imported notebook could not be saved (sketch B15): the notebook limits or a generic failure. */
+export function saveImportErrorMessage(error: unknown): string {
+  if (isProblem(error, ProblemType.businessRule, 'notebook-too-long')) {
+    return MESSAGES_BY_CODE['text-too-long'];
+  }
+  if (isProblem(error, ProblemType.businessRule, 'too-many-concepts')) {
+    return MESSAGES_BY_CODE['too-many-concepts'];
+  }
+  return 'No pudimos guardar el cuaderno. Inténtalo de nuevo en unos minutos.';
+}

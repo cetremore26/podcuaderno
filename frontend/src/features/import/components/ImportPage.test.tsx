@@ -1,12 +1,23 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/core/http/apiError';
+import { LocationProbe } from '@/test/LocationProbe';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { ImportPage } from './ImportPage';
 
 const api = vi.hoisted(() => ({ importText: vi.fn(), importFile: vi.fn() }));
 vi.mock('../api/importApi', () => api);
+
+const notebooksApi = vi.hoisted(() => ({
+  listNotebooks: vi.fn(),
+  getNotebook: vi.fn(),
+  createNotebook: vi.fn(),
+  renameNotebook: vi.fn(),
+  deleteNotebook: vi.fn(),
+}));
+vi.mock('@/features/notebooks/api/notebooksApi', () => notebooksApi);
 
 const preview = {
   suggestedTitle: 'Apuntes bases de datos',
@@ -18,8 +29,57 @@ const preview = {
   topics: [],
 };
 
+const headingsPreview = {
+  suggestedTitle: 'Apuntes bases de datos',
+  structure: 'HEADINGS',
+  topicCount: 2,
+  conceptCount: 3,
+  characterCount: 214,
+  omitted: [{ kind: 'CODE_BLOCK', count: 1 }],
+  topics: [
+    {
+      title: 'Modelo relacional',
+      concepts: [
+        { title: 'Tablas', text: 'Una tabla tiene filas y columnas.' },
+        { title: 'Llaves', text: '' },
+      ],
+    },
+    {
+      title: 'Normalización',
+      concepts: [{ title: 'Primera forma normal', text: 'Cada celda guarda un solo valor.' }],
+    },
+  ],
+};
+
+const paragraphsPreview = {
+  ...headingsPreview,
+  suggestedTitle: 'Mis apuntes',
+  structure: 'PARAGRAPHS',
+  topicCount: 1,
+  conceptCount: 1,
+  omitted: [],
+  topics: [
+    {
+      title: 'Mis apuntes',
+      concepts: [{ title: 'La normalización es un proceso que', text: 'La normalización…' }],
+    },
+  ],
+};
+
 function renderPage() {
-  renderWithProviders(<ImportPage />, { route: '/cuadernos/importar' });
+  renderWithProviders(
+    <Routes>
+      <Route path="/cuadernos/importar" element={<ImportPage />} />
+      <Route path="/cuadernos/:notebookId" element={<LocationProbe />} />
+    </Routes>,
+    { route: '/cuadernos/importar' },
+  );
+}
+
+async function previewPastedNotes(events: ReturnType<typeof user>, notes = '# Modelo relacional') {
+  await events.type(screen.getByLabelText('Tus apuntes'), notes);
+  await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+  return screen.findByRole('heading', { level: 1, name: 'Revisa tus apuntes' });
 }
 
 // The browser filters by "accept" in its file picker; the tests send any file to check our own validation.
@@ -150,5 +210,115 @@ describe('ImportPage', () => {
       'Tus apuntes superan el límite de 200.000 caracteres. Divídelos en dos cuadernos.',
     );
     expect(screen.getByRole('button', { name: 'Ver vista previa' })).toBeEnabled();
+  });
+
+  it('shows the detected topics and concepts with the title to confirm', async () => {
+    api.importText.mockResolvedValue(headingsPreview);
+    renderPage();
+
+    const heading = await previewPastedNotes(user());
+
+    expect(heading).toHaveFocus();
+    expect(document.title).toBe('Revisa tus apuntes · Podcuaderno');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Usamos tus títulos: # para los temas y ## para los conceptos.',
+    );
+    expect(screen.getByText('2 temas · 3 conceptos · 214 caracteres')).toBeInTheDocument();
+    expect(
+      screen.getByText('No incluimos 1 bloque de código porque no se puede escuchar.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre del cuaderno')).toHaveValue('Apuntes bases de datos');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((topic) => topic.textContent)).toEqual([
+      'Modelo relacional',
+      'Normalización',
+    ]);
+    const topic = screen.getByRole('region', { name: 'Modelo relacional' });
+    expect(within(topic).getByText('Tablas')).toBeInTheDocument();
+    expect(within(topic).getByText('(sin texto)')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Importar apuntes' })).toBeNull();
+  });
+
+  it('explains the paragraph structure of notes without headings (HU-09)', async () => {
+    api.importText.mockResolvedValue(paragraphsPreview);
+    renderPage();
+
+    await previewPastedNotes(user(), 'La normalización es un proceso que ordena los datos.');
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Tus apuntes no tienen títulos. Creamos un tema con un concepto por párrafo, y cada uno lleva sus primeras 6 palabras como título.',
+    );
+    expect(screen.getByLabelText('Nombre del cuaderno')).toHaveValue('Mis apuntes');
+    expect(screen.getByText('La normalización es un proceso que')).toBeInTheDocument();
+  });
+
+  it('asks for a name before saving', async () => {
+    api.importText.mockResolvedValue(headingsPreview);
+    renderPage();
+    const events = user();
+    await previewPastedNotes(events);
+
+    await events.clear(screen.getByLabelText('Nombre del cuaderno'));
+    await events.click(screen.getByRole('button', { name: 'Guardar cuaderno' }));
+
+    expect(await screen.findByText('Escribe un nombre.')).toBeInTheDocument();
+    expect(notebooksApi.createNotebook).not.toHaveBeenCalled();
+  });
+
+  it('saves the notebook with the edited title and the detected topics, then opens it', async () => {
+    api.importText.mockResolvedValue(headingsPreview);
+    notebooksApi.createNotebook.mockResolvedValue({
+      id: 'n-7',
+      title: 'Bases de datos',
+      updatedAt: '2026-12-14T12:00:00Z',
+    });
+    renderPage();
+    const events = user();
+    await previewPastedNotes(events);
+
+    const title = screen.getByLabelText('Nombre del cuaderno');
+    await events.clear(title);
+    await events.type(title, ' Bases de datos ');
+    await events.click(screen.getByRole('button', { name: 'Guardar cuaderno' }));
+
+    expect(await screen.findByTestId('location')).toHaveTextContent('/cuadernos/n-7');
+    expect(notebooksApi.createNotebook.mock.calls[0][0]).toEqual({
+      title: 'Bases de datos',
+      topics: headingsPreview.topics,
+    });
+  });
+
+  it('goes back to the notes without losing what was pasted', async () => {
+    api.importText.mockResolvedValue(headingsPreview);
+    renderPage();
+    const events = user();
+    await previewPastedNotes(events, '# Modelo relacional');
+
+    await events.click(screen.getByRole('button', { name: 'Volver a mis apuntes' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Importar apuntes' })).toHaveFocus();
+    expect(screen.getByLabelText('Tus apuntes')).toHaveValue('# Modelo relacional');
+    expect(screen.queryByRole('heading', { name: 'Revisa tus apuntes' })).toBeNull();
+  });
+
+  it('explains when the notebook is over the limits on saving', async () => {
+    api.importText.mockResolvedValue(headingsPreview);
+    notebooksApi.createNotebook.mockRejectedValue(
+      new ApiError({
+        type: '/errors/business-rule',
+        title: 'Business rule violated',
+        status: 422,
+        code: 'notebook-too-long',
+      }),
+    );
+    renderPage();
+    const events = user();
+    await previewPastedNotes(events);
+
+    await events.click(screen.getByRole('button', { name: 'Guardar cuaderno' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Tus apuntes superan el límite de 200.000 caracteres. Divídelos en dos cuadernos.',
+    );
+    expect(screen.getByRole('button', { name: 'Guardar cuaderno' })).toBeEnabled();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/core/http/apiError';
-import { importErrorMessage } from './errorMessages';
+import { importErrorMessage, saveImportErrorMessage } from './errorMessages';
 
 function businessRule(code: string): ApiError {
   return new ApiError({
@@ -61,5 +61,17 @@ describe('importErrorMessage', () => {
     expect(
       importErrorMessage(new ApiError({ type: '/errors/internal', title: 'x', status: 500 })),
     ).toBe(generic);
+  });
+
+  it('explains why the imported notebook could not be saved', () => {
+    expect(saveImportErrorMessage(businessRule('notebook-too-long'))).toBe(
+      'Tus apuntes superan el límite de 200.000 caracteres. Divídelos en dos cuadernos.',
+    );
+    expect(saveImportErrorMessage(businessRule('too-many-concepts'))).toMatch(
+      /^Tus apuntes se dividen en más de 5\.000 conceptos/,
+    );
+    expect(saveImportErrorMessage(new TypeError('Failed to fetch'))).toBe(
+      'No pudimos guardar el cuaderno. Inténtalo de nuevo en unos minutos.',
+    );
   });
 });
