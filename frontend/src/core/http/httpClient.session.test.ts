@@ -146,6 +146,19 @@ describe('requestJson with a session', () => {
     expect(authorizationOf(fetchMock.mock.calls[0][1])).toBeNull();
   });
 
+  it('lets the browser set the multipart content type of a FormData body', async () => {
+    const fetchMock = stubBackend(() => json({}));
+    const form = new FormData();
+    form.append('file', new File(['# Tema'], 'apuntes.md'));
+
+    await requestJson('/imports', { method: 'POST', body: form });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(new Headers(init?.headers).has('Content-Type')).toBe(false);
+    expect(authorizationOf(init)).toBe('Bearer current');
+    expect(init?.body).toBe(form);
+  });
+
   it('keeps an explicit content type', async () => {
     const fetchMock = stubBackend(() => json({}));
 
