@@ -1,5 +1,6 @@
 package com.podcuaderno.identity.adapter.in.web;
 
+import com.podcuaderno.identity.application.port.in.CheckPasswordResetTokenUseCase;
 import com.podcuaderno.identity.application.port.in.RequestPasswordResetUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,9 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 class PasswordResetController {
 
     private final RequestPasswordResetUseCase requestPasswordReset;
+    private final CheckPasswordResetTokenUseCase checkPasswordResetToken;
 
-    PasswordResetController(RequestPasswordResetUseCase requestPasswordReset) {
+    PasswordResetController(
+            RequestPasswordResetUseCase requestPasswordReset, CheckPasswordResetTokenUseCase checkPasswordResetToken) {
         this.requestPasswordReset = requestPasswordReset;
+        this.checkPasswordResetToken = checkPasswordResetToken;
     }
 
     @PostMapping
@@ -28,5 +32,14 @@ class PasswordResetController {
     ResponseEntity<Void> request(@Valid @RequestBody EmailRequest body) {
         requestPasswordReset.request(body.toPasswordResetCommand());
         return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/checks")
+    @Operation(
+            summary = "Check that a password reset link can still be used",
+            description = "Answers 204 when the link works, or 422 invalid-password-reset-token.")
+    ResponseEntity<Void> check(@Valid @RequestBody PasswordResetTokenRequest body) {
+        checkPasswordResetToken.check(body.toCommand());
+        return ResponseEntity.noContent().build();
     }
 }
