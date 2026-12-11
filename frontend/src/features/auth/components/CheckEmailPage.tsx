@@ -1,14 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
+import { emailFromState } from '../model/locationState';
 import { ResendVerificationForm } from './ResendVerificationForm';
-
-function emailFromState(state: unknown): string | undefined {
-  if (typeof state === 'object' && state !== null && 'email' in state) {
-    const { email } = state;
-    return typeof email === 'string' && email ? email : undefined;
-  }
-  return undefined;
-}
 
 /** Same text whether the email was new or already registered, so nobody can tell accounts apart (HU-01). */
 export function CheckEmailPage() {
