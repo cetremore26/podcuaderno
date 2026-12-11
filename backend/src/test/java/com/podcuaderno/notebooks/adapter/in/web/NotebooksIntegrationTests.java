@@ -140,4 +140,33 @@ class NotebooksIntegrationTests {
                         .content(body))
                 .hasStatus(HttpStatus.CREATED);
     }
+
+    @Test
+    void aCreatedNotebookIsReadBackWithTheSameOrderAndTexts() throws Exception {
+        MvcTestResult created = mvc.post()
+                .uri("/api/v1/notebooks")
+                .header(HttpHeaders.AUTHORIZATION, token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"title": "Historia", "topics": [
+                          {"title": "Independencia", "concepts": [
+                            {"title": "Antecedentes", "text": "Reformas."}, {"title": "Grito", "text": "20 de julio."}]},
+                          {"title": "República", "concepts": []}]}
+                        """)
+                .exchange();
+        String location = created.getResponse().getHeader(HttpHeaders.LOCATION);
+
+        MvcTestResult read = mvc.get()
+                .uri(location)
+                .header(HttpHeaders.AUTHORIZATION, token())
+                .exchange();
+
+        assertThat(read).hasStatusOk();
+        String body = read.getResponse().getContentAsString();
+        assertThat((List<String>) JsonPath.read(body, "$.topics[*].title"))
+                .containsExactly("Independencia", "República");
+        assertThat((List<String>) JsonPath.read(body, "$.topics[0].concepts[*].text"))
+                .containsExactly("Reformas.", "20 de julio.");
+        assertThat((Integer) JsonPath.read(body, "$.characterCount")).isEqualTo(21);
+    }
 }

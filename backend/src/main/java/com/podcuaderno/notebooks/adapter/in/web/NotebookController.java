@@ -3,6 +3,7 @@ package com.podcuaderno.notebooks.adapter.in.web;
 import com.podcuaderno.notebooks.application.port.in.CreateNotebookUseCase;
 import com.podcuaderno.notebooks.application.port.in.DeleteNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.DeleteNotebookUseCase;
+import com.podcuaderno.notebooks.application.port.in.GetNotebookUseCase;
 import com.podcuaderno.notebooks.application.port.in.ListNotebooksUseCase;
 import com.podcuaderno.notebooks.application.port.in.RenameNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.RenameNotebookUseCase;
@@ -35,16 +36,19 @@ class NotebookController {
     private final ListNotebooksUseCase listNotebooks;
     private final RenameNotebookUseCase renameNotebook;
     private final DeleteNotebookUseCase deleteNotebook;
+    private final GetNotebookUseCase getNotebook;
 
     NotebookController(
             CreateNotebookUseCase createNotebook,
             ListNotebooksUseCase listNotebooks,
             RenameNotebookUseCase renameNotebook,
-            DeleteNotebookUseCase deleteNotebook) {
+            DeleteNotebookUseCase deleteNotebook,
+            GetNotebookUseCase getNotebook) {
         this.createNotebook = createNotebook;
         this.listNotebooks = listNotebooks;
         this.renameNotebook = renameNotebook;
         this.deleteNotebook = deleteNotebook;
+        this.getNotebook = getNotebook;
     }
 
     @GetMapping
@@ -65,6 +69,15 @@ class NotebookController {
         NotebookResponse created = NotebookResponse.from(createNotebook.create(body.toCommand(user.id())));
         return ResponseEntity.created(URI.create("/api/v1/notebooks/" + created.id()))
                 .body(created);
+    }
+
+    @GetMapping("/{notebookId}")
+    @Operation(
+            summary = "Show a notebook with its topics and concepts",
+            description = "Another user's notebook answers 404, like a missing one.")
+    NotebookDetailsResponse get(
+            @PathVariable UUID notebookId, @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
+        return NotebookDetailsResponse.from(getNotebook.get(user.id(), new NotebookId(notebookId)));
     }
 
     @PatchMapping("/{notebookId}")

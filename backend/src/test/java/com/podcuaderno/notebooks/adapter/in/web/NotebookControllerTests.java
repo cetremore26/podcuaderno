@@ -10,12 +10,19 @@ import com.podcuaderno.notebooks.application.port.in.ConceptInput;
 import com.podcuaderno.notebooks.application.port.in.CreateNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.CreateNotebookUseCase;
 import com.podcuaderno.notebooks.application.port.in.DeleteNotebookUseCase;
+import com.podcuaderno.notebooks.application.port.in.GetNotebookUseCase;
 import com.podcuaderno.notebooks.application.port.in.ListNotebooksUseCase;
 import com.podcuaderno.notebooks.application.port.in.NotebookSummary;
 import com.podcuaderno.notebooks.application.port.in.RenameNotebookUseCase;
 import com.podcuaderno.notebooks.application.port.in.TopicInput;
 import com.podcuaderno.notebooks.domain.exception.InvalidTitleException;
+import com.podcuaderno.notebooks.domain.model.Concept;
+import com.podcuaderno.notebooks.domain.model.ConceptId;
+import com.podcuaderno.notebooks.domain.model.Notebook;
 import com.podcuaderno.notebooks.domain.model.NotebookId;
+import com.podcuaderno.notebooks.domain.model.Title;
+import com.podcuaderno.notebooks.domain.model.Topic;
+import com.podcuaderno.notebooks.domain.model.TopicId;
 import com.podcuaderno.shared.adapter.in.web.ApiSecurityTestConfiguration;
 import com.podcuaderno.shared.adapter.in.web.TestAccessTokens;
 import com.podcuaderno.shared.domain.UserId;
@@ -58,6 +65,9 @@ class NotebookControllerTests {
 
     @MockitoBean
     private DeleteNotebookUseCase deleteNotebook;
+
+    @MockitoBean
+    private GetNotebookUseCase getNotebook;
 
     private String bearer() {
         return "Bearer " + TestAccessTokens.issue(jwtEncoder, USER);
@@ -188,5 +198,61 @@ class NotebookControllerTests {
                 .bodyJson()
                 .extractingPath("$.type")
                 .isEqualTo("/errors/validation");
+    }
+
+    @Test
+    void getAnswers200WithTheTopicsAndConceptsInOrder() {
+        NotebookId id = NotebookId.newId();
+        TopicId topicId = TopicId.newId();
+        ConceptId conceptId = ConceptId.newId();
+        Notebook notebook = Notebook.restore(
+                id,
+                USER,
+                new Title("Bases"),
+                List.of(new Topic(
+                        topicId,
+                        0,
+                        new Title("Modelo"),
+                        List.of(new Concept(conceptId, 0, new Title("Tablas"), "Filas.")))),
+                NOW,
+                NOW);
+        when(getNotebook.get(USER, id)).thenReturn(notebook);
+
+        MvcTestResult result = mvc.get()
+                .uri("/api/v1/notebooks/{id}", id.value())
+                .header(HttpHeaders.AUTHORIZATION, bearer())
+                .exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.id")
+                .isEqualTo(id.value().toString());
+        assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Bases");
+        assertThat(result).bodyJson().extractingPath("$.updatedAt").isEqualTo("2026-12-14T10:00:00Z");
+        assertThat(result).bodyJson().extractingPath("$.characterCount").isEqualTo(6);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.topics[0].id")
+                .isEqualTo(topicId.value().toString());
+        assertThat(result).bodyJson().extractingPath("$.topics[0].title").isEqualTo("Modelo");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.topics[0].concepts[0].id")
+                .isEqualTo(conceptId.value().toString());
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.topics[0].concepts[0].title")
+                .isEqualTo("Tablas");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.topics[0].concepts[0].text")
+                .isEqualTo("Filas.");
+    }
+
+    @Test
+    void getWithAnInvalidIdAnswers400() {
+        assertThat(mvc.get().uri("/api/v1/notebooks/not-a-uuid").header(HttpHeaders.AUTHORIZATION, bearer()))
+                .hasStatus(HttpStatus.BAD_REQUEST);
     }
 }

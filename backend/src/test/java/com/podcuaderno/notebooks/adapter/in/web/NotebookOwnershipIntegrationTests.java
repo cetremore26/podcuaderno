@@ -41,6 +41,7 @@ class NotebookOwnershipIntegrationTests {
     static Stream<Arguments> endpointsWithNotebookId() {
         return Stream.of(
                 Arguments.of("PATCH", "/api/v1/notebooks/{notebookId}", "{\"title\":\"Ajeno\"}"),
+                Arguments.of("GET", "/api/v1/notebooks/{notebookId}", null),
                 Arguments.of("DELETE", "/api/v1/notebooks/{notebookId}", null));
     }
 
