@@ -11,12 +11,13 @@ import org.springframework.context.annotation.Import;
 
 /**
  * Full application against a real PostgreSQL container. Every integration test uses exactly this configuration, so
- * Spring caches one context and one container for the whole run.
+ * Spring caches one context and one container for the whole run. A real server listens on a random port for the few
+ * tests that need real HTTP, such as the upload size limits.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @Import(IntegrationTestConfiguration.class)
 public @interface IntegrationTest {}
