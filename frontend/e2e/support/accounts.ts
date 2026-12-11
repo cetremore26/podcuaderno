@@ -1,0 +1,47 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { linkFromEmail } from './mailpit';
+
+export interface Student {
+  readonly email: string;
+  readonly password: string;
+}
+
+/** A fresh password for each run, so no credential is written in the specs. */
+export function randomPassword(): string {
+  return `clave-${crypto.randomUUID()}`;
+}
+
+/** Registers a new student with a unique email and activates the account with the emailed link. */
+export async function registerVerifiedStudent(
+  page: Page,
+  request: APIRequestContext,
+): Promise<Student> {
+  const email = `e2e-${crypto.randomUUID()}@example.test`;
+  const password = randomPassword();
+
+  await page.goto('/registro');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  const createAccount = page.getByRole('button', { name: 'Crear cuenta' });
+  await expect(createAccount).toBeDisabled();
+  await page.getByLabel(/Leí y acepto la política de datos/).check();
+  await createAccount.click();
+  await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
+
+  await page.goto(
+    await linkFromEmail(request, email, 'Activa tu cuenta', '/verificar-correo#token='),
+  );
+  await expect(page.getByRole('heading', { name: 'Tu cuenta está activa' })).toBeVisible();
+  await expect(page).not.toHaveURL(/token=/);
+  return { email, password };
+}
+
+/** Logs in from the login page, opening it first when the browser is elsewhere. */
+export async function logIn(page: Page, email: string, password: string): Promise<void> {
+  if (new URL(page.url()).pathname !== '/iniciar-sesion') {
+    await page.goto('/iniciar-sesion');
+  }
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+}
