@@ -1,6 +1,5 @@
 package com.podcuaderno.notebooks.adapter.in.web;
 
-import com.podcuaderno.notebooks.application.port.in.CreateNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.CreateNotebookUseCase;
 import com.podcuaderno.notebooks.application.port.in.DeleteNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.DeleteNotebookUseCase;
@@ -13,9 +12,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/notebooks")
-@Tag(name = "Notebooks", description = "The student's notebooks (HU-06)")
+@Tag(name = "Notebooks", description = "The student's notebooks (HU-06, HU-07)")
 class NotebookController {
 
     private final CreateNotebookUseCase createNotebook;
@@ -57,13 +56,15 @@ class NotebookController {
     }
 
     @PostMapping
-    @Operation(summary = "Create an empty notebook")
+    @Operation(
+            summary = "Create a notebook, empty or with the structure confirmed from an import",
+            description = "At most 200 000 characters, 500 topics and 5 000 concepts (RNF-11).")
     ResponseEntity<NotebookResponse> create(
-            @Valid @RequestBody NotebookTitleRequest body,
+            @Valid @RequestBody CreateNotebookRequest body,
             @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
-        NotebookResponse created =
-                NotebookResponse.from(createNotebook.create(new CreateNotebookCommand(user.id(), body.title())));
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        NotebookResponse created = NotebookResponse.from(createNotebook.create(body.toCommand(user.id())));
+        return ResponseEntity.created(URI.create("/api/v1/notebooks/" + created.id()))
+                .body(created);
     }
 
     @PatchMapping("/{notebookId}")

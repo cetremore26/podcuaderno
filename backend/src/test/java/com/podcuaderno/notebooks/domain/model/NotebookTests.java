@@ -130,17 +130,19 @@ class NotebookTests {
     }
 
     @Test
-    void notebookCreatedCarriesOnlyIdentifiersAndTheInstant() {
+    void notebookCreatedCarriesOnlyIdentifiersCharactersAndTheInstant() {
         UUID id = UUID.randomUUID();
 
-        NotebookCreated event = new NotebookCreated(id, OWNER, NOW);
+        NotebookCreated event = new NotebookCreated(id, OWNER, 42, NOW);
 
         assertThat(event.notebookId()).isEqualTo(id);
         assertThat(event.ownerId()).isEqualTo(OWNER);
+        assertThat(event.characters()).isEqualTo(42);
         assertThat(event.occurredAt()).isEqualTo(NOW);
-        assertThatThrownBy(() -> new NotebookCreated(null, OWNER, NOW)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new NotebookCreated(id, null, NOW)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new NotebookCreated(id, OWNER, null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new NotebookCreated(null, OWNER, 0, NOW)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new NotebookCreated(id, null, 0, NOW)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new NotebookCreated(id, OWNER, 0, null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new NotebookCreated(id, OWNER, -1, NOW)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

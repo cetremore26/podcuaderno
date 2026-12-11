@@ -4,8 +4,10 @@ import com.podcuaderno.shared.domain.UserId;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
-/** Aggregate root: a notebook of one student, with its topics and concepts (HU-06). */
+/** Aggregate root: a notebook of one student, with its topics and concepts (HU-06, HU-07). */
 public final class Notebook {
 
     private final NotebookId id;
@@ -25,9 +27,18 @@ public final class Notebook {
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
     }
 
-    /** A new, empty notebook. The structure imported from notes arrives with HU-07. */
+    /** A new, empty notebook (HU-06). */
     public static Notebook create(NotebookId id, UserId owner, Title title, Instant now) {
-        return new Notebook(id, owner, title, List.of(), now, now);
+        return create(id, owner, title, List.of(), now);
+    }
+
+    /** A new notebook with the structure confirmed from imported notes (HU-07), within the RNF-11 limits. */
+    public static Notebook create(NotebookId id, UserId owner, Title title, List<NewTopic> newTopics, Instant now) {
+        NotebookLimits.requireWithin(newTopics);
+        List<Topic> topics = IntStream.range(0, newTopics.size())
+                .mapToObj(position -> newTopics.get(position).toTopic(position))
+                .toList();
+        return new Notebook(id, owner, title, topics, now, now);
     }
 
     public static Notebook restore(
@@ -42,6 +53,19 @@ public final class Notebook {
             title = newTitle;
             updatedAt = Objects.requireNonNull(now, "now must not be null");
         }
+    }
+
+    /** Characters to listen to: the sum of the concept texts (RNF-11). */
+    public int characterCount() {
+        return concepts().mapToInt(concept -> concept.text().length()).sum();
+    }
+
+    public int conceptCount() {
+        return (int) concepts().count();
+    }
+
+    private Stream<Concept> concepts() {
+        return topics.stream().flatMap(topic -> topic.concepts().stream());
     }
 
     public boolean isOwnedBy(UserId userId) {

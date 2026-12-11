@@ -3,10 +3,12 @@ package com.podcuaderno.notebooks.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.podcuaderno.notebooks.application.port.in.ConceptInput;
 import com.podcuaderno.notebooks.application.port.in.CreateNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.DeleteNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.NotebookSummary;
 import com.podcuaderno.notebooks.application.port.in.RenameNotebookCommand;
+import com.podcuaderno.notebooks.application.port.in.TopicInput;
 import com.podcuaderno.notebooks.domain.event.NotebookCreated;
 import com.podcuaderno.notebooks.domain.exception.InvalidTitleException;
 import com.podcuaderno.notebooks.domain.exception.NotebookNotFoundException;
@@ -46,7 +48,7 @@ class NotebookServicesTests {
         assertThat(created.title()).isEqualTo("Cálculo");
         assertThat(created.updatedAt()).isEqualTo(NOW);
         assertThat(notebooks.findById(created.id()).orElseThrow().topics()).isEmpty();
-        assertThat(events).containsExactly(new NotebookCreated(created.id().value(), OWNER, NOW));
+        assertThat(events).containsExactly(new NotebookCreated(created.id().value(), OWNER, 0, NOW));
     }
 
     @Test
@@ -107,5 +109,43 @@ class NotebookServicesTests {
 
         delete.delete(new DeleteNotebookCommand(OWNER, id));
         assertThat(notebooks.count()).isZero();
+    }
+
+    @Test
+    void createStoresTheConfirmedStructureAndPublishesItsCharacters() {
+        CreateNotebookCommand command = new CreateNotebookCommand(
+                OWNER,
+                "Bases de datos",
+                List.of(
+                        new TopicInput("Modelo relacional", List.of(new ConceptInput("Tablas", "Filas y columnas."))),
+                        new TopicInput("Vacío", List.of())));
+
+        NotebookSummary created = createAt(NOW).create(command);
+
+        assertThat(notebooks.findById(created.id()).orElseThrow().topics())
+                .extracting(topic -> topic.title().value())
+                .containsExactly("Modelo relacional", "Vacío");
+        assertThat(events).containsExactly(new NotebookCreated(created.id().value(), OWNER, 17, NOW));
+    }
+
+    @Test
+    void createRejectsAnInvalidConceptTitle() {
+        CreateNotebookCommand command = new CreateNotebookCommand(
+                OWNER, "Bases", List.of(new TopicInput("Tema", List.of(new ConceptInput(" ", "Texto")))));
+
+        assertThatThrownBy(() -> createAt(NOW).create(command)).isInstanceOf(InvalidTitleException.class);
+        assertThat(notebooks.count()).isZero();
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void createCommandsNeverPrintTheNotes() {
+        TopicInput topic = new TopicInput("Tema secreto", List.of(new ConceptInput("Concepto", "apuntes privados")));
+
+        assertThat(new CreateNotebookCommand(OWNER, "Título", List.of(topic)).toString())
+                .doesNotContain("Título", "secreto", "apuntes")
+                .contains("1 topics");
+        assertThat(topic.toString()).doesNotContain("secreto").contains("1 concepts");
+        assertThat(topic.concepts().getFirst().toString()).doesNotContain("apuntes");
     }
 }

@@ -6,18 +6,21 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.podcuaderno.notebooks.application.port.in.ConceptInput;
 import com.podcuaderno.notebooks.application.port.in.CreateNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.CreateNotebookUseCase;
 import com.podcuaderno.notebooks.application.port.in.DeleteNotebookUseCase;
 import com.podcuaderno.notebooks.application.port.in.ListNotebooksUseCase;
 import com.podcuaderno.notebooks.application.port.in.NotebookSummary;
 import com.podcuaderno.notebooks.application.port.in.RenameNotebookUseCase;
+import com.podcuaderno.notebooks.application.port.in.TopicInput;
 import com.podcuaderno.notebooks.domain.exception.InvalidTitleException;
 import com.podcuaderno.notebooks.domain.model.NotebookId;
 import com.podcuaderno.shared.adapter.in.web.ApiSecurityTestConfiguration;
 import com.podcuaderno.shared.adapter.in.web.TestAccessTokens;
 import com.podcuaderno.shared.domain.UserId;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,7 +86,60 @@ class NotebookControllerTests {
                 .extractingPath("$.id")
                 .isEqualTo(id.value().toString());
         assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Cálculo");
+        assertThat(result).hasHeader(HttpHeaders.LOCATION, "/api/v1/notebooks/" + id.value());
         assertThat(result).bodyJson().extractingPath("$.updatedAt").isEqualTo("2026-12-14T10:00:00Z");
+    }
+
+    @Test
+    void createPassesTheConfirmedStructureToTheUseCase() {
+        CreateNotebookCommand expected = new CreateNotebookCommand(
+                USER,
+                "Bases",
+                List.of(
+                        new TopicInput(
+                                "Modelo", List.of(new ConceptInput("Tablas", "Filas."), new ConceptInput("Vacío", ""))),
+                        new TopicInput("Sin conceptos", List.of())));
+        when(createNotebook.create(expected)).thenReturn(new NotebookSummary(NotebookId.newId(), "Bases", NOW));
+
+        MvcTestResult result = create("""
+                {"title": "Bases", "topics": [
+                  {"title": "Modelo", "concepts": [{"title": "Tablas", "text": "Filas."}, {"title": "Vacío", "text": ""}]},
+                  {"title": "Sin conceptos", "concepts": []}]}
+                """);
+
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void createRejectsAConceptWithoutTitleWith400() {
+        assertThat(create("""
+                        {"title": "Bases", "topics": [{"title": "Tema", "concepts": [{"title": "", "text": "x"}]}]}
+                        """)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(create("""
+                        {"title": "Bases", "topics": [{"title": "Tema", "concepts": [{"title": "Concepto"}]}]}
+                        """)).hasStatus(HttpStatus.BAD_REQUEST);
+        verify(createNotebook, never()).create(any());
+    }
+
+    @Test
+    void createRejectsMoreThan500TopicsWith400() {
+        String topic = "{\"title\": \"Tema\", \"concepts\": []}";
+        String topics = String.join(",", Collections.nCopies(501, topic));
+
+        assertThat(create("{\"title\": \"Bases\", \"topics\": [" + topics + "]}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        verify(createNotebook, never()).create(any());
+    }
+
+    @Test
+    void createRequestsNeverPrintTheNotes() {
+        ConceptRequest concept = new ConceptRequest("Concepto", "apuntes privados");
+        TopicRequest topic = new TopicRequest("Tema", List.of(concept));
+
+        assertThat(new CreateNotebookRequest("Título", List.of(topic)).toString())
+                .doesNotContain("Título");
+        assertThat(topic.toString()).doesNotContain("Tema");
+        assertThat(concept.toString()).doesNotContain("apuntes");
     }
 
     @Test
