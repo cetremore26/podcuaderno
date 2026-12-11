@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router';
 import {
   CheckEmailPage,
+  ForgotPasswordPage,
+  ForgotPasswordSentPage,
   LoginPage,
   RegisterPage,
   RequireSession,
@@ -23,6 +25,8 @@ export function AppRoutes() {
         <Route path="registro/revisa-tu-correo" element={<CheckEmailPage />} />
         <Route path="verificar-correo" element={<VerifyEmailPage />} />
         <Route path="iniciar-sesion" element={<LoginPage />} />
+        <Route path="recuperar-contrasena" element={<ForgotPasswordPage />} />
+        <Route path="recuperar-contrasena/revisa-tu-correo" element={<ForgotPasswordSentPage />} />
         <Route element={<RequireSession />}>
           <Route path="cuadernos" element={<NotebooksPage />} />
           <Route path="cuadernos/importar" element={<ImportPage />} />

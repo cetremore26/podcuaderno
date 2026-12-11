@@ -140,4 +140,13 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Contraseña')).toHaveAttribute('type', 'text');
     expect(screen.getByRole('link', { name: 'Crea una' })).toHaveAttribute('href', '/registro');
   });
+
+  it('offers to recover a forgotten password', () => {
+    renderLogin();
+
+    expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toHaveAttribute(
+      'href',
+      '/recuperar-contrasena',
+    );
+  });
 });

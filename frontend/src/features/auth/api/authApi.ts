@@ -30,6 +30,11 @@ export function confirmEmail(token: string): Promise<void> {
   return post('/auth/email-verifications/confirmations', { token });
 }
 
+/** Asks for a password reset link; always 202, whether or not an account uses that email (HU-03). */
+export function requestPasswordReset(email: string): Promise<void> {
+  return post('/auth/password-resets', { email });
+}
+
 export interface Credentials {
   readonly email: string;
   readonly password: string;
