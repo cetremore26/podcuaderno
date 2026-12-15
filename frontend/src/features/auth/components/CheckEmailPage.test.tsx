@@ -23,6 +23,11 @@ describe('CheckEmailPage', () => {
     });
 
     expect(screen.getByText(/Si ana@correo\.com no tenía cuenta/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Si ya tenías una cuenta con este correo, te enviamos instrucciones para entrar.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByLabelText('Correo')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Enviarme otro enlace' }));
 

@@ -58,6 +58,31 @@ class SmtpEmailSenderTests {
     }
 
     @Test
+    void sendsTheExistingAccountNoticeWithLinksToLogInAndToResetThePassword() {
+        SmtpEmailSender sender = new SmtpEmailSender(
+                mailSender, new MailProperties("no-responder@podcuaderno.local", "http://localhost:3000/"));
+
+        sender.sendExistingAccountNotice(new EmailAddress("ana@correo.com"));
+
+        ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(captor.capture());
+        SimpleMailMessage message = captor.getValue();
+        assertThat(message.getTo()).containsExactly("ana@correo.com");
+        assertThat(message.getFrom()).isEqualTo("no-responder@podcuaderno.local");
+        assertThat(message.getSubject()).isEqualTo("Ya tienes una cuenta en Podcuaderno");
+        assertThat(message.getText())
+                .startsWith("Hola:")
+                .contains("Alguien intentó crear una cuenta en Podcuaderno con este correo.")
+                .contains("http://localhost:3000/iniciar-sesion")
+                .contains("¿Olvidaste tu contraseña?")
+                .contains("http://localhost:3000/recuperar-contrasena")
+                .contains("Si no fuiste tú, ignora este mensaje")
+                .contains("tu cuenta sigue segura")
+                .doesNotContain("#token=")
+                .doesNotContain("ana@correo.com");
+    }
+
+    @Test
     void keepsAFrontendUrlWithoutTrailingSlash() {
         assertThat(new MailProperties("a@b.co", "https://podcuaderno.app").frontendUrl())
                 .isEqualTo("https://podcuaderno.app");

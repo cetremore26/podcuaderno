@@ -58,8 +58,9 @@ Si el servidor falla, aparece arriba: "No pudimos crear tu cuenta. Inténtalo de
 │ te enviamos un enlace para         │
 │ activarla. Vence en 24 horas.      │
 │                                    │
-│ Si ya tenías una cuenta con ese    │
-│ correo, inicia sesión.             │
+│ Si ya tenías una cuenta con este   │
+│ correo, te enviamos instrucciones  │
+│ para entrar.                       │
 │                                    │
 │ ¿No lo ves? Busca en "Spam" o      │
 │ "Promociones".                     │
@@ -73,6 +74,7 @@ Si el servidor falla, aparece arriba: "No pudimos crear tu cuenta. Inténtalo de
 │ Ir a iniciar sesión                │
 └────────────────────────────────────┘
 ```
+*Cambio del 15 de diciembre de 2026:* la línea «Si ya tenías una cuenta con ese correo, inicia sesión.» pasa a «Si ya tenías una cuenta con este correo, te enviamos instrucciones para entrar.». El dueño de un correo ya registrado recibe un aviso con los enlaces para iniciar sesión y recuperar la contraseña o, si la cuenta está pendiente, un enlace de verificación nuevo ([ADR-0009](../adr/0009-autenticacion-y-sesiones.md)). La respuesta sigue siendo la misma.
 
 **B3. Verificación (`/verificar-correo#token=…`)**
 ```

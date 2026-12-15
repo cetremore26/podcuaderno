@@ -13,7 +13,7 @@ Primera versión con la que se puede trabajar de principio a fin con los apuntes
 ### Novedades
 
 - **Cuentas** (HU-01, HU-02, HU-03, HU-04 y HU-05):
-  - registro con verificación del correo y aceptación de la política de datos;
+  - registro con verificación del correo y aceptación de la política de datos. Si el correo ya tenía cuenta, la pantalla muestra lo mismo y al dueño le llega un correo con los enlaces para entrar o recuperar la contraseña;
   - inicio y cierre de sesión;
   - recuperación de la contraseña con un enlace por correo que dura 30 minutos;
   - «Mi cuenta», con los datos de la cuenta y la opción de eliminarla escribiendo el correo. Se borran de inmediato la cuenta, los cuadernos, los consentimientos y los eventos de uso, y el mismo correo se puede volver a registrar.

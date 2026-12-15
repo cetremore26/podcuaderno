@@ -11,14 +11,12 @@ export function randomPassword(): string {
   return `clave-${crypto.randomUUID()}`;
 }
 
-/** Registers a new student, with a unique email unless one is given, and activates the account with the emailed link. */
-export async function registerVerifiedStudent(
+/** Fills and sends the registration form, accepting the data policy, and waits for "Revisa tu correo". */
+export async function submitRegistration(
   page: Page,
-  request: APIRequestContext,
-  email = `e2e-${crypto.randomUUID()}@example.test`,
-): Promise<Student> {
-  const password = randomPassword();
-
+  email: string,
+  password: string,
+): Promise<void> {
   await page.goto('/registro');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
@@ -27,6 +25,17 @@ export async function registerVerifiedStudent(
   await page.getByLabel(/Leí y acepto la política de datos/).check();
   await createAccount.click();
   await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
+}
+
+/** Registers a new student, with a unique email unless one is given, and activates the account with the emailed link. */
+export async function registerVerifiedStudent(
+  page: Page,
+  request: APIRequestContext,
+  email = `e2e-${crypto.randomUUID()}@example.test`,
+): Promise<Student> {
+  const password = randomPassword();
+
+  await submitRegistration(page, email, password);
 
   await page.goto(
     await linkFromEmail(request, email, 'Activa tu cuenta', '/verificar-correo#token='),
