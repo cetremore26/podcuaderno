@@ -276,6 +276,11 @@ Reemplazado en el Sprint 3 por el editor: ver B22 en [`sprint-3.md`](sprint-3.md
 │                                    │   │ └────────────────────────────────┘ │
 │                                    │   │ ! Usa al menos 8 caracteres.       │
 │                                    │   │   Te faltan 2.                     │
+│                                    │   │ Confirmar contraseña               │
+│                                    │   │ ┌────────────────────────────────┐ │
+│                                    │   │ │ ••••••                         │ │
+│                                    │   │ └────────────────────────────────┘ │
+│                                    │   │ ! Las contraseñas no coinciden.    │
 │                                    │   │ [ ] Mostrar contraseña             │
 │                                    │   │ ┌────────────────────────────────┐ │
 │                                    │   │ │      Guardar contraseña        │ │
@@ -285,6 +290,7 @@ Reemplazado en el Sprint 3 por el editor: ver B22 en [`sprint-3.md`](sprint-3.md
  Error 422 invalid-password: "Usa una contraseña de 8 a 128 caracteres."
  Si el enlace vence mientras escribe (422 del token): pasa a B21.
 ```
+*Cambio del 15 de diciembre de 2026:* se agrega «Confirmar contraseña» debajo de «Nueva contraseña», con `autocomplete="new-password"`. Si no coincide, al guardar aparece «Las contraseñas no coinciden.» debajo de ese campo y no se llama al servidor. «Mostrar contraseña» muestra los dos campos. La API no recibe la confirmación.
 
 **B21. Enlace vencido, usado o inválido**
 ```

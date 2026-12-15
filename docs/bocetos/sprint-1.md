@@ -29,6 +29,11 @@ Formato móvil de 360 px. Todas las pantallas se usan también con teclado (Defi
 │ └────────────────────────────────┘ │
 │ ! Usa al menos 8 caracteres.       │
 │   Te faltan 2.                     │
+│ Confirmar contraseña               │
+│ ┌────────────────────────────────┐ │
+│ │ ••••••                         │ │
+│ └────────────────────────────────┘ │
+│ ! Las contraseñas no coinciden.    │
 │ [ ] Mostrar contraseña             │
 │                                    │
 │ [ ] Leí y acepto la política de    │
@@ -48,6 +53,8 @@ Formato móvil de 360 px. Todas las pantallas se usan también con teclado (Defi
 └────────────────────────────────────┘
 ```
 Si el servidor falla, aparece arriba: "No pudimos crear tu cuenta. Inténtalo de nuevo en unos minutos."
+
+*Cambio del 15 de diciembre de 2026:* se agrega «Confirmar contraseña» debajo de «Contraseña», con `autocomplete="new-password"`. Si no coincide, al enviar aparece «Las contraseñas no coinciden.» debajo de ese campo, anunciado con `aria-describedby`. «Mostrar contraseña» muestra los dos campos. La comprobación es solo del navegador: la API no recibe la confirmación.
 
 **B2. Revisa tu correo (`/registro/revisa-tu-correo`).** El texto es genérico y vale tanto si el correo es nuevo como si ya existía.
 ```
