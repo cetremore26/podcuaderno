@@ -1,8 +1,8 @@
 # Backlog, historias de usuario y casos de uso
 
 **Proyecto:** Podcuaderno
-**Versión:** 0.7 (borrador)
-**Fecha:** 14 de diciembre de 2026
+**Versión:** 0.8 (borrador)
+**Fecha:** 15 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -38,6 +38,7 @@
 
 - Dado un correo nuevo y una contraseña de al menos 8 caracteres, cuando me registro y acepto la política de datos, entonces recibo un correo de verificación y mi cuenta queda pendiente.
 - Dado un correo ya registrado, cuando intento registrarme, entonces veo un mensaje genérico que no revela si el correo existe.
+- Dado un correo ya registrado, cuando alguien intenta registrarse con él, entonces su dueño recibe un correo: si la cuenta está activa, un aviso con enlaces para iniciar sesión y para recuperar la contraseña (como máximo uno cada 15 minutos); si está pendiente, un enlace de verificación nuevo ([ADR-0009](adr/0009-autenticacion-y-sesiones.md)).
 - Dado que no acepto la política de datos, cuando intento registrarme, entonces el botón de registro está deshabilitado.
 
 **HU-02 · Iniciar y cerrar sesión** · M · 5 pts · RF-01, RNF-01
@@ -314,7 +315,7 @@ flowchart LR
 |---|---|
 | Actor | Estudiante |
 | Flujo principal | 1. Abre "Crear cuenta". 2. Escribe correo y contraseña. 3. Lee y acepta la política de datos. 4. El sistema crea la cuenta pendiente, registra el consentimiento y envía el correo de verificación. 5. El estudiante abre el enlace y la cuenta queda activa. |
-| Flujos alternos | 2a. Contraseña débil: el sistema indica qué falta. 5a. Enlace vencido: puede pedir otro. |
+| Flujos alternos | 2a. Contraseña débil: el sistema indica qué falta. 4a. El correo ya tiene cuenta: el sistema muestra lo mismo y envía al dueño un aviso para entrar o, si la cuenta está pendiente, un enlace de verificación nuevo. 5a. Enlace vencido: puede pedir otro. |
 | Postcondición | Cuenta activa con consentimiento registrado. |
 | Historias | HU-01, HU-05 |
 
@@ -396,3 +397,4 @@ flowchart LR
 | 0.5 | 26 de noviembre de 2026 | HU-06 aclara que el cuaderno se crea por título; la estructura importada llega con HU-07. Bocetos del Sprint 1 en [`bocetos/sprint-1.md`](bocetos/sprint-1.md). |
 | 0.6 | 27 de noviembre de 2026 | Alcance de HU-03, HU-07 y HU-09 según ADR-0013 y ADR-0014; nota de CU-03 sobre el invitado y el paso "Importar apuntes". Bocetos del Sprint 2 en [`bocetos/sprint-2.md`](bocetos/sprint-2.md). |
 | 0.7 | 14 de diciembre de 2026 | Alcance de HU-04, HU-11 y HU-12 según ADR-0015 y ADR-0017; criterio de HU-16 sobre el texto para audio; nota de CU-04 sobre el invitado. Bocetos del Sprint 3 en [`bocetos/sprint-3.md`](bocetos/sprint-3.md). |
+| 0.8 | 15 de diciembre de 2026 | HU-01 y CU-01: el dueño de un correo ya registrado recibe un aviso por correo (enmienda de ADR-0009). |
