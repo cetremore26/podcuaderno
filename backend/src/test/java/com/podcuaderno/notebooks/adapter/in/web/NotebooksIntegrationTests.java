@@ -76,6 +76,30 @@ class NotebooksIntegrationTests {
         assertThat(titles()).containsExactly("Bases de datos II", "Cálculo integral");
     }
 
+    private Integer version(UUID id) throws Exception {
+        MvcTestResult read = mvc.get()
+                .uri("/api/v1/notebooks/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, token())
+                .exchange();
+        assertThat(read).hasStatusOk();
+        return JsonPath.read(read.getResponse().getContentAsString(), "$.version");
+    }
+
+    @Test
+    void theNotebookVersionStartsAtZeroAndRenamingIncrementsIt() throws Exception {
+        UUID id = create("Química");
+        assertThat(version(id)).isZero();
+
+        assertThat(mvc.patch()
+                        .uri("/api/v1/notebooks/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Química orgánica\"}"))
+                .hasStatusOk();
+
+        assertThat(version(id)).isEqualTo(1);
+    }
+
     @Test
     void deletingANotebookRemovesItFromTheList() throws Exception {
         UUID id = create("Física");

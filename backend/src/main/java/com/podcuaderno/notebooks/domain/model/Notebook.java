@@ -7,7 +7,10 @@ import java.util.Objects;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-/** Aggregate root: a notebook of one student, with its topics and concepts (HU-06, HU-07). */
+/**
+ * Aggregate root: a notebook of one student, with its topics and concepts (HU-06, HU-07). Its version grows with every
+ * saved change, so the editor detects changes made elsewhere (HU-11, ADR-0015).
+ */
 public final class Notebook {
 
     private final NotebookId id;
@@ -16,15 +19,26 @@ public final class Notebook {
     private final Instant createdAt;
     private Title title;
     private Instant updatedAt;
+    private long version;
 
     private Notebook(
-            NotebookId id, UserId owner, Title title, List<Topic> topics, Instant createdAt, Instant updatedAt) {
+            NotebookId id,
+            UserId owner,
+            Title title,
+            List<Topic> topics,
+            Instant createdAt,
+            Instant updatedAt,
+            long version) {
         this.id = Objects.requireNonNull(id, "id must not be null");
         this.owner = Objects.requireNonNull(owner, "owner must not be null");
         this.title = Objects.requireNonNull(title, "title must not be null");
         this.topics = List.copyOf(Objects.requireNonNull(topics, "topics must not be null"));
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+        if (version < 0) {
+            throw new IllegalArgumentException("version must not be negative");
+        }
+        this.version = version;
     }
 
     /** A new, empty notebook (HU-06). */
@@ -38,20 +52,27 @@ public final class Notebook {
         List<Topic> topics = IntStream.range(0, newTopics.size())
                 .mapToObj(position -> newTopics.get(position).toTopic(position))
                 .toList();
-        return new Notebook(id, owner, title, topics, now, now);
+        return new Notebook(id, owner, title, topics, now, now, 0);
     }
 
     public static Notebook restore(
-            NotebookId id, UserId owner, Title title, List<Topic> topics, Instant createdAt, Instant updatedAt) {
-        return new Notebook(id, owner, title, topics, createdAt, updatedAt);
+            NotebookId id,
+            UserId owner,
+            Title title,
+            List<Topic> topics,
+            Instant createdAt,
+            Instant updatedAt,
+            long version) {
+        return new Notebook(id, owner, title, topics, createdAt, updatedAt, version);
     }
 
-    /** Renaming to the same title is not a modification and keeps {@link #updatedAt()}. */
+    /** Renaming to the same title is not a modification and keeps {@link #updatedAt()} and {@link #version()}. */
     public void rename(Title newTitle, Instant now) {
         Objects.requireNonNull(newTitle, "newTitle must not be null");
         if (!title.equals(newTitle)) {
             title = newTitle;
             updatedAt = Objects.requireNonNull(now, "now must not be null");
+            version++;
         }
     }
 
@@ -94,5 +115,10 @@ public final class Notebook {
 
     public Instant updatedAt() {
         return updatedAt;
+    }
+
+    /** Grows by one with every saved change (ADR-0015). */
+    public long version() {
+        return version;
     }
 }

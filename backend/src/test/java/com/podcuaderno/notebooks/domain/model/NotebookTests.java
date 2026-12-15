@@ -32,18 +32,20 @@ class NotebookTests {
         assertThat(notebook.topics()).isEmpty();
         assertThat(notebook.createdAt()).isEqualTo(NOW);
         assertThat(notebook.updatedAt()).isEqualTo(NOW);
+        assertThat(notebook.version()).isZero();
         assertThat(notebook.isOwnedBy(OWNER)).isTrue();
         assertThat(notebook.isOwnedBy(UserId.newId())).isFalse();
     }
 
     @Test
-    void renamingChangesTheTitleAndTheModificationDate() {
+    void renamingChangesTheTitleTheModificationDateAndTheVersion() {
         Notebook notebook = Notebook.create(NotebookId.newId(), OWNER, new Title("Cálculo"), NOW);
 
         notebook.rename(new Title("Cálculo integral"), NOW.plusSeconds(60));
 
         assertThat(notebook.title().value()).isEqualTo("Cálculo integral");
         assertThat(notebook.updatedAt()).isEqualTo(NOW.plusSeconds(60));
+        assertThat(notebook.version()).isEqualTo(1);
     }
 
     @Test
@@ -53,6 +55,7 @@ class NotebookTests {
         notebook.rename(new Title("  Cálculo "), NOW.plusSeconds(60));
 
         assertThat(notebook.updatedAt()).isEqualTo(NOW);
+        assertThat(notebook.version()).isZero();
     }
 
     @Test
@@ -62,13 +65,14 @@ class NotebookTests {
                 new ArrayList<>(List.of(new Topic(TopicId.newId(), 0, new Title("Tema 1"), List.of(concept))));
 
         Notebook notebook =
-                Notebook.restore(NotebookId.newId(), OWNER, new Title("Cálculo"), topics, NOW, NOW.plusSeconds(5));
+                Notebook.restore(NotebookId.newId(), OWNER, new Title("Cálculo"), topics, NOW, NOW.plusSeconds(5), 3);
         topics.clear();
 
         assertThat(notebook.topics())
                 .singleElement()
                 .satisfies(topic -> assertThat(topic.concepts()).containsExactly(concept));
         assertThat(notebook.updatedAt()).isEqualTo(NOW.plusSeconds(5));
+        assertThat(notebook.version()).isEqualTo(3);
     }
 
     @Test
@@ -80,10 +84,12 @@ class NotebookTests {
         assertThatThrownBy(() -> Notebook.create(id, null, title, NOW)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> Notebook.create(id, OWNER, null, NOW)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> Notebook.create(id, OWNER, title, null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> Notebook.restore(id, OWNER, title, null, NOW, NOW))
+        assertThatThrownBy(() -> Notebook.restore(id, OWNER, title, null, NOW, NOW, 0))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> Notebook.restore(id, OWNER, title, List.of(), NOW, null))
+        assertThatThrownBy(() -> Notebook.restore(id, OWNER, title, List.of(), NOW, null, 0))
                 .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Notebook.restore(id, OWNER, title, List.of(), NOW, NOW, -1))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
