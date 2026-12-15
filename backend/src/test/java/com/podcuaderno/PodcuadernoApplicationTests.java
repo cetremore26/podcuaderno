@@ -4,17 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class PodcuadernoApplicationTests {
 
     @Autowired
@@ -61,5 +56,22 @@ class PodcuadernoApplicationTests {
     @Test
     void openApiDocumentIsPublic() {
         assertThat(mvc.get().uri("/v3/api-docs")).hasStatusOk();
+    }
+
+    @Test
+    void openApiDocumentListsTheAuthenticationEndpoints() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout");
+    }
+
+    @Test
+    void openApiDocumentDescribesTheBearerScheme() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.components.securitySchemes.bearerAuth.scheme")
+                .isEqualTo("bearer");
     }
 }

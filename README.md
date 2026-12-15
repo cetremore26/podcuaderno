@@ -3,7 +3,7 @@
 **Turn your study notes into an audiobook.**
 Paste or upload your notes, review the topics Podcuaderno detects, and download an audiobook with a bookmark for every topic and concept, ready for any audiobook app.
 
-> 🚧 **Status:** Sprint 0: project foundations ready (v0.0.1). Proofs of concept for in-browser voice and M4B in progress. Public beta planned for April 2027.
+> 🚧 **Status:** v0.1.0: accounts, notebooks, import and editor. In-browser voice next (v0.2.0). Public beta planned for April 2027. See the [release notes](docs/notas-de-version.md) (in Spanish).
 
 ## Why
 
@@ -11,11 +11,13 @@ Many students also work and commute. Podcuaderno lets them review **their own no
 
 ## Planned features (v1.0, free)
 
-- Import plain text, Markdown and Word (DOCX), with automatic topic and concept detection.
-- Editor to rename, reorder, merge and split topics and concepts.
-- Free voice generated **in the browser**: zero server cost, and notes never leave the device.
-- Export as **M4B** (a chapter marker per concept) or **MP3** per topic.
-- Accounts, or guest mode with no sign-up.
+- [x] Accounts with email verification, password recovery and account deletion.
+- [x] Import plain text and Markdown, with automatic topic and concept detection.
+- [ ] Import Word (DOCX).
+- [x] Editor to rename, reorder, merge and split topics and concepts, with an optional text for audio per concept.
+- [ ] Free voice generated **in the browser**: zero server cost, and notes never leave the device.
+- [ ] Export as **M4B** (a chapter marker per concept) or **MP3** per topic.
+- [ ] Guest mode with no sign-up.
 
 **v2 (premium):** natural neural voice generated on the server, monthly plans and usage limits.
 
@@ -58,6 +60,18 @@ docker compose up --build
 
 The app serves the API under `/api/` from the same origin, so no CORS setup is needed locally.
 
+**Emails stay local.** Every email the app sends (the account verification link and the password reset link) is caught by Mailpit: open `http://localhost:8025` to read it. Nothing reaches a real inbox unless the `SMTP_*` variables point to Resend (see the table below and ADR-0012).
+
+**Importing notes.** After logging in, "Importar apuntes" takes pasted text or a `.txt`, `.md` or `.markdown` file of up to 5 MB. Markdown headings become the structure (`#` for topics, `##` for concepts); notes without `#` or `##` headings become one topic with a concept per paragraph. Code blocks, tables, images and HTML are left out, because they cannot be listened to, and the preview says how many. Nothing is stored until you confirm the preview and save the notebook, which holds up to 200 000 characters and 5 000 concepts (RNF-11, ADR-0013).
+
+**Editing notebooks.** Opening a notebook from "Mis cuadernos" opens its editor: add, rename and delete topics and concepts, edit titles and texts, merge a concept with the next one or split it at the cursor. Every change is saved automatically, one second after typing stops and at once after a structural change. Without connection the changes wait on this device (also across a reload) and are sent when it is back; if the same notebook changed in another tab or device, the editor asks which version to keep (ADR-0015). Topics and concepts are reordered by dragging their ⠿ handle (a long press on touch screens, or Space and the arrow keys), or with the "Subir", "Bajar" and "Mover a otro tema" buttons (ADR-0016). Each concept can have a **text for audio**, which says how it should sound without changing the text shown (HU-12); both the shown and the listened text count against the 200 000-character limit.
+
+**Deleting your account.** "Mi cuenta" shows your account and lets you delete it after typing your email. The account, its notebooks, consents and usage events are deleted at once, every session is closed, and the same email can register again (ADR-0017).
+
+**Forgot your password?** The login page links to the recovery form. The reset link lasts 30 minutes, works once and closes every open session when the new password is saved (ADR-0014); locally it arrives in Mailpit.
+
+The nginx of the `frontend` container accepts request bodies of up to 6 MB (`client_max_body_size`, enough for a 5 MB file plus the multipart envelope) and limits `POST /api/v1/imports` to 20 requests per minute per IP with bursts of 10; above that it answers 429.
+
 A `.env` file is **optional**: every setting has a default. To override ports or credentials, copy the example and edit it (never commit `.env`):
 
 ```bash
@@ -71,6 +85,16 @@ POSTGRES_PORT=5433 docker compose up --build
 ```
 
 or set `POSTGRES_PORT=5433` in `.env`. The same applies to `BACKEND_PORT`, `FRONTEND_PORT`, `MAILPIT_UI_PORT` and `MAILPIT_SMTP_PORT`.
+
+Other optional settings (all documented in `.env.example`):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `FRONTEND_URL` | `http://localhost:3000` | Base URL of the links in the emails; must match `FRONTEND_PORT`. |
+| `PRIVACY_CONTACT_EMAIL` | empty | Contact email shown on the privacy policy page; empty means it has not been published yet. |
+| `JWT_SECRET` | empty | Base64 of 32+ bytes that signs the access tokens; empty means a random key per start (ADR-0009). |
+| `REFRESH_COOKIE_SECURE` | `true` | `Secure` flag of the refresh cookie; set it to `false` only for Safari against plain-http localhost. |
+| `SMTP_*`, `MAIL_FROM` | Mailpit | Real email delivery through Resend (ADR-0012). |
 
 Stop the stack with `docker compose down` (add `-v` to also delete the database volume).
 
@@ -113,8 +137,21 @@ Quality checks:
 ```bash
 pnpm lint                    # ESLint, including the import boundary rules
 pnpm test                    # Vitest unit and architecture tests
+pnpm test:coverage           # the same with coverage (coverage/lcov.info feeds SonarCloud)
 pnpm test:e2e                # Playwright smoke tests (run `pnpm exec playwright install chromium` once)
 ```
+
+Copy `frontend/.env.example` to `frontend/.env.local` to set build-time variables such as `VITE_PRIVACY_CONTACT_EMAIL`.
+
+**Full end-to-end tests** (registration, verification email, login and first notebook; Markdown import from upload to the editor; password reset with the emailed link; editing a notebook with autosave, text for audio, keyboard dragging, moving, splitting, merging and offline saving; account deletion and registering again with the same email), at desktop size and 360 px. They need the whole stack, because they read the emails from the Mailpit API:
+
+```bash
+docker compose up -d --build --wait
+cd frontend
+E2E_BASE_URL=http://localhost:3000 MAILPIT_URL=http://localhost:8025 pnpm test:e2e
+```
+
+Without those variables the end-to-end tests are skipped and only the smoke test runs against `vite preview`. The CI job `E2E` runs the full suite the same way.
 
 ## Contributing / branching
 

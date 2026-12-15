@@ -32,6 +32,7 @@ final class DependencyRules {
                     "tools.jackson..")
             .allowEmptyShould(true);
 
+    /** Every outbound adapter package must be declared here (ADR-0010, amended by ADR-0013). */
     @ArchTest
     static final ArchRule cleanLayers = onionArchitecture()
             .domainModels("..domain..")
@@ -39,6 +40,10 @@ final class DependencyRules {
             .adapter("web", "..adapter.in.web..")
             .adapter("events", "..adapter.in.event..")
             .adapter("persistence", "..adapter.out.persistence..")
+            .adapter("eventPublishing", "..adapter.out.event..")
+            .adapter("email", "..adapter.out.email..")
+            .adapter("security", "..adapter.out.security..")
+            .adapter("documentReading", "..adapter.out.document..")
             .withOptionalLayers(true)
             .allowEmptyShould(true);
 

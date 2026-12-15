@@ -2,8 +2,8 @@
 
 **Proyecto:** Podcuaderno
 **Documento:** Arquitectura de software, diseño y estándares de código
-**Versión:** 0.2 (borrador)
-**Fecha:** 26 de noviembre de 2026
+**Versión:** 0.8 (borrador)
+**Fecha:** 15 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -100,9 +100,9 @@ El código usa nombres en inglés (ADR-0005). La tabla relaciona cada módulo co
 | Módulo (código) | Negocio | Responsabilidad | Puede depender de |
 |---|---|---|---|
 | `identity` | Identidad | Registro, verificación, inicio de sesión, recuperación y eliminación de cuenta, consentimientos. | `shared` |
-| `notebooks` | Cuadernos | Cuadernos, temas y conceptos; reglas de edición y de propiedad. | `shared` |
+| `notebooks` | Cuadernos | Cuadernos, temas y conceptos; reglas de edición y de propiedad. | `shared` y los eventos de `identity` (`identity :: events`, ADR-0017) |
 | `importing` | Importación | Leer TXT, Markdown y DOCX y detectar la estructura. No guarda nada: devuelve una vista previa. | `shared` |
-| `metrics` | Métricas | Registrar eventos de uso agregados y calcular las métricas del panel. | `shared` |
+| `metrics` | Métricas | Registrar eventos de uso agregados y calcular las métricas del panel. | `shared` y los eventos de `identity` y `notebooks` |
 | `shared` | Núcleo compartido | Tipos comunes (`UserId`, errores base), configuración de seguridad y manejo global de errores. | — |
 | `premiumvoice` (v2) | Voz premium | Cola de trabajos y síntesis con el proveedor de voz. | `shared` |
 | `subscriptions` (v2) | Suscripciones | Planes, pagos, límites de uso. | `shared` |
@@ -140,8 +140,7 @@ com.podcuaderno.notebooks
 │   │   │   ├── CreateNotebookUseCase.java
 │   │   │   └── MoveConceptUseCase.java
 │   │   └── out                    ← lo que la aplicación necesita del exterior
-│   │       ├── NotebookRepository.java
-│   │       └── DomainEventPublisher.java
+│   │       └── NotebookRepository.java
 │   └── service                    ← implementación de los casos de uso
 │       ├── CreateNotebookService.java
 │       └── MoveConceptService.java
@@ -153,6 +152,11 @@ com.podcuaderno.notebooks
         └── persistence            ← entidades JPA, repositorios Spring Data, mappers
 ```
 
+Notas (ADR-0010):
+- El puerto `DomainEventPublisher` no se repite en cada módulo: vive en `shared.application.port.out` y lo implementa `shared.adapter.out.event.SpringDomainEventPublisher`.
+- Además de `adapter.out.persistence`, los adaptadores de salida pueden vivir en `adapter.out.email` (envío de correo) y `adapter.out.security` (hash de contraseñas, firma de tokens, límite de intentos). Son los únicos paquetes de adaptadores que reconoce ArchUnit; uno nuevo exige ampliar la regla `cleanLayers`.
+- ADR-0013 agrega `adapter.out.document` (lectores de archivos de `importing`, adaptador `documentReading` en `cleanLayers`).
+
 ### 5.3 Responsabilidades y reglas por capa
 
 | Capa | Contiene | Reglas |
@@ -163,6 +167,8 @@ com.podcuaderno.notebooks
 | Adaptadores de salida | JPA, correo, proveedores externos. | Implementan los puertos de salida. Las entidades JPA son distintas de las de dominio y se convierten con mappers. |
 
 ### 5.4 Ejemplo completo: mover un concepto a otro tema
+
+> **Nota:** este ejemplo es **ilustrativo** de las capas. El editor real no tiene un endpoint por operación: guarda una instantánea de los temas y conceptos con versión (`PUT /api/v1/notebooks/{id}`), y mover, unir y dividir son transformaciones del modelo del frontend. El contrato vigente está en [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md).
 
 **Dominio:** la regla vive en el agregado.
 
@@ -289,6 +295,11 @@ sequenceDiagram
 
 El módulo `importing` no conoce a `notebooks`: devuelve una vista previa y es el frontend el que confirma la creación. Así cada módulo tiene una sola razón para cambiar.
 
+Contrato vigente desde el Sprint 2 ([ADR-0013](adr/0013-importacion-de-apuntes.md)):
+- `POST /api/v1/imports` acepta `multipart/form-data` con la parte `file` (`.txt`, `.md` o `.markdown`) o JSON `{"text": "…"}` para el texto pegado. Exige sesión y responde 200 con la vista previa (`suggestedTitle`, `structure`, conteos, elementos omitidos y temas con sus conceptos). No guarda nada.
+- El servicio elige el lector con `DocumentReaderFactory`, una clase Java pura de `importing.application.port.out` que construye una `@Configuration` del adaptador `adapter.out.document` con los `DocumentReader` disponibles.
+- `POST /api/v1/notebooks` recibe `{title, topics?}` con la estructura confirmada y responde 201 con la cabecera `Location: /api/v1/notebooks/{id}`. `GET /api/v1/notebooks/{id}` devuelve el cuaderno con sus temas y conceptos.
+
 ### 5.6 Manejo de errores
 
 - El dominio lanza excepciones con significado de negocio (`ConceptNotFoundException`, `InvalidTitleException`).
@@ -299,12 +310,17 @@ El módulo `importing` no conoce a `notebooks`: devuelve una vista previa y es e
 |---|---|---|
 | Datos con formato inválido | 400 | `/errors/validation` |
 | No autenticado o token vencido | 401 | `/errors/unauthenticated` |
+| Credenciales o sesión inválidas (inicio de sesión fallido, refresh token inválido) | 401 | `/errors/unauthenticated` (mensaje genérico) |
 | Recurso inexistente o de otro usuario | 404 | `/errors/not-found` |
-| Regla de negocio violada (por ejemplo, posición inválida) | 422 | `/errors/business-rule` |
-| Demasiadas peticiones | 429 | `/errors/rate-limit` |
+| Archivo o petición demasiado grande (más de 5 MB) | 413 | `/errors/payload-too-large` |
+| Conflicto con el estado actual (por ejemplo, el cuaderno cambió en otro dispositivo) | 409 | `/errors/conflict`, con la propiedad `code` |
+| Regla de negocio violada (por ejemplo, posición inválida) | 422 | `/errors/business-rule`, con la propiedad `code` |
+| Demasiadas peticiones | 429 | `/errors/rate-limit`, con la cabecera `Retry-After` y la propiedad `retryAfterSeconds` |
 | Error inesperado | 500 | `/errors/internal` (se registra con un ID de correlación) |
 
 El `title` y el `detail` de los Problem Details van en inglés porque los consume el frontend; la interfaz muestra al usuario un mensaje en español según el `type`.
+
+Las reglas de negocio llevan además una propiedad `code` (por defecto `business-rule`) para que el frontend distinga los casos sin leer el `detail`: por ejemplo `email-not-verified`, `invalid-verification-token`, `outdated-privacy-policy`, `invalid-email`, `invalid-password` e `invalid-title`. El Sprint 2 agrega `unsupported-file-type`, `unreadable-file`, `empty-document`, `text-too-long`, `too-many-concepts`, `notebook-too-long` e `invalid-password-reset-token`. El Sprint 3 agrega `invalid-structure` y `email-confirmation-mismatch` (422) y `notebook-changed` (409, [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md)).
 
 ### 5.7 Validación en tres niveles
 
@@ -316,6 +332,8 @@ El `title` y el `detail` de los Problem Details van en inglés porque los consum
 
 - Spring Security vive en `shared` (adaptador). Los casos de uso reciben un `UserId`, nunca objetos de Spring Security.
 - JWT de acceso de corta duración y refresh token en cookie `HttpOnly` (ver RNF-01 en el documento 02).
+- Resumen de [ADR-0009](adr/0009-autenticacion-y-sesiones.md): contraseñas con Argon2id; token de acceso JWT HS256 de 15 minutos; refresh token opaco de 14 días, guardado como hash SHA-256, que rota en cada renovación y revoca toda su familia si se reutiliza; cookie `pc_refresh` con `HttpOnly`, `Secure`, `SameSite=Strict` y `Path=/api/v1/auth`; CORS con lista blanca; 5 intentos fallidos en 15 minutos por correo y luego 429; respuestas genéricas que no revelan si un correo está registrado.
+- Los controladores reciben el usuario como `@AuthenticationPrincipal AuthenticatedUser user` (`record AuthenticatedUser(UserId id)`, en `shared`) y pasan `user.id()` al caso de uso.
 - Los logs nunca incluyen contraseñas, tokens ni contenido de los apuntes.
 
 ### 5.9 Persistencia
@@ -335,9 +353,11 @@ frontend/src
 ├── features/               ← una carpeta por funcionalidad de negocio
 │   ├── auth/
 │   ├── notebooks/
-│   ├── editor/
+│   ├── editor/             ← editor del cuaderno, guardado automático (ADR-0015)
 │   ├── import/
 │   ├── generation/
+│   ├── privacy/            ← política de datos pública y su versión
+│   ├── account/            ← Mi cuenta y eliminación de la cuenta (ADR-0017)
 │   └── admin/
 │       └── (cada una con) components/  hooks/  api/  model/
 ├── core/                   ← lógica sin React, independiente de la interfaz
@@ -345,7 +365,9 @@ frontend/src
 │   │   ├── ports/          ← VoiceEngine, AudiobookAssembler (interfaces)
 │   │   ├── adapters/       ← implementación WebAssembly, Web Worker
 │   │   └── services/       ← GenerateAudiobook (caso de uso del navegador)
-│   ├── storage/            ← IndexedDB detrás de una interfaz
+│   ├── storage/            ← almacenamiento local detrás de interfaces: DraftStore
+│   │                         (borradores del editor en localStorage, ADR-0015); la
+│   │                         caché de audio (HU-16) podrá usar IndexedDB
 │   └── http/               ← cliente HTTP, renovación de tokens, errores
 └── shared/                 ← componentes de interfaz genéricos, utilidades
 ```
@@ -358,6 +380,34 @@ frontend/src
 4. **La voz y el armado del audio corren en un Web Worker**, para que la interfaz no se congele mientras se procesa (el hilo principal y el event loop quedan libres).
 5. **Estado del servidor con TanStack Query** (caché, reintentos, sincronización). Estado local con el estado de React; se agrega una librería global solo si hace falta.
 6. **Formularios con React Hook Form y validación con Zod**, con los mismos límites que el backend.
+
+### 6.2.1 Cómo quedó el Sprint 1
+
+- **Sesión.** `core/http/session.ts` guarda el token de acceso solo en memoria. `core/http/refreshSession.ts` lo renueva con la cookie `HttpOnly`: una sola renovación en curso y, entre pestañas, serializada con la Web Locks API (ADR-0009 y ADR-0011). `requestJson` agrega el token, lo renueva si está por vencer, reintenta una vez tras un 401 y nunca envía `Authorization` a `/api/v1/auth/**`.
+- **Errores.** El frontend distingue los problemas por `type` y por `code` (`isProblem`), nunca por el texto del `detail`.
+- **Rutas privadas.** `RequireSession` recupera la sesión tras recargar la página o lleva a `/iniciar-sesion` y, al entrar, devuelve a la página que se quería abrir.
+- **Componentes compartidos.** `shared/components` tiene `Button`, `TextField`, `CheckboxField` y `Alert`, con la ayuda y el error asociados por `aria-describedby`. Los diálogos usan el `<dialog>` nativo.
+- **Variables de build.** Solo para datos públicos: `VITE_PRIVACY_CONTACT_EMAIL` es el correo de contacto de la política de datos; si está vacío, la página dice que se publicará pronto.
+- **Pruebas.** Las pruebas de componentes simulan la capa `api/` con `vi.hoisted` y `vi.mock`, así respetan la regla 1 sin importar `api/` desde `components/`. El E2E de Playwright recorre registro, correo (leído desde la API de Mailpit), inicio de sesión y primer cuaderno contra el stack de Docker Compose, en escritorio y a 360 px.
+
+### 6.2.2 Cómo quedó el Sprint 2
+
+- **Importación orquestada por el frontend.** `features/import` resuelve los dos pasos en la misma ruta, `/cuadernos/importar`: primero el origen (texto pegado o archivo) y después la vista previa. El backend solo propone la estructura (`POST /api/v1/imports`) y no guarda nada. Al confirmar, el frontend crea el cuaderno con `POST /api/v1/notebooks` y los temas de la vista previa, usando `useCreateNotebook` del `index.ts` de `notebooks`, y abre la página del cuaderno. Mientras se ve la vista previa, el formulario del origen sigue montado pero oculto, así que al volver se conserva lo pegado o el archivo elegido. Los límites (5 MB, 200 000 caracteres y 5 000 conceptos) se repiten a propósito en `features/import/model/limits.ts`, y el comentario de esa copia lo explica.
+- **`NotebookOutline` compartido.** Muestra los temas en `<h2>` y los conceptos en `<details>` nativos, que se abren con el teclado. Lo usan la página de solo lectura `/cuadernos/:notebookId` y la vista previa. `formatOutlineSummary` arma el resumen («3 temas · 5 conceptos · 214 caracteres») con `Intl.NumberFormat('es-CO')`.
+- **`FormData` en `requestJson`.** Con un cuerpo `FormData` el cliente no fija `Content-Type`, para que el navegador ponga el *boundary* del *multipart*. Los 413 y 429 de nginx llegan sin Problem Details, así que la importación los distingue por el estado HTTP.
+- **Componentes y hooks compartidos.** `TextAreaField` comparte con `TextField` los mensajes de ayuda y de error (`FieldMessages`). `EmailLinkRequestForm` es el formulario común para pedir un enlace por correo, sea de verificación o de recuperación, y su respuesta nunca revela si la cuenta existe. `useMutationOnce` envía una sola vez por vista la confirmación de un enlace, también bajo StrictMode.
+- **Recuperación de contraseña.** `/restablecer-contrasena#token=…` lee el token del fragmento, lo borra de la barra de direcciones y comprueba el enlace apenas se abre. Al guardar la contraseña nueva, la pestaña olvida su sesión, porque el servidor revocó todas, y el inicio de sesión muestra el aviso que recibe en el `state` de la navegación (`noticeFromState`).
+- **Pruebas.** Los E2E cubren la importación de Markdown, desde la subida hasta la página del cuaderno, y la recuperación de contraseña con el enlace leído en Mailpit, que busca por `to:` y `subject:`. Los ayudantes de cuentas y de correo están en `e2e/support`.
+
+### 6.2.3 Cómo quedó el Sprint 3
+
+- **Editor con modelo puro.** `features/editor/model` tiene, sin React, las operaciones sobre la estructura (agregar, renombrar, mover, unir, dividir y el texto para audio), la validación de los límites (`validation.ts`, la misma regla de las dos sumas de 200 000 caracteres del backend) y la igualdad de contenido. Los componentes solo llaman a esas funciones con `apply(cambio, tipo)` de `useEditor`. La página reemplaza la vista de solo lectura de `/cuadernos/:notebookId`, y `NotebookOutline` queda solo para la vista previa de la importación.
+- **`AutosaveQueue`.** La cola del guardado automático también es TypeScript puro y se prueba con temporizadores falsos. Guarda un segundo después de dejar de escribir (como máximo cada 10 s) y al instante tras un cambio de estructura, con un solo `PUT` en curso. Reintenta a los 2, 5 y 10 s, luego cada 30 s y con el evento `online`. Ante un 409 trae la versión actual: si el servidor ya tiene lo mismo sigue sin avisar, y si no, abre el diálogo de conflicto. Un 404 deja el cuaderno como eliminado (ADR-0015). `useAutosave` la enlaza con React y, al salir de la página, envía lo pendiente.
+- **`DraftStore`.** `core/storage/draftStore.ts` guarda en `localStorage` una instantánea por usuario y cuaderno (`podcuaderno:draft:{sub}:{notebookId}`), con el `sub` leído del JWT. Si `localStorage` no está disponible, usa un almacén que no guarda nada. Al abrir el cuaderno, el borrador se descarta, se envía o lleva al conflicto, según la versión. `useLogout` borra los borradores del usuario directamente desde `core/storage` (no desde `features/editor`, para no crear un ciclo entre funcionalidades), y `editor/index.ts` expone `hasEditorDrafts` y `clearEditorDrafts` para el aviso del encabezado y la eliminación de la cuenta.
+- **`Dialog` en `shared`.** El `<dialog>` nativo pasó de `features/notebooks` a `shared/components`, porque ahora lo usan el editor, el encabezado y los cuadernos. `TextField` y `TextAreaField` aceptan un `id`, para mover el foco a un campo después de una acción.
+- **dnd-kit con botones.** `SortableOutline` es el único lugar que conoce dnd-kit: los sensores (pulsación larga de 200 ms en pantallas táctiles y teclado), los anuncios en español y la detección de colisiones. Qué significa soltar lo decide la función pura `model/dropToMove.ts`. Con el teclado, las flechas recorren los lugares del esquema de uno en uno, también cuando hay un concepto abierto, e incluyen el final de cada tema. Los botones «Subir», «Bajar» y «Mover a otro tema» de los diálogos de acciones son la alternativa accesible al arrastre (ADR-0016). Tras mover, el foco vuelve a la manija.
+- **`features/account`.** «Mi cuenta» (`/mi-cuenta`) y la eliminación (`/mi-cuenta/eliminar`) están dentro de `RequireSession`. La confirmación con el correo es un esquema de Zod que ignora mayúsculas y espacios. Al terminar, la pestaña olvida el token, vacía la caché de TanStack Query y los borradores del editor, y lleva al inicio con el aviso `account-deleted` (`noticeFromState`, ahora exportado por `auth`).
+- **Pruebas.** Las pruebas de componentes del editor dividen sus casos por tema (edición, sin conexión, reordenar, unir y dividir, texto para audio) y limpian `localStorage` antes de cada caso, porque el editor que se cierra guarda su borrador. Los E2E nuevos editan un cuaderno, incluido el arrastre con el teclado y el guardado sin conexión (`context.setOffline`), y eliminan la cuenta para volver a registrarse con el mismo correo. `e2e/support/notebooks.ts` comparte los pasos de la importación.
 
 ### 6.3 Ejemplo: inversión de dependencias en el motor de voz
 
@@ -538,8 +588,30 @@ Configuración de Spring Modulith (ADR-0008): `shared` es un módulo abierto (`O
 | Texto para audio | `spokenText` |
 | Usuario | `User` |
 | Consentimiento | `Consent` |
+| Enlace de verificación de correo | `EmailVerificationToken` |
+| Sesión renovable (refresh token) | `RefreshToken` |
+| Usuario autenticado en una petición | `AuthenticatedUser` |
+| Política de datos (versión aceptada) | `PrivacyPolicy` / `PRIVACY_POLICY_VERSION` |
+| Token de acceso en memoria | `AccessToken` (`core/http/session.ts`) |
 | Evento de uso | `UsageEvent` |
-| Importación / vista previa | `Import` / `ImportPreview` |
+| Tipo de evento de uso | `UsageEventType` |
+| Importación / vista previa | `Import` / `ImportPreview` (DTO de respuesta) |
+| Documento leído, en bloques limpios | `RawDocument` |
+| Estructura detectada (temas y conceptos propuestos) | `DetectedStructure` |
+| Lector de un formato de archivo | `DocumentReader` |
+| Detector de temas y conceptos | `StructureDetector` |
+| Enlace de un solo uso (ciclo de vida común) | `SingleUseToken` |
+| Enlace de recuperación de contraseña | `PasswordResetToken` |
+| Cuaderno con sus temas y conceptos (lectura) | `NotebookDetails` |
+| Revisión del cuaderno enviada por el editor (instantánea con versión) | `NotebookRevision` |
+| Tema o concepto tal como lo envía el editor | `TopicDraft` / `ConceptDraft` |
+| Texto para audio (objeto de valor; `NONE` si no hay) | `SpokenText` |
+| Cola de guardado automático del editor | `AutosaveQueue` (frontend) |
+| Borradores locales del editor | `DraftStore` (`core/storage`) |
+| Cuenta eliminada (evento) | `UserDeleted` |
+| Datos de «Mi cuenta» | `AccountDetails` |
+| Cuaderno por crear, con o sin temas importados | `NewNotebook` |
+| Esquema de temas y conceptos en pantalla | `NotebookOutline` (frontend) |
 | Audiolibro | `Audiobook` |
 | Voz gratuita / premium | `BrowserVoiceEngine` / `PremiumVoiceEngine` |
 
@@ -555,8 +627,17 @@ Configuración de Spring Modulith (ADR-0008): `shared` es un módulo abierto (`O
 | [ADR-0006](adr/0006-flujo-de-trabajo-gitflow.md) | Flujo de trabajo Gitflow con `main` y `develop`. |
 | [ADR-0007](adr/0007-gradle-kotlin-dsl.md) | Gradle con Kotlin DSL para el backend. |
 | [ADR-0008](adr/0008-configuracion-spring-modulith.md) | Configuración de Spring Modulith: `shared` abierto, eventos como interfaz nombrada y registro de publicaciones con JPA. |
+| [ADR-0009](adr/0009-autenticacion-y-sesiones.md) | Autenticación y sesiones: Argon2id, JWT HS256, refresh token opaco con rotación y cookie `SameSite=Strict`. |
+| [ADR-0010](adr/0010-datos-y-eventos-entre-modulos.md) | Sin claves foráneas entre módulos; eventos con tipos de `shared`; `DomainEventPublisher` en `shared`. |
+| [ADR-0011](adr/0011-frontend-rutas-estilos-y-sesion.md) | Frontend: react-router en modo declarativo, CSS propio, `<dialog>` nativo y token en memoria. |
+| [ADR-0012](adr/0012-proveedor-de-correo-resend.md) | Correo transaccional con Resend por SMTP; Mailpit en local y en el CI. |
+| [ADR-0013](adr/0013-importacion-de-apuntes.md) | Importación de texto, TXT y Markdown: commonmark-java, reglas de detección, límites, endpoint con sesión y paquete `adapter.out.document`. |
+| [ADR-0014](adr/0014-recuperacion-de-contrasena.md) | Recuperación de contraseña: tabla propia, `SingleUseToken`, enlace de 30 minutos y un solo uso, y revocación de las sesiones. |
+| [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md) | Edición de cuadernos: instantánea con versión (`PUT` y 409), ids del cliente, persistencia por diferencias, guardado automático, borradores en el dispositivo y texto para audio. |
+| [ADR-0016](adr/0016-arrastrar-y-soltar-accesible.md) | Arrastrar y soltar con dnd-kit, manija táctil, teclado con anuncios en español y botones Subir, Bajar y Mover a otro tema. |
+| [ADR-0017](adr/0017-eliminacion-de-cuenta.md) | Eliminación de la cuenta: borrado físico confirmado con el correo, `UserDeleted` hacia `notebooks` y `metrics`, y página «Mi cuenta». |
 
-Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licencia del código) se registrarán como ADR-0009 en adelante.
+Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licencia del código) se registrarán como ADR-0018 en adelante.
 
 ## Historial de versiones
 
@@ -564,3 +645,9 @@ Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licenci
 |---|---|---|
 | 0.1 | 26 de noviembre de 2026 | Versión inicial. |
 | 0.2 | 26 de noviembre de 2026 | Gitflow, Gradle y configuración de Modulith (ADR-0006 a ADR-0008); convenciones de nombres verificadas; JUnit Jupiter 6. |
+| 0.3 | 26 de noviembre de 2026 | Sprint 1: autenticación y sesiones, datos y eventos entre módulos, y frontend (ADR-0009 a ADR-0011); `code`, `Retry-After` y 401 de inicio de sesión en los errores; adaptadores de salida de correo y seguridad. |
+| 0.4 | 26 de noviembre de 2026 | Cierre del Sprint 1: cómo quedaron la sesión, los errores, las rutas privadas y las pruebas del frontend (§6.2.1); términos nuevos en el lenguaje ubicuo; ADR-0012 en la tabla de decisiones. |
+| 0.5 | 27 de noviembre de 2026 | Sprint 2: contrato de importación con JSON y *multipart*, `DocumentReaderFactory` y paquete `adapter.out.document` (ADR-0013); 413 y códigos nuevos de error; recuperación de contraseña (ADR-0014); términos nuevos en el lenguaje ubicuo. |
+| 0.6 | 11 de diciembre de 2026 | Cierre del Sprint 2: cómo quedaron la importación, `NotebookOutline`, el `FormData` en `requestJson`, `useMutationOnce`, `EmailLinkRequestForm` y la recuperación de contraseña en el frontend (§6.2.2); términos nuevos en el lenguaje ubicuo. |
+| 0.7 | 14 de diciembre de 2026 | Sprint 3: `notebooks` escucha los eventos de `identity` (§5.1); el ejemplo de §5.4 queda como ilustrativo (ADR-0015); 409 `/errors/conflict` y códigos nuevos (§5.6); `editor/`, `account/` y `DraftStore` en el frontend (§6.1); términos nuevos en el lenguaje ubicuo; ADR-0015 a ADR-0017. |
+| 0.8 | 15 de diciembre de 2026 | Cierre del Sprint 3: cómo quedaron el editor, `AutosaveQueue`, `DraftStore`, `Dialog` en `shared`, el arrastre con dnd-kit y sus botones, y `features/account` en el frontend (§6.2.3). |

@@ -1,8 +1,8 @@
 # Backlog, historias de usuario y casos de uso
 
 **Proyecto:** Podcuaderno
-**Versión:** 0.4 (borrador)
-**Fecha:** 26 de noviembre de 2026
+**Versión:** 0.8 (borrador)
+**Fecha:** 15 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -38,6 +38,7 @@
 
 - Dado un correo nuevo y una contraseña de al menos 8 caracteres, cuando me registro y acepto la política de datos, entonces recibo un correo de verificación y mi cuenta queda pendiente.
 - Dado un correo ya registrado, cuando intento registrarme, entonces veo un mensaje genérico que no revela si el correo existe.
+- Dado un correo ya registrado, cuando alguien intenta registrarse con él, entonces su dueño recibe un correo: si la cuenta está activa, un aviso con enlaces para iniciar sesión y para recuperar la contraseña (como máximo uno cada 15 minutos); si está pendiente, un enlace de verificación nuevo ([ADR-0009](adr/0009-autenticacion-y-sesiones.md)).
 - Dado que no acepto la política de datos, cuando intento registrarme, entonces el botón de registro está deshabilitado.
 
 **HU-02 · Iniciar y cerrar sesión** · M · 5 pts · RF-01, RNF-01
@@ -53,12 +54,14 @@
 
 - Cuando pido recuperar la contraseña, entonces recibo un enlace válido por 30 minutos y de un solo uso.
 - Dado un enlace usado o vencido, cuando lo abro, entonces veo un mensaje claro y la opción de pedir otro.
+- Alcance: al cambiarla se cierran las sesiones; una cuenta pendiente queda activa ([ADR-0014](adr/0014-recuperacion-de-contrasena.md)).
 
 **HU-04 · Eliminar mi cuenta** · M · 2 pts · RF-04, RNF-02
 > Como **estudiante**, quiero eliminar mi cuenta y todos mis datos, para ejercer mi derecho sobre mi información.
 
 - Cuando confirmo la eliminación escribiendo mi correo, entonces se borran mi usuario, mis cuadernos y mis consentimientos, y se cierra mi sesión.
 - Después de eliminarla, ese correo puede volver a registrarse como cuenta nueva.
+- Alcance: también se borran las sesiones, los enlaces y los eventos de uso; `GET /api/v1/account` alimenta la página «Mi cuenta» ([ADR-0017](adr/0017-eliminacion-de-cuenta.md)).
 
 **HU-05 · Política de tratamiento de datos** · M · 2 pts · RF-03, RNF-02
 > Como **estudiante**, quiero saber qué se hace con mis datos, para decidir si uso la aplicación.
@@ -74,6 +77,7 @@
 - Cuando creo un cuaderno, entonces aparece en mi lista ordenada por última modificación.
 - Dado un cuaderno de otro usuario, cuando intento acceder a su ID por la API, entonces recibo 404 (no 403, para no revelar que existe).
 - Cuando elimino un cuaderno, entonces se pide confirmación y se borran sus temas y conceptos.
+- Alcance: en esta historia el cuaderno se crea vacío, solo con su título. La creación con la estructura importada (CU-03) llega con HU-07.
 
 **HU-07 · Importar texto, TXT y Markdown** · M · 5 pts · RF-06
 > Como **estudiante**, quiero pegar mis apuntes o subir un archivo de texto, para no tener que copiarlos uno por uno.
@@ -81,6 +85,7 @@
 - Dado un Markdown con `#` y `##`, cuando lo importo, entonces `#` crea temas y `##` crea conceptos.
 - Dado un archivo de más de 5 MB, cuando lo subo, entonces veo un mensaje con el límite y no se procesa.
 - Dado un texto con más de 200 000 caracteres, cuando lo importo, entonces se me informa el límite.
+- Alcance: las reglas de detección (texto antes del primer título, niveles `###` en adelante) y qué cuenta para los límites están en [ADR-0013](adr/0013-importacion-de-apuntes.md).
 
 **HU-08 · Importar Word** · M · 5 pts · RF-07
 > Como **estudiante**, quiero subir mis apuntes de Word, para aprovechar los títulos que ya tienen.
@@ -94,6 +99,7 @@
 
 - Dado un texto sin títulos, cuando lo importo, entonces se crea un tema con un concepto por párrafo y cada concepto se titula con sus primeras 6 palabras.
 - La vista previa de la importación muestra la estructura propuesta antes de guardarla.
+- Alcance: el tema se titula con el nombre del archivo o, si se pegó el texto, «Mis apuntes» ([ADR-0013](adr/0013-importacion-de-apuntes.md)).
 
 ### EP-03 · Editor
 
@@ -103,11 +109,13 @@
 - Puedo renombrar, eliminar, unir dos conceptos, dividir uno y reordenar temas y conceptos arrastrando, también en el celular.
 - Los cambios se guardan automáticamente 1 segundo después de dejar de escribir, y veo el estado "Guardado".
 - Si se pierde la conexión, los cambios quedan pendientes y se envían al volver.
+- Alcance: también se agregan temas y conceptos; se une un concepto con el siguiente y se divide en el cursor; los conflictos entre pestañas o dispositivos y los cambios pendientes se resuelven como dice [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md).
 
 **HU-12 · Texto para audio** · S · 2 pts · RF-11
 > Como **estudiante**, quiero escribir cómo debe sonar un concepto con símbolos o código, para que se entienda al escucharlo.
 
 - Cuando agrego un texto para audio a un concepto, entonces el audio usa ese texto y la vista de lectura sigue mostrando el original.
+- Alcance: no hay audio hasta HU-16, así que el uso del texto se verifica con la API; el límite de 200 000 caracteres también cuenta el texto que se escucha ([ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md)).
 
 **HU-13 · Diccionario de pronunciación** · C · 3 pts · RF-12
 > Como **estudiante**, quiero indicar cómo se pronuncian ciertas siglas, para no corregirlas concepto por concepto.
@@ -137,6 +145,7 @@
 - Cuando inicio la generación, entonces veo el porcentaje y el tiempo estimado restante.
 - Dado que cierro la pestaña a la mitad, cuando vuelvo, entonces la generación continúa desde el último concepto terminado.
 - Dado que edito un concepto después de generar, cuando vuelvo a generar, entonces solo se regenera ese concepto.
+- Dado un concepto con texto para audio (HU-12), cuando genero la voz, entonces se usa ese texto en lugar del original.
 
 **HU-17 · Elegir voz y velocidad** · S · 2 pts · RF-14
 > Como **estudiante**, quiero elegir la voz y la velocidad, para escuchar de forma cómoda.
@@ -306,7 +315,7 @@ flowchart LR
 |---|---|
 | Actor | Estudiante |
 | Flujo principal | 1. Abre "Crear cuenta". 2. Escribe correo y contraseña. 3. Lee y acepta la política de datos. 4. El sistema crea la cuenta pendiente, registra el consentimiento y envía el correo de verificación. 5. El estudiante abre el enlace y la cuenta queda activa. |
-| Flujos alternos | 2a. Contraseña débil: el sistema indica qué falta. 5a. Enlace vencido: puede pedir otro. |
+| Flujos alternos | 2a. Contraseña débil: el sistema indica qué falta. 4a. El correo ya tiene cuenta: el sistema muestra lo mismo y envía al dueño un aviso para entrar o, si la cuenta está pendiente, un enlace de verificación nuevo. 5a. Enlace vencido: puede pedir otro. |
 | Postcondición | Cuenta activa con consentimiento registrado. |
 | Historias | HU-01, HU-05 |
 
@@ -327,6 +336,7 @@ flowchart LR
 | Flujo principal | 1. Toca "Nuevo cuaderno". 2. Pega texto o sube un TXT, MD o DOCX. 3. El sistema valida el tamaño y el formato. 4. Detecta temas y conceptos. 5. Muestra la vista previa de la estructura. 6. El estudiante confirma y el cuaderno se guarda. |
 | Flujos alternos | 3a. Archivo muy grande o no válido: mensaje con la causa. 4a. Sin títulos: división por párrafos (HU-09). 6a. Invitado: se guarda en el navegador. |
 | Historias | HU-06 a HU-09, HU-21 |
+| Notas | El invitado se difiere a HU-21: en el Sprint 2 la importación exige sesión (ADR-0013). En la interfaz el paso 1 es "Importar apuntes"; "+ Nuevo cuaderno" crea un cuaderno vacío (HU-06). |
 
 **CU-04 · Editar estructura y texto**
 
@@ -336,6 +346,7 @@ flowchart LR
 | Flujo principal | 1. Abre un cuaderno. 2. Renombra, reordena, une, divide o elimina temas y conceptos, o edita su texto. 3. Opcionalmente agrega un texto para audio. 4. El sistema guarda automáticamente. |
 | Flujo alterno | 4a. Sin conexión: los cambios quedan pendientes y se envían al volver. |
 | Historias | HU-11 a HU-13 |
+| Notas | El invitado se difiere a HU-21: en el Sprint 3 el editor exige sesión ([ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md)). |
 
 **CU-05 · Generar y descargar audiolibro**
 
@@ -383,3 +394,7 @@ flowchart LR
 | 0.2 | 25 de noviembre de 2026 | Reescrito para la aplicación web freemium. |
 | 0.3 | 26 de noviembre de 2026 | HU-25 y Definición de Terminado incluyen las pruebas de arquitectura. |
 | 0.4 | 26 de noviembre de 2026 | Gitflow: la Definición de Terminado y HU-25 se refieren a `develop` (ADR-0006). |
+| 0.5 | 26 de noviembre de 2026 | HU-06 aclara que el cuaderno se crea por título; la estructura importada llega con HU-07. Bocetos del Sprint 1 en [`bocetos/sprint-1.md`](bocetos/sprint-1.md). |
+| 0.6 | 27 de noviembre de 2026 | Alcance de HU-03, HU-07 y HU-09 según ADR-0013 y ADR-0014; nota de CU-03 sobre el invitado y el paso "Importar apuntes". Bocetos del Sprint 2 en [`bocetos/sprint-2.md`](bocetos/sprint-2.md). |
+| 0.7 | 14 de diciembre de 2026 | Alcance de HU-04, HU-11 y HU-12 según ADR-0015 y ADR-0017; criterio de HU-16 sobre el texto para audio; nota de CU-04 sobre el invitado. Bocetos del Sprint 3 en [`bocetos/sprint-3.md`](bocetos/sprint-3.md). |
+| 0.8 | 15 de diciembre de 2026 | HU-01 y CU-01: el dueño de un correo ya registrado recibe un aviso por correo (enmienda de ADR-0009). |

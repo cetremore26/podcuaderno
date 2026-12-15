@@ -1,0 +1,126 @@
+package com.podcuaderno.notebooks.adapter.in.web;
+
+import com.podcuaderno.notebooks.application.port.in.CreateNotebookUseCase;
+import com.podcuaderno.notebooks.application.port.in.DeleteNotebookCommand;
+import com.podcuaderno.notebooks.application.port.in.DeleteNotebookUseCase;
+import com.podcuaderno.notebooks.application.port.in.GetNotebookUseCase;
+import com.podcuaderno.notebooks.application.port.in.ListNotebooksUseCase;
+import com.podcuaderno.notebooks.application.port.in.RenameNotebookCommand;
+import com.podcuaderno.notebooks.application.port.in.RenameNotebookUseCase;
+import com.podcuaderno.notebooks.application.port.in.ReviseNotebookUseCase;
+import com.podcuaderno.notebooks.domain.model.NotebookId;
+import com.podcuaderno.shared.adapter.in.web.AuthenticatedUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/notebooks")
+@Tag(name = "Notebooks", description = "The student's notebooks (HU-06, HU-07, HU-11)")
+class NotebookController {
+
+    private final CreateNotebookUseCase createNotebook;
+    private final ListNotebooksUseCase listNotebooks;
+    private final RenameNotebookUseCase renameNotebook;
+    private final DeleteNotebookUseCase deleteNotebook;
+    private final GetNotebookUseCase getNotebook;
+    private final ReviseNotebookUseCase reviseNotebook;
+
+    NotebookController(
+            CreateNotebookUseCase createNotebook,
+            ListNotebooksUseCase listNotebooks,
+            RenameNotebookUseCase renameNotebook,
+            DeleteNotebookUseCase deleteNotebook,
+            GetNotebookUseCase getNotebook,
+            ReviseNotebookUseCase reviseNotebook) {
+        this.createNotebook = createNotebook;
+        this.listNotebooks = listNotebooks;
+        this.renameNotebook = renameNotebook;
+        this.deleteNotebook = deleteNotebook;
+        this.getNotebook = getNotebook;
+        this.reviseNotebook = reviseNotebook;
+    }
+
+    @GetMapping
+    @Operation(summary = "List my notebooks", description = "Only the requester's notebooks, most recent first.")
+    List<NotebookResponse> list(@Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
+        return listNotebooks.list(user.id()).stream()
+                .map(NotebookResponse::from)
+                .toList();
+    }
+
+    @PostMapping
+    @Operation(
+            summary = "Create a notebook, empty or with the structure confirmed from an import",
+            description = "At most 200 000 characters, 500 topics and 5 000 concepts (RNF-11).")
+    ResponseEntity<NotebookResponse> create(
+            @Valid @RequestBody CreateNotebookRequest body,
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
+        NotebookResponse created = NotebookResponse.from(createNotebook.create(body.toCommand(user.id())));
+        return ResponseEntity.created(URI.create("/api/v1/notebooks/" + created.id()))
+                .body(created);
+    }
+
+    @GetMapping("/{notebookId}")
+    @Operation(
+            summary = "Show a notebook with its topics and concepts",
+            description = "Another user's notebook answers 404, like a missing one.")
+    NotebookDetailsResponse get(
+            @PathVariable UUID notebookId, @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
+        return NotebookDetailsResponse.from(getNotebook.get(user.id(), new NotebookId(notebookId)));
+    }
+
+    @PutMapping("/{notebookId}")
+    @Operation(summary = "Replace the topics and concepts of a notebook", description = """
+                    Saves the editor's snapshot (ADR-0015). Send the version read from GET or from the previous save; \
+                    the answer carries the new one. If the notebook was saved elsewhere after that version and the \
+                    contents differ, answers 409 with code notebook-changed. Sending exactly the stored contents \
+                    answers 200 whatever the version, so an exact retry is safe. New topics and concepts carry ids \
+                    generated by the client; a repeated id or one of another notebook answers 422 invalid-structure. \
+                    Each concept may carry a spokenText, how it should sound; a blank one means none (HU-12). The \
+                    limits are 500 topics, 5 000 concepts and 200 000 characters, counted both for the texts and for \
+                    what is listened to (422 too-many-concepts or notebook-too-long). The notebook title is changed with PATCH. Another user's notebook answers \
+                    404, like a missing one.""")
+    NotebookRevisionResponse revise(
+            @PathVariable UUID notebookId,
+            @Valid @RequestBody NotebookRevisionRequest body,
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
+        return NotebookRevisionResponse.from(
+                reviseNotebook.revise(body.toCommand(user.id(), new NotebookId(notebookId))));
+    }
+
+    @PatchMapping("/{notebookId}")
+    @Operation(summary = "Rename a notebook", description = "Another user's notebook answers 404, like a missing one.")
+    NotebookResponse rename(
+            @PathVariable UUID notebookId,
+            @Valid @RequestBody NotebookTitleRequest body,
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
+        return NotebookResponse.from(
+                renameNotebook.rename(new RenameNotebookCommand(user.id(), new NotebookId(notebookId), body.title())));
+    }
+
+    @DeleteMapping("/{notebookId}")
+    @Operation(
+            summary = "Delete a notebook with its topics and concepts",
+            description = "Another user's notebook answers 404, like a missing one.")
+    ResponseEntity<Void> delete(
+            @PathVariable UUID notebookId, @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
+        deleteNotebook.delete(new DeleteNotebookCommand(user.id(), new NotebookId(notebookId)));
+        return ResponseEntity.noContent().build();
+    }
+}

@@ -24,8 +24,19 @@ services:
       DB_NAME: ${POSTGRES_DB:-podcuaderno}
       DB_USER: ${POSTGRES_USER:-podcuaderno}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-podcuaderno}
-      SPRING_MAIL_HOST: mailpit # used from HU-01 on
-      SPRING_MAIL_PORT: 1025
+      # Mailpit by default; set the SMTP_* variables in .env to deliver through Resend (ADR-0012).
+      SPRING_MAIL_HOST: ${SMTP_HOST:-mailpit}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-1025}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${SMTP_AUTH:-false}
+      MAIL_SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-no-responder@podcuaderno.local}
+      # Links in the emails point to the frontend served by this stack.
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      # Optional: base64 of 32+ bytes; empty = a random key per start (ADR-0009).
+      JWT_SECRET: ${JWT_SECRET:-}
+      REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-true}
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs # JSON logs (RNF-12)
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     ports: ["${BACKEND_PORT:-8080}:8080"]
@@ -44,12 +55,16 @@ services:
       retries: 12
       start_period: 40s
   frontend:
-    build: ./frontend
-    ports: ["${FRONTEND_PORT:-3000}:80"]
+    build:
+      context: ./frontend
+      args:
+        # Contact email of the privacy policy, baked in at build time (empty = not published yet).
+        VITE_PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}
+    ports: ["${FRONTEND_PORT:-3000}:8080"]
     depends_on:
       backend: { condition: service_healthy }
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/ || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 6

@@ -1,0 +1,15 @@
+# CI-only override: shares Docker build layers between workflow runs through the GitHub
+# Actions cache, so the backend image does not download its Gradle dependencies from
+# Maven Central on every run. Usage (see .github/workflows/ci.yml):
+#   docker compose -f docker-compose.yml -f docker-compose.ci.yml up --build
+# It needs a Buildx builder and the GitHub Actions runtime variables; locally, use the
+# base file only.
+services:
+  backend:
+    build:
+      cache_from: ["type=gha,scope=backend"]
+      cache_to: ["type=gha,scope=backend,mode=max"]
+  frontend:
+    build:
+      cache_from: ["type=gha,scope=frontend"]
+      cache_to: ["type=gha,scope=frontend,mode=max"]
