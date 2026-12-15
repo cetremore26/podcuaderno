@@ -18,6 +18,33 @@ export const licenseEntries: LicenseEntry[] = [
     link: 'https://github.com/cetremore26/podcuaderno/tree/develop/spikes/audio/corpus',
   },
   {
+    name: 'Voces de Piper (rhasspy/piper-voices, revisión 58a8b94)',
+    use: 'Modelos de voz es_MX-ald-medium, es_ES-davefx-medium y es_ES-sharvard-medium',
+    license:
+      'ald: dataset Unlicense y base rdh CC0; davefx: dataset CC0 y base rdh CC0; sharvard: dataset CC BY 3.0 y base hifi_tts_92 CC BY 4.0',
+    link: 'https://huggingface.co/rhasspy/piper-voices/tree/58a8b9408e89ae616f72cdef2df05ebce43aa58d/es',
+    note: 'Atribución de sharvard: dataset Sharvard (Aubanel, García Lecumberri y Cooke, Universidad de Edimburgo, CC BY 3.0) y modelo base hifi_tts_92 (Hi-Fi TTS, lectora 92, CC BY 4.0). Las versiones anteriores a noviembre de 2026 de estas voces derivaban de lessac (licencia solo de investigación) y no se usan.',
+  },
+  {
+    name: 'ONNX Runtime Web 1.31.1',
+    use: 'Inferencia de los modelos de voz (WebAssembly)',
+    license: 'MIT',
+    link: 'https://github.com/microsoft/onnxruntime',
+  },
+  {
+    name: 'piper-phonemize en WebAssembly (@diffusionstudio/piper-wasm 1.0.0)',
+    use: 'Texto a fonemas, en su propio Worker (/espeak/phonemizer.worker.js), sin modificar',
+    license: 'MIT (envoltorio y piper-phonemize)',
+    link: 'https://github.com/diffusion-studio/piper-wasm',
+  },
+  {
+    name: 'espeak-ng (incluido en piper_phonemize)',
+    use: 'Reglas de pronunciación del español',
+    license: 'GPL-3.0-or-later',
+    link: 'https://github.com/rhasspy/espeak-ng',
+    note: 'Se distribuye sin modificar, como programa separado en su propio Worker. Código fuente: github.com/rhasspy/espeak-ng; pasos de compilación a WebAssembly: github.com/wide-video/piper-wasm.',
+  },
+  {
     name: 'Vite, TypeScript',
     use: 'Compilación de esta página',
     license: 'MIT / Apache-2.0',
