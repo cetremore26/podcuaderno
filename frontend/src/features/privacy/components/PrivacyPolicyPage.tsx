@@ -81,6 +81,10 @@ export function PrivacyPolicyPage() {
         </p>
       )}
       <p>
+        También puedes eliminar tu cuenta y todos tus datos tú mismo desde{' '}
+        <Link to="/mi-cuenta">«Mi cuenta»</Link>. Lo hacemos de inmediato.
+      </p>
+      <p>
         Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días
         hábiles.
       </p>
