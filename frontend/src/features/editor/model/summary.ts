@@ -6,13 +6,22 @@ function count(value: number, singular: string, plural: string): string {
   return `${formatCount(value)} ${value === 1 ? singular : plural}`;
 }
 
-/** "3 temas · 5 conceptos · 214 de 200.000 caracteres" (sketch B22). */
+/**
+ * "3 temas · 5 conceptos · 214 de 200.000 caracteres" (sketch B22) and, when a concept has a text for audio,
+ * "Para escuchar: 230 de 200.000": both sums have the limit (HU-12).
+ */
 export function formatEditorSummary(size: OutlineSize): string {
-  return [
+  const parts = [
     count(size.topics, 'tema', 'temas'),
     count(size.concepts, 'concepto', 'conceptos'),
     `${formatCount(size.textCharacters)} de ${formatCount(MAX_CHARACTERS)} caracteres`,
-  ].join(' · ');
+  ];
+  if (size.hasSpokenText) {
+    parts.push(
+      `Para escuchar: ${formatCount(size.listenedCharacters)} de ${formatCount(MAX_CHARACTERS)}`,
+    );
+  }
+  return parts.join(' · ');
 }
 
 /** "1 carácter", "1.834 caracteres": the counter under the text of a concept. */

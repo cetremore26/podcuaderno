@@ -14,6 +14,9 @@ describe('editor texts', () => {
     expect(formatEditorSummary(size)).toBe(
       '1 tema · 5.000 conceptos · 12.345 de 200.000 caracteres',
     );
+    expect(formatEditorSummary({ ...size, listenedCharacters: 12_400, hasSpokenText: true })).toBe(
+      '1 tema · 5.000 conceptos · 12.345 de 200.000 caracteres · Para escuchar: 12.400 de 200.000',
+    );
     expect(formatCharacters(1)).toBe('1 carácter');
     expect(formatCharacters(1_834)).toBe('1.834 caracteres');
   });

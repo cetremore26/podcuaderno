@@ -6,6 +6,7 @@ import {
   conceptToggleId,
 } from '../model/domIds';
 import type { ConceptChanges } from '../model/operations';
+import { normalizeSpokenText } from '../model/textToListen';
 import type { EditableConcept } from '../model/types';
 import { ConceptPanel } from './ConceptPanel';
 import { DragHandle } from './DragHandle';
@@ -71,6 +72,9 @@ export function EditorConcept({
           ⋯
         </button>
       </div>
+      {!open && normalizeSpokenText(concept.spokenText) !== null ? (
+        <p className="editor-concept__tag">con texto para audio</p>
+      ) : null}
       {open ? <ConceptPanel concept={concept} onEdit={onEdit} onSplit={onSplit} /> : null}
     </li>
   );
