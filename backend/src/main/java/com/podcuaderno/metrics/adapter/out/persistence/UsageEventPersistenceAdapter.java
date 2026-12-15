@@ -2,6 +2,7 @@ package com.podcuaderno.metrics.adapter.out.persistence;
 
 import com.podcuaderno.metrics.application.port.out.UsageEventRepository;
 import com.podcuaderno.metrics.domain.model.UsageEvent;
+import com.podcuaderno.shared.domain.UserId;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -21,5 +22,10 @@ class UsageEventPersistenceAdapter implements UsageEventRepository {
                 event.type().name(),
                 event.characters(),
                 event.occurredAt()));
+    }
+
+    @Override
+    public void deleteAllOf(UserId userId) {
+        jpa.deleteByUser(userId.value());
     }
 }
