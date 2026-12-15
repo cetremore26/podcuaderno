@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.podcuaderno.shared.domain.exception.AuthenticationFailedException;
 import com.podcuaderno.shared.domain.exception.BusinessRuleViolationException;
+import com.podcuaderno.shared.domain.exception.ConflictException;
 import com.podcuaderno.shared.domain.exception.RateLimitExceededException;
 import com.podcuaderno.shared.domain.exception.ResourceNotFoundException;
 import jakarta.validation.Valid;
@@ -59,6 +60,16 @@ class GlobalExceptionHandlerTests {
 
         assertProblem(result, HttpStatus.UNPROCESSABLE_CONTENT, "/errors/business-rule");
         assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("invalid-title");
+    }
+
+    @Test
+    @WithMockUser
+    void conflictIsMappedTo409WithItsCode() {
+        MvcTestResult result = mvc.get().uri("/test/conflict").exchange();
+
+        assertProblem(result, HttpStatus.CONFLICT, "/errors/conflict");
+        assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("notebook-changed");
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("the notebook changed elsewhere");
     }
 
     @Test
@@ -153,6 +164,11 @@ class GlobalExceptionHandlerTests {
             throw new SampleCodedRuleViolationException();
         }
 
+        @GetMapping("/conflict")
+        void conflict() {
+            throw new SampleConflictException();
+        }
+
         @GetMapping("/authentication-failed")
         void authenticationFailed() {
             throw new SampleAuthenticationFailedException();
@@ -201,6 +217,12 @@ class GlobalExceptionHandlerTests {
     static class SampleCodedRuleViolationException extends BusinessRuleViolationException {
         SampleCodedRuleViolationException() {
             super("invalid-title", "title must have between 1 and 150 characters");
+        }
+    }
+
+    static class SampleConflictException extends ConflictException {
+        SampleConflictException() {
+            super("notebook-changed", "the notebook changed elsewhere");
         }
     }
 

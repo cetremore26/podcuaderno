@@ -21,4 +21,6 @@ interface ConceptJpaRepository extends JpaRepository<ConceptJpaEntity, UUID> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from ConceptJpaEntity c where c.id in :ids")
     void deleteConcepts(@Param("ids") Collection<UUID> ids);
+
+    boolean existsByIdIn(Collection<UUID> ids);
 }

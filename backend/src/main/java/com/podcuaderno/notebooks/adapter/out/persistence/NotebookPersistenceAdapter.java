@@ -7,6 +7,8 @@ import com.podcuaderno.notebooks.domain.model.NotebookId;
 import com.podcuaderno.shared.domain.UserId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /** Runs inside the transaction of the calling application service. */
@@ -40,6 +42,11 @@ class NotebookPersistenceAdapter implements NotebookRepository {
         return jpa.findByOwnerIdOrderByUpdatedAtDesc(owner.value()).stream()
                 .map(NotebookMapper::toSummary)
                 .toList();
+    }
+
+    @Override
+    public boolean containsAnyTopicOrConcept(Set<UUID> ids) {
+        return contents.containsAny(ids);
     }
 
     @Override

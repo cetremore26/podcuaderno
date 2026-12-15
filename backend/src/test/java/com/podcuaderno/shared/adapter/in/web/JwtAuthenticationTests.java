@@ -8,6 +8,8 @@ import java.time.Duration;
 import java.time.Instant;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -91,18 +93,21 @@ class JwtAuthenticationTests {
         assertThat(mvc.post().uri("/api/v1/auth/anything")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
-    @Test
-    void preflightFromTheFrontendOriginIsAllowed() {
+    @ParameterizedTest
+    @ValueSource(strings = {"PATCH", "PUT"})
+    void preflightFromTheFrontendOriginIsAllowed(String method) {
         MvcTestResult result = mvc.options()
                 .uri("/api/v1/notebooks")
                 .header(HttpHeaders.ORIGIN, "http://localhost:5173")
-                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method)
                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type")
                 .exchange();
 
         assertThat(result).hasStatusOk();
         assertThat(result).hasHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5173");
         assertThat(result).hasHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+        assertThat(result.getResponse().getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS))
+                .contains(method);
     }
 
     @Test
