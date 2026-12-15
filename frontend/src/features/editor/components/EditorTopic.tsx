@@ -12,6 +12,7 @@ export interface ConceptHandlers {
   readonly onToggle: (conceptId: string) => void;
   readonly onActions: (conceptId: string) => void;
   readonly onEdit: (conceptId: string, changes: ConceptChanges) => void;
+  readonly onSplit: (conceptId: string, offset: number) => void;
 }
 
 interface EditorTopicProps {
@@ -81,6 +82,7 @@ export function EditorTopic({
                 onToggle={() => concepts.onToggle(concept.id)}
                 onActions={() => concepts.onActions(concept.id)}
                 onEdit={(changes) => concepts.onEdit(concept.id, changes)}
+                onSplit={(offset) => concepts.onSplit(concept.id, offset)}
               />
             ))}
           </ul>

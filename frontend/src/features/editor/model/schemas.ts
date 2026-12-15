@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { MAX_TITLE_LENGTH } from './limits';
 
-/** Name of a topic in the rename dialog, with the messages of sketch B8. */
-export const topicTitleSchema = z.object({
+/** A name typed in a dialog (renaming a topic, splitting a concept), with the messages of sketch B8. */
+export const nameSchema = z.object({
   title: z
     .string()
     .trim()
@@ -10,4 +10,4 @@ export const topicTitleSchema = z.object({
     .max(MAX_TITLE_LENGTH, 'Usa máximo 150 caracteres.'),
 });
 
-export type TopicTitleValues = z.output<typeof topicTitleSchema>;
+export type NameValues = z.output<typeof nameSchema>;

@@ -16,10 +16,18 @@ interface EditorConceptProps {
   readonly onToggle: () => void;
   readonly onActions: () => void;
   readonly onEdit: (changes: ConceptChanges) => void;
+  readonly onSplit: (offset: number) => void;
 }
 
 /** A concept of the outline (sketch B22): a button opens it to edit (B23) and "⋯" shows its actions (B24). */
-export function EditorConcept({ concept, open, onToggle, onActions, onEdit }: EditorConceptProps) {
+export function EditorConcept({
+  concept,
+  open,
+  onToggle,
+  onActions,
+  onEdit,
+  onSplit,
+}: EditorConceptProps) {
   const title = concept.title.trim() || '(sin título)';
   const { nodeRef, activatorRef, attributes, listeners, style, isDragging } = useSortableItem({
     type: 'concept',
@@ -63,7 +71,7 @@ export function EditorConcept({ concept, open, onToggle, onActions, onEdit }: Ed
           ⋯
         </button>
       </div>
-      {open ? <ConceptPanel concept={concept} onEdit={onEdit} /> : null}
+      {open ? <ConceptPanel concept={concept} onEdit={onEdit} onSplit={onSplit} /> : null}
     </li>
   );
 }

@@ -7,6 +7,8 @@ import {
   ADD_TOPIC_ID,
   conceptActionsId,
   conceptHandleId,
+  conceptSplitId,
+  conceptTextId,
   conceptTitleId,
   topicActionsId,
   topicHandleId,
@@ -21,10 +23,13 @@ import {
   deleteConcept,
   deleteTopic,
   editConcept,
+  findConcept,
   hasContent,
+  mergeWithNext,
   moveConcept,
   moveTopic,
   renameTopic,
+  splitConcept,
 } from '../model/operations';
 import { conceptPlace, topicPlace } from '../model/places';
 import { deleteTopicMessage, formatEditorSummary } from '../model/summary';
@@ -37,12 +42,21 @@ import { EditorTopic, type ConceptHandlers } from './EditorTopic';
 import { NotebookGone } from './NotebookGone';
 import { SaveStatus } from './SaveStatus';
 import { SortableOutline } from './SortableOutline';
+import { SplitConceptDialog } from './SplitConceptDialog';
 import { RenameTopicDialog, TopicActionsDialog } from './TopicActionsDialog';
 
 type EditorDialog =
-  | { readonly kind: 'concept-actions' | 'delete-concept'; readonly id: string }
+  | {
+      readonly kind: 'concept-actions' | 'delete-concept' | 'merge-concept';
+      readonly id: string;
+    }
+  | { readonly kind: 'split-concept'; readonly id: string; readonly offset: number }
   | { readonly kind: 'topic-actions' | 'rename-topic' | 'delete-topic'; readonly id: string }
   | null;
+
+function titleOf(item: { readonly title: string } | null | undefined): string {
+  return item?.title.trim() || '(sin título)';
+}
 
 /** The editor of a notebook (HU-11, sketches B22 to B28): every change is saved automatically. */
 export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebook }) {
@@ -80,6 +94,7 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
     onToggle: toggle,
     onActions: (conceptId) => setDialog({ kind: 'concept-actions', id: conceptId }),
     onEdit: (conceptId, changes) => apply((t) => editConcept(t, conceptId, changes), 'text'),
+    onSplit: (conceptId, offset) => setDialog({ kind: 'split-concept', id: conceptId, offset }),
   };
 
   function addConceptTo(topicId: string) {
@@ -113,6 +128,19 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
     closeDialog(focusId);
   }
 
+  function mergeConcept(conceptId: string) {
+    apply((t) => mergeWithNext(t, conceptId), 'structure');
+    closeDialog(conceptHandleId(conceptId));
+  }
+
+  /** The new concept stays open with the focus on its text (sketch B26). */
+  function split(conceptId: string, offset: number, newTitle: string) {
+    const id = newId();
+    apply((t) => splitConcept(t, conceptId, offset, newTitle, id), 'structure');
+    setOpen((previous) => new Set(previous).add(id));
+    closeDialog(conceptTextId(id));
+  }
+
   function removeTopic(topicId: string) {
     const focusId = focusAfterDeletingTopic(topics, topicId);
     apply((t) => deleteTopic(t, topicId), 'structure');
@@ -120,10 +148,14 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
   }
 
   const placeOfConcept =
-    dialog?.kind === 'concept-actions' || dialog?.kind === 'delete-concept'
+    dialog?.kind === 'concept-actions' ||
+    dialog?.kind === 'delete-concept' ||
+    dialog?.kind === 'merge-concept'
       ? conceptPlace(topics, dialog.id)
       : null;
   const dialogConcept = placeOfConcept?.concept ?? null;
+  const splitting =
+    dialog?.kind === 'split-concept' ? (findConcept(topics, dialog.id)?.concept ?? null) : null;
   const placeOfTopic = dialog ? topicPlace(topics, dialog.id) : null;
   const dialogTopic = placeOfTopic?.topic ?? null;
 
@@ -221,6 +253,7 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
             conceptHandleId(placeOfConcept.concept.id),
           )
         }
+        onMerge={() => dialog && setDialog({ kind: 'merge-concept', id: dialog.id })}
         onDelete={(concept) => {
           if (hasContent(concept)) {
             setDialog({ kind: 'delete-concept', id: concept.id });
@@ -238,6 +271,26 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
         danger
         onConfirm={() => dialog && removeConcept(dialog.id)}
         onClose={() => closeDialog(dialog ? conceptActionsId(dialog.id) : undefined)}
+      />
+      <ConfirmDialog
+        open={dialog?.kind === 'merge-concept' && (placeOfConcept?.next ?? null) !== null}
+        title="¿Unir con el siguiente?"
+        message={`«${titleOf(placeOfConcept?.next)}» se agregará al final de «${titleOf(dialogConcept)}».`}
+        confirmLabel="Unir"
+        onConfirm={() => dialog && mergeConcept(dialog.id)}
+        onClose={() => closeDialog(dialog ? conceptActionsId(dialog.id) : undefined)}
+      />
+      <SplitConceptDialog
+        split={
+          splitting && dialog?.kind === 'split-concept'
+            ? { concept: splitting, offset: dialog.offset }
+            : null
+        }
+        canAddConcept={canAddConcept(size)}
+        onSubmit={(newTitle) =>
+          dialog?.kind === 'split-concept' && split(dialog.id, dialog.offset, newTitle)
+        }
+        onClose={() => closeDialog(dialog ? conceptSplitId(dialog.id) : undefined)}
       />
       <TopicActionsDialog
         topic={dialog?.kind === 'topic-actions' ? dialogTopic : null}

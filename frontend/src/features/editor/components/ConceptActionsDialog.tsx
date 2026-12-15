@@ -9,6 +9,7 @@ interface ConceptActionsDialogProps {
   readonly onMoveUp: () => void;
   readonly onMoveDown: () => void;
   readonly onMoveToTopic: (topicId: string) => void;
+  readonly onMerge: () => void;
   readonly onDelete: (concept: EditableConcept) => void;
   readonly onClose: () => void;
 }
@@ -31,6 +32,7 @@ function ConceptActions({
   onMoveUp,
   onMoveDown,
   onMoveToTopic,
+  onMerge,
   onDelete,
   onClose,
 }: ConceptActionsDialogProps & { readonly place: ConceptPlace }) {
@@ -65,6 +67,11 @@ function ConceptActions({
             Mover
           </Button>
         </div>
+      ) : null}
+      {place.next ? (
+        <Button variant="secondary" block onClick={onMerge}>
+          Unir con el siguiente ({place.next.title.trim() || '(sin título)'})
+        </Button>
       ) : null}
       <Button variant="danger" block onClick={() => onDelete(place.concept)}>
         Eliminar concepto
