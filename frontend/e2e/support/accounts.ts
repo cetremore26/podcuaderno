@@ -20,6 +20,7 @@ export async function submitRegistration(
   await page.goto('/registro');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByLabel('Confirmar contraseña').fill(password);
   const createAccount = page.getByRole('button', { name: 'Crear cuenta' });
   await expect(createAccount).toBeDisabled();
   await page.getByLabel(/Leí y acepto la política de datos/).check();

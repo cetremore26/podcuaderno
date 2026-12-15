@@ -21,13 +21,32 @@ export const newPasswordSchema = z
   .min(PASSWORD_MIN_LENGTH, 'Usa al menos 8 caracteres.')
   .max(PASSWORD_MAX_LENGTH, 'Usa máximo 128 caracteres.');
 
-export const registerSchema = z.object({
-  email: emailSchema,
-  password: newPasswordSchema,
-  privacyPolicyAccepted: z
-    .boolean()
-    .refine((accepted) => accepted, 'Acepta la política de datos para continuar.'),
-});
+export const PASSWORDS_DO_NOT_MATCH = 'Las contraseñas no coinciden.';
+
+const passwordPair = z.object({ password: z.string(), passwordConfirmation: z.string() });
+
+/** "Confirmar contraseña" is checked only in the browser; the API never receives it. */
+function passwordsMatch(values: z.output<typeof passwordPair>): boolean {
+  return values.password === values.passwordConfirmation;
+}
+
+/** The message goes under the confirmation, and shows even while other fields still have errors. */
+const passwordsMatchParams = {
+  message: PASSWORDS_DO_NOT_MATCH,
+  path: ['passwordConfirmation'],
+  when: (payload: z.core.ParsePayload) => passwordPair.safeParse(payload.value).success,
+};
+
+export const registerSchema = z
+  .object({
+    email: emailSchema,
+    password: newPasswordSchema,
+    passwordConfirmation: z.string(),
+    privacyPolicyAccepted: z
+      .boolean()
+      .refine((accepted) => accepted, 'Acepta la política de datos para continuar.'),
+  })
+  .refine(passwordsMatch, passwordsMatchParams);
 
 export type RegisterFormValues = z.output<typeof registerSchema>;
 
@@ -47,7 +66,9 @@ export const resendSchema = emailOnlySchema;
 
 export type ResendFormValues = EmailOnlyFormValues;
 
-export const resetPasswordSchema = z.object({ password: newPasswordSchema });
+export const resetPasswordSchema = z
+  .object({ password: newPasswordSchema, passwordConfirmation: z.string() })
+  .refine(passwordsMatch, passwordsMatchParams);
 
 export type ResetPasswordFormValues = z.output<typeof resetPasswordSchema>;
 

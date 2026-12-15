@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { PRIVACY_POLICY_VERSION } from '@/features/privacy';
@@ -10,14 +10,14 @@ import { TextField } from '@/shared/components/TextField';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { useRegister } from '../hooks/useRegister';
 import { registrationErrorMessage } from '../model/errorMessages';
-import { passwordHint, registerSchema, type RegisterFormValues } from '../model/schemas';
+import { registerSchema, type RegisterFormValues } from '../model/schemas';
+import { NewPasswordFields } from './NewPasswordFields';
 
 /** Account creation with explicit consent to the privacy policy (HU-01, HU-05). */
 export function RegisterPage() {
   usePageTitle('Crear cuenta');
   const navigate = useNavigate();
   const registration = useRegister();
-  const [showPassword, setShowPassword] = useState(false);
   const consentHelpId = useId();
   const {
     register,
@@ -26,12 +26,15 @@ export function RegisterPage() {
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: '', password: '', privacyPolicyAccepted: false },
+    defaultValues: {
+      email: '',
+      password: '',
+      passwordConfirmation: '',
+      privacyPolicyAccepted: false,
+    },
   });
   const password = useWatch({ control, name: 'password' }) ?? '';
   const accepted = useWatch({ control, name: 'privacyPolicyAccepted' }) === true;
-  const hint = passwordHint(password);
-  const passwordError = errors.password?.type === 'too_small' ? hint : errors.password?.message;
 
   const onSubmit = handleSubmit((values) =>
     registration.mutate(
@@ -63,18 +66,12 @@ export function RegisterPage() {
           error={errors.email?.message}
           {...register('email')}
         />
-        <TextField
+        <NewPasswordFields
           label="Contraseña"
-          type={showPassword ? 'text' : 'password'}
-          autoComplete="new-password"
-          hint={passwordError ? undefined : hint}
-          error={passwordError}
-          {...register('password')}
-        />
-        <CheckboxField
-          label="Mostrar contraseña"
-          checked={showPassword}
-          onChange={(event) => setShowPassword(event.target.checked)}
+          password={password}
+          errors={errors}
+          passwordProps={register('password')}
+          confirmationProps={register('passwordConfirmation')}
         />
         <CheckboxField
           label={`Leí y acepto la política de datos (versión ${PRIVACY_POLICY_VERSION}).`}

@@ -23,6 +23,10 @@ test('a student resets a forgotten password with the emailed link and logs in wi
   await expect(page).not.toHaveURL(/token=/);
   const newPassword = randomPassword();
   await page.getByLabel('Nueva contraseña').fill(newPassword);
+  await page.getByLabel('Confirmar contraseña').fill(`${newPassword}-otra`);
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  await expect(page.getByText('Las contraseñas no coinciden.')).toBeVisible();
+  await page.getByLabel('Confirmar contraseña').fill(newPassword);
   await page.getByRole('button', { name: 'Guardar contraseña' }).click();
   await expect(page.getByText('Tu contraseña cambió.')).toBeVisible();
 

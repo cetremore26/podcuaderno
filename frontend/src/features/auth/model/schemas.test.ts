@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   emailSchema,
   passwordHint,
+  PASSWORDS_DO_NOT_MATCH,
   registerSchema,
   resetPasswordSchema,
   tokenFromFragment,
@@ -24,6 +25,7 @@ describe('auth schemas', () => {
     const result = registerSchema.safeParse({
       email: 'ana@correo.com',
       password: 'x'.repeat(129),
+      passwordConfirmation: 'x'.repeat(129),
       privacyPolicyAccepted: false,
     });
 
@@ -31,6 +33,21 @@ describe('auth schemas', () => {
       'Usa máximo 128 caracteres.',
       'Acepta la política de datos para continuar.',
     ]);
+  });
+
+  it('asks to repeat the password, under the confirmation, even with other errors', () => {
+    const result = registerSchema.safeParse({
+      email: 'ana',
+      password: 'clave-segura',
+      passwordConfirmation: 'clave-segur',
+      privacyPolicyAccepted: true,
+    });
+
+    expect(result.error?.issues.map((issue) => [issue.path, issue.message])).toEqual([
+      [['email'], 'Escribe un correo válido, por ejemplo nombre@correo.com.'],
+      [['passwordConfirmation'], PASSWORDS_DO_NOT_MATCH],
+    ]);
+    expect(PASSWORDS_DO_NOT_MATCH).toBe('Las contraseñas no coinciden.');
   });
 
   it('tells how many characters are missing while the password is short', () => {
@@ -47,10 +64,19 @@ describe('auth schemas', () => {
     expect(tokenFromFragment(`#token=${'a'.repeat(101)}`)).toBeNull();
   });
 
-  it('asks for a new password of 8 to 128 characters', () => {
-    expect(resetPasswordSchema.safeParse({ password: '1234567' }).error?.issues[0].message).toBe(
-      'Usa al menos 8 caracteres.',
-    );
-    expect(resetPasswordSchema.safeParse({ password: 'x'.repeat(128) }).success).toBe(true);
+  it('asks for a new password of 8 to 128 characters, typed twice', () => {
+    expect(
+      resetPasswordSchema.safeParse({ password: '1234567', passwordConfirmation: '1234567' }).error
+        ?.issues[0].message,
+    ).toBe('Usa al menos 8 caracteres.');
+    const long = 'x'.repeat(128);
+    expect(
+      resetPasswordSchema.safeParse({ password: long, passwordConfirmation: long }).success,
+    ).toBe(true);
+    expect(
+      resetPasswordSchema.safeParse({ password: long, passwordConfirmation: '' }).error?.issues,
+    ).toEqual([
+      expect.objectContaining({ path: ['passwordConfirmation'], message: PASSWORDS_DO_NOT_MATCH }),
+    ]);
   });
 });
