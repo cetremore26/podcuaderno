@@ -6,10 +6,13 @@ import { useEditor } from '../hooks/useEditor';
 import {
   ADD_TOPIC_ID,
   conceptActionsId,
+  conceptHandleId,
   conceptTitleId,
   topicActionsId,
+  topicHandleId,
   topicHeadingId,
 } from '../model/domIds';
+import { applyMove, type Move } from '../model/dropToMove';
 import { focusAfterDeletingConcept, focusAfterDeletingTopic } from '../model/focus';
 import { newId } from '../model/newId';
 import {
@@ -31,6 +34,7 @@ import { ConflictDialog } from './ConflictDialog';
 import { EditorTopic, type ConceptHandlers } from './EditorTopic';
 import { NotebookGone } from './NotebookGone';
 import { SaveStatus } from './SaveStatus';
+import { SortableOutline } from './SortableOutline';
 import { RenameTopicDialog, TopicActionsDialog } from './TopicActionsDialog';
 
 type EditorDialog =
@@ -89,6 +93,12 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
     focusTarget.current = topicHeadingId(id);
   }
 
+  function moveByDrop(move: Move) {
+    apply((t) => applyMove(t, move), 'structure');
+    focusTarget.current =
+      move.type === 'topic' ? topicHandleId(move.topicId) : conceptHandleId(move.conceptId);
+  }
+
   function removeConcept(conceptId: string) {
     const focusId = focusAfterDeletingConcept(topics, conceptId);
     apply((t) => deleteConcept(t, conceptId), 'structure');
@@ -128,20 +138,25 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
       {topics.length === 0 ? (
         <p>Este cuaderno todavía no tiene temas.</p>
       ) : (
-        <p className="muted">Toca un concepto para editarlo.</p>
+        <p className="muted">
+          Toca un concepto para editarlo. Mantén presionada <span aria-hidden="true">⠿</span>
+          <span className="visually-hidden">la manija</span> para moverlo.
+        </p>
       )}
-      <div className="editor-outline">
-        {topics.map((topic) => (
-          <EditorTopic
-            key={topic.id}
-            topic={topic}
-            canAddConcept={canAddConcept(size)}
-            concepts={conceptHandlers}
-            onActions={() => setDialog({ kind: 'topic-actions', id: topic.id })}
-            onAddConcept={() => addConceptTo(topic.id)}
-          />
-        ))}
-      </div>
+      <SortableOutline topics={topics} onMove={moveByDrop}>
+        <div className="editor-outline">
+          {topics.map((topic) => (
+            <EditorTopic
+              key={topic.id}
+              topic={topic}
+              canAddConcept={canAddConcept(size)}
+              concepts={conceptHandlers}
+              onActions={() => setDialog({ kind: 'topic-actions', id: topic.id })}
+              onAddConcept={() => addConceptTo(topic.id)}
+            />
+          ))}
+        </div>
+      </SortableOutline>
       {canAddConcept(size) ? null : (
         <p className="field__hint">Llegaste al máximo de 5.000 conceptos.</p>
       )}

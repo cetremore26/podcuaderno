@@ -1,7 +1,10 @@
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Button } from '@/shared/components/Button';
-import { addConceptId, topicActionsId, topicHeadingId } from '../model/domIds';
+import { useSortableItem } from '../hooks/useSortableItem';
+import { addConceptId, topicActionsId, topicHandleId, topicHeadingId } from '../model/domIds';
 import type { ConceptChanges } from '../model/operations';
 import type { EditableTopic } from '../model/types';
+import { DragHandle } from './DragHandle';
 import { EditorConcept } from './EditorConcept';
 
 export interface ConceptHandlers {
@@ -29,10 +32,26 @@ export function EditorTopic({
 }: EditorTopicProps) {
   const headingId = topicHeadingId(topic.id);
   const title = topic.title.trim() || '(sin título)';
+  const { nodeRef, activatorRef, attributes, listeners, style, isDragging } = useSortableItem({
+    type: 'topic',
+    id: topic.id,
+  });
 
   return (
-    <section className="editor-topic" aria-labelledby={headingId}>
+    <section
+      ref={nodeRef}
+      style={style}
+      className={isDragging ? 'editor-topic editor-topic--dragging' : 'editor-topic'}
+      aria-labelledby={headingId}
+    >
       <div className="editor-topic__header">
+        <DragHandle
+          id={topicHandleId(topic.id)}
+          title={title}
+          activatorRef={activatorRef}
+          attributes={attributes}
+          listeners={listeners}
+        />
         <h2 id={headingId} tabIndex={-1}>
           {title}
         </h2>
@@ -49,18 +68,23 @@ export function EditorTopic({
       {topic.concepts.length === 0 ? (
         <p className="muted">(sin conceptos)</p>
       ) : (
-        <ul className="editor-concepts">
-          {topic.concepts.map((concept) => (
-            <EditorConcept
-              key={concept.id}
-              concept={concept}
-              open={concepts.isOpen(concept.id)}
-              onToggle={() => concepts.onToggle(concept.id)}
-              onActions={() => concepts.onActions(concept.id)}
-              onEdit={(changes) => concepts.onEdit(concept.id, changes)}
-            />
-          ))}
-        </ul>
+        <SortableContext
+          items={topic.concepts.map((concept) => concept.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          <ul className="editor-concepts">
+            {topic.concepts.map((concept) => (
+              <EditorConcept
+                key={concept.id}
+                concept={concept}
+                open={concepts.isOpen(concept.id)}
+                onToggle={() => concepts.onToggle(concept.id)}
+                onActions={() => concepts.onActions(concept.id)}
+                onEdit={(changes) => concepts.onEdit(concept.id, changes)}
+              />
+            ))}
+          </ul>
+        </SortableContext>
       )}
       <Button
         variant="secondary"

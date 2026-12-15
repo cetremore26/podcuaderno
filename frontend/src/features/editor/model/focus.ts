@@ -1,8 +1,8 @@
-import { ADD_TOPIC_ID, addConceptId, conceptToggleId, topicHeadingId } from './domIds';
+import { ADD_TOPIC_ID, addConceptId, conceptHandleId, topicHeadingId } from './domIds';
 import { findConcept } from './operations';
 import type { Outline } from './types';
 
-/** Where the focus goes when a concept is deleted: the next concept, else the previous one, else "Agregar". */
+/** Where the focus goes when a concept is deleted (B24): the handle of the next concept, else of the previous one, else "Agregar". */
 export function focusAfterDeletingConcept(topics: Outline, conceptId: string): string {
   const found = findConcept(topics, conceptId);
   if (!found) {
@@ -10,7 +10,7 @@ export function focusAfterDeletingConcept(topics: Outline, conceptId: string): s
   }
   const { concepts } = found.topic;
   const neighbour = concepts[found.conceptIndex + 1] ?? concepts[found.conceptIndex - 1];
-  return neighbour ? conceptToggleId(neighbour.id) : addConceptId(found.topic.id);
+  return neighbour ? conceptHandleId(neighbour.id) : addConceptId(found.topic.id);
 }
 
 /** Where the focus goes when a topic is deleted: the next topic, else the previous one, else "Agregar tema". */

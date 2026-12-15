@@ -61,6 +61,11 @@ function savedText(call: number): string {
   return api.saveNotebook.mock.calls[call][1].topics[0].concepts[0].text;
 }
 
+/** The live region of the save status; dnd-kit adds another one for its announcements. */
+function saveAnnouncement() {
+  return document.querySelector('.save-status + [role="status"]');
+}
+
 describe('NotebookEditorPage without connection and with conflicts', () => {
   beforeEach(() => {
     // An editor closed by the previous test may have kept its unsaved changes as a draft.
@@ -85,8 +90,10 @@ describe('NotebookEditorPage without connection and with conflicts', () => {
 
     await typeInTablas(' Columnas.');
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Sin conexión: tus cambios se guardarán al volver',
+    await waitFor(() =>
+      expect(saveAnnouncement()).toHaveTextContent(
+        'Sin conexión: tus cambios se guardarán al volver',
+      ),
     );
     expect(storedDraft()?.baseVersion).toBe(3);
     expect(storedDraft()?.topics[0].concepts[0].text).toBe('Filas. Columnas.');
@@ -98,7 +105,7 @@ describe('NotebookEditorPage without connection and with conflicts', () => {
 
     expect(api.saveNotebook).toHaveBeenCalledTimes(2);
     expect(savedText(1)).toBe('Filas. Columnas.');
-    expect(screen.getByRole('status')).toHaveTextContent('Guardado');
+    expect(saveAnnouncement()).toHaveTextContent('Guardado');
     expect(storedDraft()).toBeNull();
   });
 
