@@ -22,6 +22,7 @@ import {
   deleteTopic,
   editConcept,
   hasContent,
+  mergeWithNext,
   moveConcept,
   moveTopic,
   renameTopic,
@@ -40,9 +41,16 @@ import { SortableOutline } from './SortableOutline';
 import { RenameTopicDialog, TopicActionsDialog } from './TopicActionsDialog';
 
 type EditorDialog =
-  | { readonly kind: 'concept-actions' | 'delete-concept'; readonly id: string }
+  | {
+      readonly kind: 'concept-actions' | 'delete-concept' | 'merge-concept';
+      readonly id: string;
+    }
   | { readonly kind: 'topic-actions' | 'rename-topic' | 'delete-topic'; readonly id: string }
   | null;
+
+function titleOf(item: { readonly title: string } | null | undefined): string {
+  return item?.title.trim() || '(sin título)';
+}
 
 /** The editor of a notebook (HU-11, sketches B22 to B28): every change is saved automatically. */
 export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebook }) {
@@ -113,6 +121,11 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
     closeDialog(focusId);
   }
 
+  function mergeConcept(conceptId: string) {
+    apply((t) => mergeWithNext(t, conceptId), 'structure');
+    closeDialog(conceptHandleId(conceptId));
+  }
+
   function removeTopic(topicId: string) {
     const focusId = focusAfterDeletingTopic(topics, topicId);
     apply((t) => deleteTopic(t, topicId), 'structure');
@@ -120,7 +133,9 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
   }
 
   const placeOfConcept =
-    dialog?.kind === 'concept-actions' || dialog?.kind === 'delete-concept'
+    dialog?.kind === 'concept-actions' ||
+    dialog?.kind === 'delete-concept' ||
+    dialog?.kind === 'merge-concept'
       ? conceptPlace(topics, dialog.id)
       : null;
   const dialogConcept = placeOfConcept?.concept ?? null;
@@ -221,6 +236,7 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
             conceptHandleId(placeOfConcept.concept.id),
           )
         }
+        onMerge={() => dialog && setDialog({ kind: 'merge-concept', id: dialog.id })}
         onDelete={(concept) => {
           if (hasContent(concept)) {
             setDialog({ kind: 'delete-concept', id: concept.id });
@@ -237,6 +253,14 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
         confirmLabel="Eliminar"
         danger
         onConfirm={() => dialog && removeConcept(dialog.id)}
+        onClose={() => closeDialog(dialog ? conceptActionsId(dialog.id) : undefined)}
+      />
+      <ConfirmDialog
+        open={dialog?.kind === 'merge-concept' && (placeOfConcept?.next ?? null) !== null}
+        title="¿Unir con el siguiente?"
+        message={`«${titleOf(placeOfConcept?.next)}» se agregará al final de «${titleOf(dialogConcept)}».`}
+        confirmLabel="Unir"
+        onConfirm={() => dialog && mergeConcept(dialog.id)}
         onClose={() => closeDialog(dialog ? conceptActionsId(dialog.id) : undefined)}
       />
       <TopicActionsDialog

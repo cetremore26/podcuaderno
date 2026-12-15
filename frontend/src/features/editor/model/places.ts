@@ -8,6 +8,8 @@ export interface ConceptPlace {
   readonly index: number;
   readonly isFirst: boolean;
   readonly isLast: boolean;
+  /** The concept below it in its topic: the one "Unir con el siguiente" merges into it. */
+  readonly next: EditableConcept | null;
   /** The other topics it can move to. */
   readonly otherTopics: readonly Pick<EditableTopic, 'id' | 'title'>[];
 }
@@ -23,6 +25,7 @@ export function conceptPlace(topics: Outline, conceptId: string): ConceptPlace |
     index: found.conceptIndex,
     isFirst: found.conceptIndex === 0,
     isLast: found.conceptIndex === found.topic.concepts.length - 1,
+    next: found.topic.concepts[found.conceptIndex + 1] ?? null,
     otherTopics: topics
       .filter((topic) => topic.id !== found.topic.id)
       .map(({ id, title }) => ({ id, title })),

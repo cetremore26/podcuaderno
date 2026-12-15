@@ -12,9 +12,14 @@ describe('places', () => {
       index: 0,
       isFirst: true,
       isLast: false,
+      next: { id: 'b' },
       otherTopics: [{ id: 't2', title: 'Tema t2' }],
     });
-    expect(conceptPlace(outline, 'b')).toMatchObject({ isFirst: false, isLast: true });
+    expect(conceptPlace(outline, 'b')).toMatchObject({
+      isFirst: false,
+      isLast: true,
+      next: null,
+    });
     expect(conceptPlace(outline, 'x')).toBeNull();
   });
 
