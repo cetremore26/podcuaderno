@@ -4,8 +4,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Alert } from '@/shared/components/Alert';
 import { Button } from '@/shared/components/Button';
-import { CheckboxField } from '@/shared/components/CheckboxField';
-import { TextField } from '@/shared/components/TextField';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { useCheckPasswordResetToken } from '../hooks/useCheckPasswordResetToken';
 import { useResetPassword } from '../hooks/useResetPassword';
@@ -15,11 +13,11 @@ import {
   verificationErrorMessage,
 } from '../model/errorMessages';
 import {
-  passwordHint,
   resetPasswordSchema,
   tokenFromFragment,
   type ResetPasswordFormValues,
 } from '../model/schemas';
+import { NewPasswordFields } from './NewPasswordFields';
 import { PasswordResetRequestForm } from './PasswordResetRequestForm';
 
 /**
@@ -87,7 +85,6 @@ interface NewPasswordFormProps {
 }
 
 function NewPasswordForm({ pending, errorMessage, onSubmit }: NewPasswordFormProps) {
-  const [showPassword, setShowPassword] = useState(false);
   const {
     register,
     control,
@@ -95,11 +92,9 @@ function NewPasswordForm({ pending, errorMessage, onSubmit }: NewPasswordFormPro
     formState: { errors },
   } = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { password: '' },
+    defaultValues: { password: '', passwordConfirmation: '' },
   });
   const password = useWatch({ control, name: 'password' }) ?? '';
-  const hint = passwordHint(password);
-  const passwordError = errors.password?.type === 'too_small' ? hint : errors.password?.message;
 
   return (
     <section className="stack">
@@ -111,18 +106,12 @@ function NewPasswordForm({ pending, errorMessage, onSubmit }: NewPasswordFormPro
         noValidate
         onSubmit={handleSubmit((values) => onSubmit(values.password))}
       >
-        <TextField
+        <NewPasswordFields
           label="Nueva contraseña"
-          type={showPassword ? 'text' : 'password'}
-          autoComplete="new-password"
-          hint={passwordError ? undefined : hint}
-          error={passwordError}
-          {...register('password')}
-        />
-        <CheckboxField
-          label="Mostrar contraseña"
-          checked={showPassword}
-          onChange={(event) => setShowPassword(event.target.checked)}
+          password={password}
+          errors={errors}
+          passwordProps={register('password')}
+          confirmationProps={register('passwordConfirmation')}
         />
         <Button type="submit" block disabled={pending}>
           Guardar contraseña

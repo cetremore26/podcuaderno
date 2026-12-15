@@ -38,6 +38,11 @@ async function openValidLink() {
   return screen.findByRole('heading', { name: 'Crea una nueva contraseña' });
 }
 
+async function typeNewPasswordTwice(password: string) {
+  await userEvent.type(screen.getByLabelText('Nueva contraseña'), password);
+  await userEvent.type(screen.getByLabelText('Confirmar contraseña'), password);
+}
+
 describe('ResetPasswordPage', () => {
   afterEach(() => {
     vi.resetAllMocks();
@@ -106,6 +111,7 @@ describe('ResetPasswordPage', () => {
     await openValidLink();
 
     await userEvent.type(screen.getByLabelText('Nueva contraseña'), '123456');
+    await userEvent.type(screen.getByLabelText('Confirmar contraseña'), '123456');
     expect(screen.getByLabelText('Nueva contraseña')).toHaveAccessibleDescription(
       'Usa al menos 8 caracteres. Te faltan 2.',
     );
@@ -117,13 +123,32 @@ describe('ResetPasswordPage', () => {
     expect(api.resetPassword).not.toHaveBeenCalled();
   });
 
+  it('says under the confirmation that the passwords do not match, before calling the backend', async () => {
+    await openValidLink();
+    const confirmation = screen.getByLabelText('Confirmar contraseña');
+
+    await userEvent.type(screen.getByLabelText('Nueva contraseña'), 'nueva-clave-segura');
+    await userEvent.type(confirmation, 'otra-clave-segura');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
+
+    expect(confirmation).toHaveAttribute('aria-invalid', 'true');
+    expect(confirmation).toHaveAccessibleDescription('Las contraseñas no coinciden.');
+    expect(confirmation).toHaveAttribute('autocomplete', 'new-password');
+    expect(api.resetPassword).not.toHaveBeenCalled();
+  });
+
   it('saves the new password and goes to the login with the notice', async () => {
     api.resetPassword.mockResolvedValue(undefined);
     await openValidLink();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Mostrar contraseña' }));
     expect(screen.getByLabelText('Nueva contraseña')).toHaveAttribute('type', 'text');
-    await userEvent.type(screen.getByLabelText('Nueva contraseña'), 'nueva-clave-segura{Enter}');
+    expect(screen.getByLabelText('Confirmar contraseña')).toHaveAttribute('type', 'text');
+    await userEvent.type(screen.getByLabelText('Nueva contraseña'), 'nueva-clave-segura');
+    await userEvent.type(
+      screen.getByLabelText('Confirmar contraseña'),
+      'nueva-clave-segura{Enter}',
+    );
 
     expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument();
     expect(api.resetPassword.mock.calls[0][0]).toEqual({
@@ -137,7 +162,7 @@ describe('ResetPasswordPage', () => {
     api.resetPassword.mockRejectedValue(businessRule('invalid-password'));
     await openValidLink();
 
-    await userEvent.type(screen.getByLabelText('Nueva contraseña'), 'nueva-clave-segura');
+    await typeNewPasswordTwice('nueva-clave-segura');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -150,7 +175,7 @@ describe('ResetPasswordPage', () => {
     api.resetPassword.mockRejectedValue(businessRule('invalid-password-reset-token'));
     await openValidLink();
 
-    await userEvent.type(screen.getByLabelText('Nueva contraseña'), 'nueva-clave-segura');
+    await typeNewPasswordTwice('nueva-clave-segura');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
 
     expect(await screen.findByRole('heading', { name: 'Este enlace ya no sirve' })).toBeVisible();
