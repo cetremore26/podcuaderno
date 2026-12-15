@@ -7,16 +7,23 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.jspecify.annotations.Nullable;
 
 /** Replaces SMTP in integration tests and keeps every email, so tests can follow the links. */
 public class RecordingEmailSender implements EmailSender {
 
     public enum EmailKind {
         VERIFICATION,
-        PASSWORD_RESET
+        PASSWORD_RESET,
+        EXISTING_ACCOUNT
     }
 
-    public record SentEmail(EmailKind kind, String to, String token, Instant expiresAt) {}
+    /** The token and its expiry are null in the existing account notice, which carries no link with a token. */
+    public record SentEmail(
+            EmailKind kind,
+            String to,
+            @Nullable String token,
+            @Nullable Instant expiresAt) {}
 
     private final List<SentEmail> sent = new CopyOnWriteArrayList<>();
 
@@ -28,6 +35,11 @@ public class RecordingEmailSender implements EmailSender {
     @Override
     public void sendPasswordResetEmail(EmailAddress to, OpaqueToken token, Instant expiresAt) {
         sent.add(new SentEmail(EmailKind.PASSWORD_RESET, to.value(), token.value(), expiresAt));
+    }
+
+    @Override
+    public void sendExistingAccountNotice(EmailAddress to) {
+        sent.add(new SentEmail(EmailKind.EXISTING_ACCOUNT, to.value(), null, null));
     }
 
     public List<SentEmail> sentTo(String email) {
@@ -52,6 +64,6 @@ public class RecordingEmailSender implements EmailSender {
         List<SentEmail> emails = sentTo(email, kind);
         return emails.isEmpty()
                 ? Optional.empty()
-                : Optional.of(emails.getLast().token());
+                : Optional.ofNullable(emails.getLast().token());
     }
 }

@@ -18,6 +18,9 @@ class SmtpEmailSender implements EmailSender {
     static final String VERIFICATION_PATH = "/verificar-correo#token=";
     static final String RECOVERY_SUBJECT = "Restablece tu contraseña de Podcuaderno";
     static final String RECOVERY_PATH = "/restablecer-contrasena#token=";
+    static final String EXISTING_ACCOUNT_SUBJECT = "Ya tienes una cuenta en Podcuaderno";
+    static final String LOGIN_PATH = "/iniciar-sesion";
+    static final String FORGOT_PASSWORD_PATH = "/recuperar-contrasena";
 
     private static final String VERIFICATION_TEXT = """
             Hola:
@@ -43,6 +46,24 @@ class SmtpEmailSender implements EmailSender {
             Equipo de Podcuaderno
             """;
 
+    private static final String EXISTING_ACCOUNT_TEXT = """
+            Hola:
+
+            Alguien intentó crear una cuenta en Podcuaderno con este correo.
+
+            Si fuiste tú, no necesitas otra: ya tienes una cuenta. Para entrar, abre este enlace:
+
+            %s
+
+            ¿Olvidaste tu contraseña? Elige una nueva aquí:
+
+            %s
+
+            Si no fuiste tú, ignora este mensaje: no cambiamos nada y tu cuenta sigue segura.
+
+            Equipo de Podcuaderno
+            """;
+
     private final JavaMailSender mailSender;
     private final MailProperties properties;
 
@@ -59,6 +80,15 @@ class SmtpEmailSender implements EmailSender {
     @Override
     public void sendPasswordResetEmail(EmailAddress to, OpaqueToken token, Instant expiresAt) {
         send(to, RECOVERY_SUBJECT, RECOVERY_TEXT.formatted(link(RECOVERY_PATH, token)));
+    }
+
+    @Override
+    public void sendExistingAccountNotice(EmailAddress to) {
+        String frontendUrl = properties.frontendUrl();
+        send(
+                to,
+                EXISTING_ACCOUNT_SUBJECT,
+                EXISTING_ACCOUNT_TEXT.formatted(frontendUrl + LOGIN_PATH, frontendUrl + FORGOT_PASSWORD_PATH));
     }
 
     private String link(String path, OpaqueToken token) {
