@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
-import { linkFromEmail } from './mailpit';
+import { deleteEmailsTo, linkFromEmail } from './mailpit';
 
 export interface Student {
   readonly email: string;
@@ -11,12 +11,12 @@ export function randomPassword(): string {
   return `clave-${crypto.randomUUID()}`;
 }
 
-/** Registers a new student with a unique email and activates the account with the emailed link. */
+/** Registers a new student, with a unique email unless one is given, and activates the account with the emailed link. */
 export async function registerVerifiedStudent(
   page: Page,
   request: APIRequestContext,
+  email = `e2e-${crypto.randomUUID()}@example.test`,
 ): Promise<Student> {
-  const email = `e2e-${crypto.randomUUID()}@example.test`;
   const password = randomPassword();
 
   await page.goto('/registro');
@@ -44,4 +44,17 @@ export async function logIn(page: Page, email: string, password: string): Promis
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+/**
+ * Registers again with the email of a deleted account. The emails of the first account are deleted first, so the
+ * activation link is taken from the new one.
+ */
+export async function registerAgain(
+  page: Page,
+  request: APIRequestContext,
+  email: string,
+): Promise<Student> {
+  await deleteEmailsTo(request, email);
+  return registerVerifiedStudent(page, request, email);
 }
