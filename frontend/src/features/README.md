@@ -1,7 +1,7 @@
 # features/
 
 One folder per business feature, mirroring the backend modules and user stories.
-Planned features: `auth`, `notebooks`, `editor`, `import`, `generation` and `admin`.
+Planned features: `auth`, `account`, `notebooks`, `editor`, `import`, `privacy`, `generation` and `admin`.
 Each feature is created with the story that needs it (HU-01, HU-06, ...), not before.
 
 Layout of a feature:

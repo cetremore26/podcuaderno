@@ -52,4 +52,14 @@ describe('PrivacyPolicyPage', () => {
     );
     expect(screen.queryByText(/Pronto publicaremos/)).not.toBeInTheDocument();
   });
+
+  it('says the account and all its data can be deleted from "Mi cuenta", still in version 1.0', () => {
+    renderWithProviders(<PrivacyPolicyPage />);
+
+    expect(screen.getByRole('link', { name: '«Mi cuenta»' })).toHaveAttribute('href', '/mi-cuenta');
+    expect(screen.getByRole('link', { name: '«Mi cuenta»' }).closest('p')).toHaveTextContent(
+      'También puedes eliminar tu cuenta y todos tus datos tú mismo desde «Mi cuenta». Lo hacemos de inmediato.',
+    );
+    expect(screen.getByText(/Versión 1\.0/)).toBeInTheDocument();
+  });
 });
