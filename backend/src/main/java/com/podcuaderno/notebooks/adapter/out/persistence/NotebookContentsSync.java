@@ -96,10 +96,14 @@ class NotebookContentsSync {
                     topicId,
                     concept.position(),
                     concept.title().value(),
-                    concept.text()));
+                    concept.text(),
+                    concept.spokenText().valueOrNull()));
         } else {
             row.moveTo(topicId, concept.position());
-            row.rewrite(concept.title().value(), concept.text());
+            row.rewrite(
+                    concept.title().value(),
+                    concept.text(),
+                    concept.spokenText().valueOrNull());
         }
     }
 

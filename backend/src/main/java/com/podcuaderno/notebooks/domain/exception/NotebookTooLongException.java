@@ -8,6 +8,6 @@ public class NotebookTooLongException extends BusinessRuleViolationException {
     public static final String ERROR_CODE = "notebook-too-long";
 
     public NotebookTooLongException() {
-        super(ERROR_CODE, "A notebook can have at most 200000 characters.");
+        super(ERROR_CODE, "A notebook can have at most 200000 characters, both written and to listen to.");
     }
 }

@@ -8,6 +8,7 @@ import com.podcuaderno.shared.adapter.in.web.TestAccessTokens;
 import com.podcuaderno.shared.domain.UserId;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
@@ -135,6 +136,30 @@ class NotebookRevisionIntegrationTests {
         assertThat(conflict).bodyJson().extractingPath("$.type").isEqualTo("/errors/conflict");
         assertThat(conflict).bodyJson().extractingPath("$.code").isEqualTo("notebook-changed");
         assertThat(read(id)).contains("Únicas en la tabla.").contains("Filas y columnas.");
+    }
+
+    @Test
+    void theTextToListenIsSavedAndABlankOneIsNone() throws Exception {
+        UUID id = importedNotebook();
+        String details = read(id);
+        String topicId = JsonPath.read(details, "$.topics[0].id");
+        List<String> conceptIds = JsonPath.read(details, "$.topics[0].concepts[*].id");
+
+        MvcTestResult saved = put(student, id, """
+                {"version": 0, "topics": [{"id": "%s", "title": "Modelo relacional", "concepts": [
+                  {"id": "%s", "title": "Tablas", "text": "Filas y columnas.", "spokenText": "Filas."},
+                  {"id": "%s", "title": "Llaves", "text": "Únicas.", "spokenText": "  "}]}]}
+                """.formatted(topicId, conceptIds.get(0), conceptIds.get(1)));
+
+        assertThat(saved).hasStatusOk();
+        assertThat(saved).bodyJson().extractingPath("$.characterCount").isEqualTo(6 + 7);
+        String after = read(id);
+        assertThat((String) JsonPath.read(after, "$.topics[0].concepts[0].spokenText"))
+                .isEqualTo("Filas.");
+        assertThat((String) JsonPath.read(after, "$.topics[0].concepts[0].text"))
+                .isEqualTo("Filas y columnas.");
+        Map<String, Object> keys = JsonPath.read(after, "$.topics[0].concepts[1]");
+        assertThat(keys).containsEntry("spokenText", null);
     }
 
     @Test

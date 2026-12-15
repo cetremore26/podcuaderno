@@ -3,7 +3,7 @@ package com.podcuaderno.notebooks.domain.model;
 import com.podcuaderno.notebooks.domain.exception.NotebookTooLongException;
 import com.podcuaderno.notebooks.domain.exception.TooManyConceptsException;
 import java.util.Collection;
-import java.util.IntSummaryStatistics;
+import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -14,7 +14,10 @@ import java.util.stream.Stream;
  */
 public final class NotebookLimits {
 
-    /** The sum of the concept texts, in UTF-16 code units like JavaScript's {@code length}. */
+    /**
+     * Both the sum of the concept texts and the sum of what is listened to (the text to listen to, or else the text), in
+     * UTF-16 code units like JavaScript's {@code length}.
+     */
     public static final int MAX_CHARACTERS = 200_000;
 
     public static final int MAX_TOPICS = 500;
@@ -22,27 +25,43 @@ public final class NotebookLimits {
 
     private NotebookLimits() {}
 
-    /** A notebook being created from imported notes (HU-07). */
+    /** A notebook being created from imported notes (HU-07): nothing has a text to listen to yet. */
     static void requireWithin(List<NewTopic> topics) {
         require(
                 topics.size(),
-                topics.stream().flatMap(topic -> topic.concepts().stream().map(NewConcept::text)));
+                topics.stream()
+                        .flatMap(topic -> topic.concepts().stream())
+                        .map(concept ->
+                                new Size(concept.text().length(), concept.text().length())));
     }
 
-    /** A notebook revised in the editor (HU-11). */
+    /** A notebook revised in the editor (HU-11, HU-12). */
     static void requireWithinTopics(Collection<Topic> topics) {
         require(
                 topics.size(),
-                topics.stream().flatMap(topic -> topic.concepts().stream().map(Concept::text)));
+                topics.stream()
+                        .flatMap(topic -> topic.concepts().stream())
+                        .map(concept -> new Size(
+                                concept.text().length(), concept.textToListen().length())));
     }
 
-    private static void require(int topicCount, Stream<String> texts) {
-        IntSummaryStatistics lengths = texts.mapToInt(String::length).summaryStatistics();
-        if (topicCount > MAX_TOPICS || lengths.getCount() > MAX_CONCEPTS) {
+    private static void require(int topicCount, Stream<Size> concepts) {
+        int conceptCount = 0;
+        long text = 0;
+        long listened = 0;
+        for (Iterator<Size> sizes = concepts.iterator(); sizes.hasNext(); ) {
+            Size size = sizes.next();
+            conceptCount++;
+            text += size.text();
+            listened += size.listened();
+        }
+        if (topicCount > MAX_TOPICS || conceptCount > MAX_CONCEPTS) {
             throw new TooManyConceptsException();
         }
-        if (lengths.getSum() > MAX_CHARACTERS) {
+        if (text > MAX_CHARACTERS || listened > MAX_CHARACTERS) {
             throw new NotebookTooLongException();
         }
     }
+
+    private record Size(int text, int listened) {}
 }

@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A concept row with an explicit foreign key: moving a concept to another topic updates {@code topic_id} instead of
@@ -29,14 +30,19 @@ class ConceptJpaEntity {
     @Column(nullable = false)
     private String text;
 
+    /** NULL means "listen to the text" (HU-12). */
+    @Column(name = "spoken_text")
+    private @Nullable String spokenText;
+
     protected ConceptJpaEntity() {}
 
-    ConceptJpaEntity(UUID id, UUID topicId, int position, String title, String text) {
+    ConceptJpaEntity(UUID id, UUID topicId, int position, String title, String text, @Nullable String spokenText) {
         this.id = id;
         this.topicId = topicId;
         this.position = position;
         this.title = title;
         this.text = text;
+        this.spokenText = spokenText;
     }
 
     /** Dirty checking writes the row only if a value really changed. */
@@ -45,9 +51,10 @@ class ConceptJpaEntity {
         this.position = newPosition;
     }
 
-    void rewrite(String newTitle, String newText) {
+    void rewrite(String newTitle, String newText, @Nullable String newSpokenText) {
         this.title = newTitle;
         this.text = newText;
+        this.spokenText = newSpokenText;
     }
 
     UUID getId() {
@@ -68,5 +75,9 @@ class ConceptJpaEntity {
 
     String getText() {
         return text;
+    }
+
+    @Nullable String getSpokenText() {
+        return spokenText;
     }
 }

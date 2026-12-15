@@ -228,4 +228,56 @@ class NotebookRevisionTests {
         assertThatThrownBy(() -> new NotebookRevision(0, null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> stored().revise(null, LATER)).isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    void moreThan200000CharactersToListenToIsRejectedEvenIfTheTextFits() {
+        Notebook notebook = stored();
+        String half = "x".repeat(100_000);
+        NotebookRevision tooLongToListen = revision(
+                3,
+                topic(
+                        model,
+                        "Tema",
+                        new ConceptDraft(tables, new Title("A"), "corto", SpokenText.of(half)),
+                        new ConceptDraft(keys, new Title("B"), "corto", SpokenText.of(half + "x"))));
+
+        assertThatThrownBy(() -> notebook.revise(tooLongToListen, LATER)).isInstanceOf(NotebookTooLongException.class);
+    }
+
+    @Test
+    void aShortSpokenTextLetsALongTextBeListenedToWithinTheLimit() {
+        Notebook notebook = stored();
+        String text = "x".repeat(200_000);
+
+        assertThat(notebook.revise(
+                        revision(
+                                3,
+                                topic(
+                                        model,
+                                        "Tema",
+                                        new ConceptDraft(tables, new Title("A"), text, SpokenText.of("corto")))),
+                        LATER))
+                .isTrue();
+        assertThat(notebook.characterCount()).isEqualTo(5);
+        assertThat(notebook.textCharacterCount()).isEqualTo(200_000);
+    }
+
+    @Test
+    void changingOnlyTheSpokenTextIsAChange() {
+        Notebook notebook = stored();
+        TopicDraft withSpokenText = topic(
+                model,
+                "Modelo relacional",
+                concept(tables, "Tablas", "Filas y columnas."),
+                new ConceptDraft(keys, new Title("Llaves"), "Únicas.", SpokenText.of("Son únicas.")));
+
+        assertThat(notebook.revise(revision(3, withSpokenText), LATER)).isTrue();
+
+        assertThat(notebook.version()).isEqualTo(4);
+        assertThat(notebook.topics().getFirst().concepts().get(1).textToListen())
+                .isEqualTo("Son únicas.");
+        assertThat(notebook.characterCount()).isEqualTo(17 + 11);
+        assertThat(notebook.revise(revision(4, storedTopic()), LATER)).isTrue();
+        assertThat(notebook.version()).isEqualTo(5);
+    }
 }
