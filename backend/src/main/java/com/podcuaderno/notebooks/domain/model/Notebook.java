@@ -142,8 +142,13 @@ public final class Notebook {
         return newIds;
     }
 
-    /** Characters to listen to: the sum of the concept texts (RNF-11). */
+    /** Characters to listen to: the text to listen to of each concept, or else its text (RNF-11, HU-12). */
     public int characterCount() {
+        return concepts().mapToInt(concept -> concept.textToListen().length()).sum();
+    }
+
+    /** Characters of the concept texts as written, also limited to 200 000 (ADR-0015). */
+    public int textCharacterCount() {
         return concepts().mapToInt(concept -> concept.text().length()).sum();
     }
 
