@@ -2,8 +2,8 @@
 
 **Proyecto:** Podcuaderno
 **Documento:** Arquitectura de software, diseño y estándares de código
-**Versión:** 0.6 (borrador)
-**Fecha:** 11 de diciembre de 2026
+**Versión:** 0.7 (borrador)
+**Fecha:** 14 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -100,9 +100,9 @@ El código usa nombres en inglés (ADR-0005). La tabla relaciona cada módulo co
 | Módulo (código) | Negocio | Responsabilidad | Puede depender de |
 |---|---|---|---|
 | `identity` | Identidad | Registro, verificación, inicio de sesión, recuperación y eliminación de cuenta, consentimientos. | `shared` |
-| `notebooks` | Cuadernos | Cuadernos, temas y conceptos; reglas de edición y de propiedad. | `shared` |
+| `notebooks` | Cuadernos | Cuadernos, temas y conceptos; reglas de edición y de propiedad. | `shared` y los eventos de `identity` (`identity :: events`, ADR-0017) |
 | `importing` | Importación | Leer TXT, Markdown y DOCX y detectar la estructura. No guarda nada: devuelve una vista previa. | `shared` |
-| `metrics` | Métricas | Registrar eventos de uso agregados y calcular las métricas del panel. | `shared` |
+| `metrics` | Métricas | Registrar eventos de uso agregados y calcular las métricas del panel. | `shared` y los eventos de `identity` y `notebooks` |
 | `shared` | Núcleo compartido | Tipos comunes (`UserId`, errores base), configuración de seguridad y manejo global de errores. | — |
 | `premiumvoice` (v2) | Voz premium | Cola de trabajos y síntesis con el proveedor de voz. | `shared` |
 | `subscriptions` (v2) | Suscripciones | Planes, pagos, límites de uso. | `shared` |
@@ -167,6 +167,8 @@ Notas (ADR-0010):
 | Adaptadores de salida | JPA, correo, proveedores externos. | Implementan los puertos de salida. Las entidades JPA son distintas de las de dominio y se convierten con mappers. |
 
 ### 5.4 Ejemplo completo: mover un concepto a otro tema
+
+> **Nota:** este ejemplo es **ilustrativo** de las capas. El editor real no tiene un endpoint por operación: guarda una instantánea de los temas y conceptos con versión (`PUT /api/v1/notebooks/{id}`), y mover, unir y dividir son transformaciones del modelo del frontend. El contrato vigente está en [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md).
 
 **Dominio:** la regla vive en el agregado.
 
@@ -311,13 +313,14 @@ Contrato vigente desde el Sprint 2 ([ADR-0013](adr/0013-importacion-de-apuntes.m
 | Credenciales o sesión inválidas (inicio de sesión fallido, refresh token inválido) | 401 | `/errors/unauthenticated` (mensaje genérico) |
 | Recurso inexistente o de otro usuario | 404 | `/errors/not-found` |
 | Archivo o petición demasiado grande (más de 5 MB) | 413 | `/errors/payload-too-large` |
+| Conflicto con el estado actual (por ejemplo, el cuaderno cambió en otro dispositivo) | 409 | `/errors/conflict`, con la propiedad `code` |
 | Regla de negocio violada (por ejemplo, posición inválida) | 422 | `/errors/business-rule`, con la propiedad `code` |
 | Demasiadas peticiones | 429 | `/errors/rate-limit`, con la cabecera `Retry-After` y la propiedad `retryAfterSeconds` |
 | Error inesperado | 500 | `/errors/internal` (se registra con un ID de correlación) |
 
 El `title` y el `detail` de los Problem Details van en inglés porque los consume el frontend; la interfaz muestra al usuario un mensaje en español según el `type`.
 
-Las reglas de negocio llevan además una propiedad `code` (por defecto `business-rule`) para que el frontend distinga los casos sin leer el `detail`: por ejemplo `email-not-verified`, `invalid-verification-token`, `outdated-privacy-policy`, `invalid-email`, `invalid-password` e `invalid-title`. El Sprint 2 agrega `unsupported-file-type`, `unreadable-file`, `empty-document`, `text-too-long`, `too-many-concepts`, `notebook-too-long` e `invalid-password-reset-token`.
+Las reglas de negocio llevan además una propiedad `code` (por defecto `business-rule`) para que el frontend distinga los casos sin leer el `detail`: por ejemplo `email-not-verified`, `invalid-verification-token`, `outdated-privacy-policy`, `invalid-email`, `invalid-password` e `invalid-title`. El Sprint 2 agrega `unsupported-file-type`, `unreadable-file`, `empty-document`, `text-too-long`, `too-many-concepts`, `notebook-too-long` e `invalid-password-reset-token`. El Sprint 3 agrega `invalid-structure` y `email-confirmation-mismatch` (422) y `notebook-changed` (409, [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md)).
 
 ### 5.7 Validación en tres niveles
 
@@ -350,10 +353,11 @@ frontend/src
 ├── features/               ← una carpeta por funcionalidad de negocio
 │   ├── auth/
 │   ├── notebooks/
-│   ├── editor/
+│   ├── editor/             ← editor del cuaderno, guardado automático (ADR-0015)
 │   ├── import/
 │   ├── generation/
 │   ├── privacy/            ← política de datos pública y su versión
+│   ├── account/            ← Mi cuenta y eliminación de la cuenta (ADR-0017)
 │   └── admin/
 │       └── (cada una con) components/  hooks/  api/  model/
 ├── core/                   ← lógica sin React, independiente de la interfaz
@@ -361,7 +365,9 @@ frontend/src
 │   │   ├── ports/          ← VoiceEngine, AudiobookAssembler (interfaces)
 │   │   ├── adapters/       ← implementación WebAssembly, Web Worker
 │   │   └── services/       ← GenerateAudiobook (caso de uso del navegador)
-│   ├── storage/            ← IndexedDB detrás de una interfaz
+│   ├── storage/            ← almacenamiento local detrás de interfaces: DraftStore
+│   │                         (borradores del editor en localStorage, ADR-0015); la
+│   │                         caché de audio (HU-16) podrá usar IndexedDB
 │   └── http/               ← cliente HTTP, renovación de tokens, errores
 └── shared/                 ← componentes de interfaz genéricos, utilidades
 ```
@@ -587,6 +593,13 @@ Configuración de Spring Modulith (ADR-0008): `shared` es un módulo abierto (`O
 | Enlace de un solo uso (ciclo de vida común) | `SingleUseToken` |
 | Enlace de recuperación de contraseña | `PasswordResetToken` |
 | Cuaderno con sus temas y conceptos (lectura) | `NotebookDetails` |
+| Revisión del cuaderno enviada por el editor (instantánea con versión) | `NotebookRevision` |
+| Tema o concepto tal como lo envía el editor | `TopicDraft` / `ConceptDraft` |
+| Texto para audio (objeto de valor; `NONE` si no hay) | `SpokenText` |
+| Cola de guardado automático del editor | `AutosaveQueue` (frontend) |
+| Borradores locales del editor | `DraftStore` (`core/storage`) |
+| Cuenta eliminada (evento) | `UserDeleted` |
+| Datos de «Mi cuenta» | `AccountDetails` |
 | Cuaderno por crear, con o sin temas importados | `NewNotebook` |
 | Esquema de temas y conceptos en pantalla | `NotebookOutline` (frontend) |
 | Audiolibro | `Audiobook` |
@@ -610,8 +623,11 @@ Configuración de Spring Modulith (ADR-0008): `shared` es un módulo abierto (`O
 | [ADR-0012](adr/0012-proveedor-de-correo-resend.md) | Correo transaccional con Resend por SMTP; Mailpit en local y en el CI. |
 | [ADR-0013](adr/0013-importacion-de-apuntes.md) | Importación de texto, TXT y Markdown: commonmark-java, reglas de detección, límites, endpoint con sesión y paquete `adapter.out.document`. |
 | [ADR-0014](adr/0014-recuperacion-de-contrasena.md) | Recuperación de contraseña: tabla propia, `SingleUseToken`, enlace de 30 minutos y un solo uso, y revocación de las sesiones. |
+| [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md) | Edición de cuadernos: instantánea con versión (`PUT` y 409), ids del cliente, persistencia por diferencias, guardado automático, borradores en el dispositivo y texto para audio. |
+| [ADR-0016](adr/0016-arrastrar-y-soltar-accesible.md) | Arrastrar y soltar con dnd-kit, manija táctil, teclado con anuncios en español y botones Subir, Bajar y Mover a otro tema. |
+| [ADR-0017](adr/0017-eliminacion-de-cuenta.md) | Eliminación de la cuenta: borrado físico confirmado con el correo, `UserDeleted` hacia `notebooks` y `metrics`, y página «Mi cuenta». |
 
-Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licencia del código) se registrarán como ADR-0015 en adelante.
+Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licencia del código) se registrarán como ADR-0018 en adelante.
 
 ## Historial de versiones
 
@@ -623,3 +639,4 @@ Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licenci
 | 0.4 | 26 de noviembre de 2026 | Cierre del Sprint 1: cómo quedaron la sesión, los errores, las rutas privadas y las pruebas del frontend (§6.2.1); términos nuevos en el lenguaje ubicuo; ADR-0012 en la tabla de decisiones. |
 | 0.5 | 27 de noviembre de 2026 | Sprint 2: contrato de importación con JSON y *multipart*, `DocumentReaderFactory` y paquete `adapter.out.document` (ADR-0013); 413 y códigos nuevos de error; recuperación de contraseña (ADR-0014); términos nuevos en el lenguaje ubicuo. |
 | 0.6 | 11 de diciembre de 2026 | Cierre del Sprint 2: cómo quedaron la importación, `NotebookOutline`, el `FormData` en `requestJson`, `useMutationOnce`, `EmailLinkRequestForm` y la recuperación de contraseña en el frontend (§6.2.2); términos nuevos en el lenguaje ubicuo. |
+| 0.7 | 14 de diciembre de 2026 | Sprint 3: `notebooks` escucha los eventos de `identity` (§5.1); el ejemplo de §5.4 queda como ilustrativo (ADR-0015); 409 `/errors/conflict` y códigos nuevos (§5.6); `editor/`, `account/` y `DraftStore` en el frontend (§6.1); términos nuevos en el lenguaje ubicuo; ADR-0015 a ADR-0017. |

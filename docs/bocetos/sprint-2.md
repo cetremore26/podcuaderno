@@ -201,6 +201,8 @@ Cabecera y pie como en el Sprint 1. Todo se maneja con teclado, y los avisos usa
  Error: "No pudimos cargar tu cuaderno." [Intentar de nuevo]
 ```
 
+Reemplazado en el Sprint 3 por el editor: ver B22 en [`sprint-3.md`](sprint-3.md).
+
 **B17. Iniciar sesión (cambia B4)**
 ```
 ┌────────────────────────────────────┐
