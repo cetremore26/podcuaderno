@@ -7,6 +7,7 @@ import { canSplitAt, type ConceptChanges } from '../model/operations';
 import { formatCharacters } from '../model/summary';
 import type { EditableConcept } from '../model/types';
 import { titleError } from '../model/validation';
+import { SpokenTextField } from './SpokenTextField';
 
 interface ConceptPanelProps {
   readonly concept: EditableConcept;
@@ -15,7 +16,7 @@ interface ConceptPanelProps {
   readonly onSplit: (offset: number) => void;
 }
 
-/** An open concept (sketch B23): its title and text, saved automatically while typing, and "Dividir aquí". */
+/** An open concept (sketch B23): its title, text and text for audio, saved automatically while typing. */
 export function ConceptPanel({ concept, onEdit, onSplit }: ConceptPanelProps) {
   const text = useRef<HTMLTextAreaElement>(null);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -59,6 +60,7 @@ export function ConceptPanel({ concept, onEdit, onSplit }: ConceptPanelProps) {
           Pon el cursor donde quieres dividir el concepto.
         </p>
       </div>
+      <SpokenTextField concept={concept} onChange={(spokenText) => onEdit({ spokenText })} />
     </div>
   );
 }

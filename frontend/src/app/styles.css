@@ -545,6 +545,26 @@ dialog h2 {
   padding: 0 0.75rem 0.75rem;
 }
 
+.editor-concept__tag {
+  margin: 0;
+  padding: 0 0.75rem 0.5rem calc(44px + 0.25rem);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.spoken-text summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.spoken-text summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 @media (min-width: 40rem) {
   h1 {
     font-size: 2rem;

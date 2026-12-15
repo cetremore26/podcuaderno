@@ -30,7 +30,9 @@ test('a student imports Markdown notes, reviews the preview, saves and opens the
   await expect(page.getByRole('heading', { level: 1, name: 'Bases de datos' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Normalización' })).toBeVisible();
   await page.getByRole('button', { name: 'Tablas', exact: true }).click();
-  await expect(page.getByLabel('Texto')).toHaveValue(/Una tabla tiene filas y columnas\./);
+  await expect(page.getByLabel('Texto', { exact: true })).toHaveValue(
+    /Una tabla tiene filas y columnas\./,
+  );
   await page.getByRole('link', { name: 'Mis cuadernos' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Bases de datos' })).toBeVisible();
 });

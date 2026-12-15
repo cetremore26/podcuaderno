@@ -7,6 +7,7 @@ export const conceptActionsId = (conceptId: string) => `concept-${conceptId}-act
 export const conceptTitleId = (conceptId: string) => `concept-${conceptId}-title`;
 export const conceptPanelId = (conceptId: string) => `concept-${conceptId}-panel`;
 export const conceptTextId = (conceptId: string) => `concept-${conceptId}-text`;
+export const conceptSpokenTextId = (conceptId: string) => `concept-${conceptId}-spoken-text`;
 export const conceptSplitId = (conceptId: string) => `concept-${conceptId}-split`;
 export const topicHandleId = (topicId: string) => `topic-${topicId}-handle`;
 export const topicHeadingId = (topicId: string) => `topic-${topicId}-heading`;
