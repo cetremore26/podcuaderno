@@ -1,12 +1,16 @@
 package com.podcuaderno.identity.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.podcuaderno.identity.domain.exception.EmailConfirmationMismatchException;
 import com.podcuaderno.shared.domain.UserId;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class UserTests {
 
@@ -101,5 +105,25 @@ class UserTests {
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> User.restore(id, EMAIL, HASH, UserStatus.ACTIVE, null, NOW, null))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ana@correo.com", "  ANA@Correo.com ", "Ana@correo.COM"})
+    void theDeletionIsConfirmedByTheAccountsEmailIgnoringCaseAndSpaces(String typed) {
+        User user = User.register(UserId.newId(), EMAIL, HASH, NOW);
+
+        assertThatCode(() -> user.requireDeletionConfirmedBy(typed)).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"luis@correo.com", "ana@correo.co", "no es un correo", ""})
+    void anotherOrAMalformedEmailDoesNotConfirmTheDeletion(String typed) {
+        User user = User.register(UserId.newId(), EMAIL, HASH, NOW);
+
+        assertThatThrownBy(() -> user.requireDeletionConfirmedBy(typed))
+                .isInstanceOf(EmailConfirmationMismatchException.class)
+                .extracting("code")
+                .isEqualTo("email-confirmation-mismatch");
+        assertThatThrownBy(() -> user.requireDeletionConfirmedBy(null)).isInstanceOf(NullPointerException.class);
     }
 }

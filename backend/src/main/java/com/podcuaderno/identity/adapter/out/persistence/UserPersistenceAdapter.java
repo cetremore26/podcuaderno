@@ -35,4 +35,9 @@ class UserPersistenceAdapter implements UserRepository {
     public boolean existsByEmail(EmailAddress email) {
         return jpa.existsByEmail(email.value());
     }
+
+    @Override
+    public void delete(UserId id) {
+        jpa.deleteUser(id.value());
+    }
 }
