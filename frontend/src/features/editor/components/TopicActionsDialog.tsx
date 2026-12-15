@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/shared/components/Button';
 import { Dialog } from '@/shared/components/Dialog';
 import { TextField } from '@/shared/components/TextField';
-import { topicTitleSchema, type TopicTitleValues } from '../model/schemas';
+import { nameSchema, type NameValues } from '../model/schemas';
 import type { EditableTopic } from '../model/types';
 
 interface TopicActionsDialogProps {
@@ -87,8 +87,8 @@ function RenameForm({
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<TopicTitleValues>({
-    resolver: zodResolver(topicTitleSchema),
+  } = useForm<NameValues>({
+    resolver: zodResolver(nameSchema),
     defaultValues: { title: initialTitle },
   });
 

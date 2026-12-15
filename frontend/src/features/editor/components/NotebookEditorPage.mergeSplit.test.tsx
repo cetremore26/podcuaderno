@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -44,6 +44,17 @@ interface SavedConcept {
 
 function user() {
   return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+}
+
+/** Opens a concept and puts the cursor of its text at that offset. */
+async function putCursor(title: string, offset: number) {
+  if (screen.getByRole('button', { name: title }).getAttribute('aria-expanded') === 'false') {
+    await user().click(screen.getByRole('button', { name: title }));
+  }
+  const text = screen.getByLabelText<HTMLTextAreaElement>('Texto');
+  act(() => text.setSelectionRange(offset, offset));
+  fireEvent.keyUp(text);
+  return screen.getByRole('button', { name: 'Dividir aquí' });
 }
 
 async function openEditor(notebook = databases) {
@@ -114,6 +125,60 @@ describe('NotebookEditorPage merging and splitting', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Acciones de «Tablas»' })).toHaveFocus();
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(api.saveNotebook).not.toHaveBeenCalled();
+  });
+
+  it('splits a concept at the cursor with the proposed name, keeping the text for audio in the first one', async () => {
+    await openEditor();
+
+    const button = await putCursor('Tablas', 33);
+    expect(button).toHaveAccessibleDescription('Pon el cursor donde quieres dividir el concepto.');
+    await user().click(button);
+    const dialog = screen.getByRole('dialog', { name: 'Dividir «Tablas»' });
+    expect(within(dialog).getByLabelText('Nombre del concepto nuevo')).toHaveValue(
+      'Las tablas se relacionan por llaves',
+    );
+    expect(dialog).toHaveTextContent('El texto para audio se queda en «Tablas». Revísalo.');
+    await user().click(within(dialog).getByRole('button', { name: 'Dividir' }));
+
+    await waitFor(() => expect(api.saveNotebook).toHaveBeenCalledTimes(1));
+    const [first, created, last] = savedConcepts();
+    expect(first).toEqual({
+      id: 'c-1',
+      title: 'Tablas',
+      text: 'Una tabla tiene filas y columnas.',
+      spokenText: 'Una tabla tiene filas.',
+    });
+    expect(created).toMatchObject({
+      title: 'Las tablas se relacionan por llaves',
+      text: 'Las tablas se relacionan por llaves.',
+      spokenText: null,
+    });
+    expect(last.id).toBe('c-3');
+    expect(
+      screen.getByRole('button', { name: 'Las tablas se relacionan por llaves' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toHaveValue('Las tablas se relacionan por llaves.');
+  });
+
+  it('cannot split at the start or the end of the text, and asks for a name', async () => {
+    await openEditor();
+
+    await user().click(screen.getByRole('button', { name: 'Llaves' }));
+    expect(screen.getByRole('button', { name: 'Dividir aquí' })).toBeDisabled();
+    expect(await putCursor('Llaves', 0)).toBeDisabled();
+    expect(await putCursor('Llaves', 19)).toBeDisabled();
+
+    await user().click(await putCursor('Llaves', 5));
+    const dialog = screen.getByRole('dialog', { name: 'Dividir «Llaves»' });
+    expect(dialog).not.toHaveTextContent('El texto para audio');
+    await user().clear(within(dialog).getByLabelText('Nombre del concepto nuevo'));
+    await user().click(within(dialog).getByRole('button', { name: 'Dividir' }));
+    expect(within(dialog).getByText('Escribe un nombre.')).toBeInTheDocument();
+
+    await user().click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Dividir aquí' })).toHaveFocus();
     await act(() => vi.advanceTimersByTimeAsync(2_000));
     expect(api.saveNotebook).not.toHaveBeenCalled();
   });
