@@ -3,6 +3,11 @@ export interface AccessToken {
   readonly value: string;
   /** Epoch milliseconds after which the backend rejects the token. */
   readonly expiresAt: number;
+  /**
+   * The `sub` claim (the user id), read without verifying the token: it only keeps apart the data this browser
+   * stores for different users (ADR-0015). Empty when it cannot be read.
+   */
+  readonly subject?: string;
 }
 
 type Listener = () => void;
