@@ -24,8 +24,9 @@ Además, HU-27 despliega a producción al crear la etiqueta `vX.Y.Z`.
 - **La versión del build se cambia solo en las ramas `release/*` y `hotfix/*`.**
 - `main` y `develop` están protegidas: solo se integra por pull request con los checks en verde, incluidas las pruebas de arquitectura (ADR-0004).
 - Mensajes de commit: Conventional Commits en inglés con ámbito (ADR-0005).
-  - Ámbitos permitidos: `identity`, `notebooks`, `importing`, `metrics`, `shared`, `architecture`, `backend`, `frontend`, `docker`, `ci`, `deps`, `adr`, `github`, `release`.
+  - Ámbitos permitidos: `identity`, `notebooks`, `importing`, `metrics`, `shared`, `architecture`, `backend`, `frontend`, `docker`, `ci`, `deps`, `adr`, `github`, `release`, `spikes`.
   - Tipos: `feat`, `fix`, `docs`, `test`, `ci`, `build`, `chore`, `refactor`, `perf`.
+- Los spikes (pruebas técnicas temporales) viven en `spikes/<nombre>/`, con su propio `package.json`. No forman parte del build, del CI ni del análisis de SonarCloud. Se integran por pull request como cualquier rama (`feature/spike-<slug>`, con el ámbito `spikes`), y su código se promueve a `frontend/` o `backend/`, con pruebas, en la historia que lo use.
 
 ## Alternativas consideradas
 
@@ -43,3 +44,5 @@ Además, HU-27 despliega a producción al crear la etiqueta `vX.Y.Z`.
 **Cómo se verifica:** protección de las ramas y CI en `push` y `pull_request` hacia `main` y `develop`.
 
 Reemplaza lo indicado sobre Trunk-Based en 04 §3.1 y 05 §9.2. Complementa ADR-0004: la protección aplica a `main` y `develop`.
+
+**Enmienda (2026-12-15):** se agregan el ámbito `spikes` y la regla de los spikes (HU-14 y HU-15).
