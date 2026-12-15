@@ -42,6 +42,11 @@ class NotebookContentsSync {
         return conceptRows.findAllOfNotebook(notebookId);
     }
 
+    /** Whether any of these ids is a stored topic or concept, of any notebook. */
+    boolean containsAny(Set<UUID> ids) {
+        return topicRows.existsByIdIn(ids) || conceptRows.existsByIdIn(ids);
+    }
+
     /** Contents of a notebook whose root row was just persisted: everything is new. */
     void insert(Notebook notebook) {
         entityManager.flush(); // the root row first

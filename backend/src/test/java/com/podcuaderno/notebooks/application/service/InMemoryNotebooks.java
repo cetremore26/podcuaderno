@@ -10,11 +10,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 /** In-memory fake of {@link NotebookRepository} for service tests. */
 class InMemoryNotebooks implements NotebookRepository {
 
     private final Map<NotebookId, Notebook> notebooks = new LinkedHashMap<>();
+    private int saves;
 
     @Override
     public Optional<Notebook> findById(NotebookId id) {
@@ -36,7 +40,18 @@ class InMemoryNotebooks implements NotebookRepository {
     }
 
     @Override
+    public boolean containsAnyTopicOrConcept(Set<UUID> ids) {
+        return notebooks.values().stream()
+                .flatMap(notebook -> notebook.topics().stream())
+                .flatMap(topic -> Stream.concat(
+                        Stream.of(topic.id().value()),
+                        topic.concepts().stream().map(concept -> concept.id().value())))
+                .anyMatch(ids::contains);
+    }
+
+    @Override
     public void save(Notebook notebook) {
+        saves++;
         notebooks.put(notebook.id(), notebook);
     }
 
@@ -47,5 +62,9 @@ class InMemoryNotebooks implements NotebookRepository {
 
     int count() {
         return notebooks.size();
+    }
+
+    int saves() {
+        return saves;
     }
 }

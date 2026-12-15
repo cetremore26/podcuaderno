@@ -6,6 +6,8 @@ import com.podcuaderno.notebooks.domain.model.NotebookId;
 import com.podcuaderno.shared.domain.UserId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 public interface NotebookRepository {
 
@@ -19,6 +21,9 @@ public interface NotebookRepository {
 
     /** The owner's notebooks, most recently modified first. */
     List<NotebookSummary> findSummariesByOwner(UserId owner);
+
+    /** Whether any of these ids is a stored topic or concept, of any notebook (ADR-0015). */
+    boolean containsAnyTopicOrConcept(Set<UUID> ids);
 
     /** Inserts a new notebook, or writes the changes of a stored one: title, version, topics and concepts. */
     void save(Notebook notebook);

@@ -1,9 +1,15 @@
 package com.podcuaderno.notebooks.domain.model;
 
+import com.podcuaderno.notebooks.domain.exception.InvalidNotebookStructureException;
+import com.podcuaderno.notebooks.domain.exception.NotebookChangedException;
 import com.podcuaderno.shared.domain.UserId;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -15,8 +21,8 @@ public final class Notebook {
 
     private final NotebookId id;
     private final UserId owner;
-    private final List<Topic> topics;
     private final Instant createdAt;
+    private List<Topic> topics;
     private Title title;
     private Instant updatedAt;
     private long version;
@@ -74,6 +80,66 @@ public final class Notebook {
             updatedAt = Objects.requireNonNull(now, "now must not be null");
             version++;
         }
+    }
+
+    /**
+     * Replaces every topic and concept with the ones the editor sent (HU-11, ADR-0015). Positions follow the order of
+     * the drafts. Identical contents are not a change, whatever the version, so an exact retry never conflicts.
+     *
+     * @return whether the contents changed, and so the version grew by one
+     * @throws NotebookChangedException if the contents differ and the notebook was saved after the expected version
+     */
+    public boolean revise(NotebookRevision revision, Instant now) {
+        Objects.requireNonNull(revision, "revision must not be null");
+        List<Topic> revised = IntStream.range(0, revision.topics().size())
+                .mapToObj(position -> revision.topics().get(position).toTopic(position))
+                .toList();
+        NotebookLimits.requireWithinTopics(revised);
+        requireUniqueIds(revised);
+        if (revised.equals(topics)) {
+            return false;
+        }
+        if (revision.expectedVersion() != version) {
+            throw new NotebookChangedException();
+        }
+        topics = revised;
+        updatedAt = Objects.requireNonNull(now, "now must not be null");
+        version++;
+        return true;
+    }
+
+    private static void requireUniqueIds(List<Topic> topics) {
+        Set<UUID> ids = new HashSet<>();
+        for (Topic topic : topics) {
+            if (!ids.add(topic.id().value())) {
+                throw new InvalidNotebookStructureException();
+            }
+            for (Concept concept : topic.concepts()) {
+                if (!ids.add(concept.id().value())) {
+                    throw new InvalidNotebookStructureException();
+                }
+            }
+        }
+    }
+
+    /**
+     * Ids of the revision that are not topics or concepts of this notebook: they must not exist anywhere else. A topic
+     * id reused as a concept id, or the other way round, also counts as new.
+     */
+    public Set<UUID> newIds(NotebookRevision revision) {
+        Set<UUID> topicIds = topics.stream().map(topic -> topic.id().value()).collect(Collectors.toSet());
+        Set<UUID> conceptIds = concepts().map(concept -> concept.id().value()).collect(Collectors.toSet());
+        Set<UUID> newIds = new HashSet<>();
+        for (TopicDraft topic : revision.topics()) {
+            if (!topicIds.contains(topic.id().value())) {
+                newIds.add(topic.id().value());
+            }
+            topic.concepts().stream()
+                    .map(concept -> concept.id().value())
+                    .filter(id -> !conceptIds.contains(id))
+                    .forEach(newIds::add);
+        }
+        return newIds;
     }
 
     /** Characters to listen to: the sum of the concept texts (RNF-11). */

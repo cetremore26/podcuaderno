@@ -16,4 +16,6 @@ interface TopicJpaRepository extends JpaRepository<TopicJpaEntity, UUID> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from TopicJpaEntity t where t.id in :ids")
     void deleteTopics(@Param("ids") Collection<UUID> ids);
+
+    boolean existsByIdIn(Collection<UUID> ids);
 }
