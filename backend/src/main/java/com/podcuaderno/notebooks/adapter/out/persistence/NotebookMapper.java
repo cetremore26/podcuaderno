@@ -9,6 +9,10 @@ import com.podcuaderno.notebooks.domain.model.Title;
 import com.podcuaderno.notebooks.domain.model.Topic;
 import com.podcuaderno.notebooks.domain.model.TopicId;
 import com.podcuaderno.shared.domain.UserId;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 final class NotebookMapper {
 
@@ -21,38 +25,29 @@ final class NotebookMapper {
                 notebook.title().value(),
                 notebook.createdAt(),
                 notebook.updatedAt(),
-                notebook.topics().stream().map(NotebookMapper::toEntity).toList());
+                notebook.version());
     }
 
-    private static TopicJpaEntity toEntity(Topic topic) {
-        return new TopicJpaEntity(
-                topic.id().value(),
-                topic.position(),
-                topic.title().value(),
-                topic.concepts().stream().map(NotebookMapper::toEntity).toList());
-    }
-
-    private static ConceptJpaEntity toEntity(Concept concept) {
-        return new ConceptJpaEntity(
-                concept.id().value(), concept.position(), concept.title().value(), concept.text());
-    }
-
-    static Notebook toDomain(NotebookJpaEntity entity) {
+    /** The aggregate from its three reads: the root, its topics in order and their concepts in order. */
+    static Notebook toDomain(NotebookJpaEntity root, List<TopicJpaEntity> topics, List<ConceptJpaEntity> concepts) {
+        Map<UUID, List<Concept>> conceptsByTopic = concepts.stream()
+                .collect(Collectors.groupingBy(
+                        ConceptJpaEntity::getTopicId,
+                        Collectors.mapping(NotebookMapper::toDomain, Collectors.toList())));
         return Notebook.restore(
-                new NotebookId(entity.getId()),
-                new UserId(entity.getOwnerId()),
-                new Title(entity.getTitle()),
-                entity.getTopics().stream().map(NotebookMapper::toDomain).toList(),
-                entity.getCreatedAt(),
-                entity.getUpdatedAt());
+                new NotebookId(root.getId()),
+                new UserId(root.getOwnerId()),
+                new Title(root.getTitle()),
+                topics.stream()
+                        .map(topic -> toDomain(topic, conceptsByTopic.getOrDefault(topic.getId(), List.of())))
+                        .toList(),
+                root.getCreatedAt(),
+                root.getUpdatedAt(),
+                root.getVersion());
     }
 
-    private static Topic toDomain(TopicJpaEntity entity) {
-        return new Topic(
-                new TopicId(entity.getId()),
-                entity.getPosition(),
-                new Title(entity.getTitle()),
-                entity.getConcepts().stream().map(NotebookMapper::toDomain).toList());
+    private static Topic toDomain(TopicJpaEntity entity, List<Concept> concepts) {
+        return new Topic(new TopicId(entity.getId()), entity.getPosition(), new Title(entity.getTitle()), concepts);
     }
 
     private static Concept toDomain(ConceptJpaEntity entity) {

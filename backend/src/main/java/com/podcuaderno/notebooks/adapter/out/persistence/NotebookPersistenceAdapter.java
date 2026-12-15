@@ -14,14 +14,25 @@ import org.springframework.stereotype.Component;
 class NotebookPersistenceAdapter implements NotebookRepository {
 
     private final NotebookJpaRepository jpa;
+    private final NotebookContentsSync contents;
 
-    NotebookPersistenceAdapter(NotebookJpaRepository jpa) {
+    NotebookPersistenceAdapter(NotebookJpaRepository jpa, NotebookContentsSync contents) {
         this.jpa = jpa;
+        this.contents = contents;
     }
 
     @Override
     public Optional<Notebook> findById(NotebookId id) {
-        return jpa.findById(id.value()).map(NotebookMapper::toDomain);
+        return jpa.findById(id.value()).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<Notebook> findByIdForUpdate(NotebookId id) {
+        return jpa.findWithLockById(id.value()).map(this::toDomain);
+    }
+
+    private Notebook toDomain(NotebookJpaEntity root) {
+        return NotebookMapper.toDomain(root, contents.topicsOf(root.getId()), contents.conceptsOf(root.getId()));
     }
 
     @Override
@@ -33,11 +44,14 @@ class NotebookPersistenceAdapter implements NotebookRepository {
 
     @Override
     public void save(Notebook notebook) {
-        // Topic and concept changes are synchronised when the editor arrives (HU-11).
-        jpa.findById(notebook.id().value())
-                .ifPresentOrElse(
-                        entity -> entity.rename(notebook.title().value(), notebook.updatedAt()),
-                        () -> jpa.save(NotebookMapper.toNewEntity(notebook)));
+        Optional<NotebookJpaEntity> stored = jpa.findById(notebook.id().value());
+        if (stored.isPresent()) {
+            stored.get().revise(notebook.title().value(), notebook.updatedAt(), notebook.version());
+            contents.update(notebook);
+        } else {
+            jpa.save(NotebookMapper.toNewEntity(notebook));
+            contents.insert(notebook);
+        }
     }
 
     @Override

@@ -22,6 +22,11 @@ class InMemoryNotebooks implements NotebookRepository {
     }
 
     @Override
+    public Optional<Notebook> findByIdForUpdate(NotebookId id) {
+        return findById(id);
+    }
+
+    @Override
     public List<NotebookSummary> findSummariesByOwner(UserId owner) {
         return notebooks.values().stream()
                 .filter(notebook -> notebook.isOwnedBy(owner))

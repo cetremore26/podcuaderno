@@ -215,7 +215,8 @@ class NotebookControllerTests {
                         new Title("Modelo"),
                         List.of(new Concept(conceptId, 0, new Title("Tablas"), "Filas.")))),
                 NOW,
-                NOW);
+                NOW,
+                7);
         when(getNotebook.get(USER, id)).thenReturn(notebook);
 
         MvcTestResult result = mvc.get()
@@ -231,6 +232,7 @@ class NotebookControllerTests {
         assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Bases");
         assertThat(result).bodyJson().extractingPath("$.updatedAt").isEqualTo("2026-12-14T10:00:00Z");
         assertThat(result).bodyJson().extractingPath("$.characterCount").isEqualTo(6);
+        assertThat(result).bodyJson().extractingPath("$.version").isEqualTo(7);
         assertThat(result)
                 .bodyJson()
                 .extractingPath("$.topics[0].id")

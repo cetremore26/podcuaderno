@@ -11,9 +11,16 @@ public interface NotebookRepository {
 
     Optional<Notebook> findById(NotebookId id);
 
+    /**
+     * Like {@link #findById}, but locks the notebook until the transaction ends, so two saves of the same notebook
+     * never interleave (ADR-0015).
+     */
+    Optional<Notebook> findByIdForUpdate(NotebookId id);
+
     /** The owner's notebooks, most recently modified first. */
     List<NotebookSummary> findSummariesByOwner(UserId owner);
 
+    /** Inserts a new notebook, or writes the changes of a stored one: title, version, topics and concepts. */
     void save(Notebook notebook);
 
     /** Deletes the notebook; the database cascades to its topics and concepts. */

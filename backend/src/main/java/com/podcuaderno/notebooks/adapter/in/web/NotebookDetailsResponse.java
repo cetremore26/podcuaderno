@@ -7,15 +7,16 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** A notebook with its topics and concepts in order. */
+/** A notebook with its topics and concepts in order, and the version the editor sends back (ADR-0015). */
 record NotebookDetailsResponse(
-        UUID id, String title, Instant updatedAt, int characterCount, List<TopicResponse> topics) {
+        UUID id, String title, Instant updatedAt, long version, int characterCount, List<TopicResponse> topics) {
 
     static NotebookDetailsResponse from(Notebook notebook) {
         return new NotebookDetailsResponse(
                 notebook.id().value(),
                 notebook.title().value(),
                 notebook.updatedAt(),
+                notebook.version(),
                 notebook.characterCount(),
                 notebook.topics().stream().map(TopicResponse::from).toList());
     }
