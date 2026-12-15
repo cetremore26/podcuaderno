@@ -67,6 +67,19 @@ export interface AutosaveDeps {
 
 export type ChangeKind = 'text' | 'structure';
 
+/**
+ * What happens to a draft found when opening the notebook: discarded when the server already has it, applied
+ * (sent) when it starts from the server's version, a conflict when the server moved on with other contents.
+ */
+export type DraftOutcome = 'applied' | 'conflict' | 'discarded';
+
+export function draftOutcome(server: Confirmed, draft: Draft): DraftOutcome {
+  if (sameContent(draft.topics, server.topics)) {
+    return 'discarded';
+  }
+  return draft.baseVersion === server.version ? 'applied' : 'conflict';
+}
+
 const ANNOUNCED: ReadonlySet<SaveState> = new Set([
   'offline',
   'retrying',
@@ -145,18 +158,17 @@ export class AutosaveQueue {
    * Resumes the draft found when opening the notebook: sent when it starts from the server's version, a conflict
    * when the server moved on with other contents, discarded when the server already has it.
    */
-  recover(draft: Draft): 'applied' | 'conflict' | 'discarded' {
-    if (sameContent(draft.topics, this.confirmed.topics)) {
+  recover(draft: Draft): DraftOutcome {
+    const outcome = draftOutcome(this.confirmed, draft);
+    if (outcome === 'discarded') {
       this.deps.drafts.remove();
-      return 'discarded';
-    }
-    if (draft.baseVersion === this.confirmed.version) {
+    } else if (outcome === 'applied') {
       this.change(draft.topics, 'structure');
-      return 'applied';
+    } else {
+      this.local = draft.topics;
+      this.showConflict(this.confirmed, draft.baseVersion);
     }
-    this.local = draft.topics;
-    this.showConflict(this.confirmed, draft.baseVersion);
-    return 'conflict';
+    return outcome;
   }
 
   /** Conflict: these changes replace the other version. */
@@ -171,7 +183,7 @@ export class AutosaveQueue {
   }
 
   /** Conflict: drops the local changes and returns the other version. */
-  useTheirs(): Outline {
+  takeTheirs(): Outline {
     if (this.theirs) {
       this.confirmed = this.theirs;
       this.local = this.theirs.topics;

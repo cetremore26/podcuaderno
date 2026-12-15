@@ -284,12 +284,12 @@ describe('AutosaveQueue', () => {
     queue.change(withText('mío'), 'structure');
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(queue.useTheirs()).toEqual(withText('de otro lugar'));
+    expect(queue.takeTheirs()).toEqual(withText('de otro lugar'));
     expect(drafts.remove).toHaveBeenCalled();
     expect(last()?.state).toBe('saved');
     expect(queue.hasUnsavedChanges()).toBe(false);
     queue.keepMine(); // nothing to keep any more
-    expect(queue.useTheirs()).toEqual(withText('de otro lugar'));
+    expect(queue.takeTheirs()).toEqual(withText('de otro lugar'));
   });
 
   it('retries when the latest version cannot be read after a conflict', async () => {
