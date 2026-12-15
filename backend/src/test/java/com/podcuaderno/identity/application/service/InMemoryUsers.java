@@ -37,6 +37,11 @@ class InMemoryUsers implements UserRepository {
         return findByEmail(email).isPresent();
     }
 
+    @Override
+    public void delete(UserId id) {
+        users.remove(id);
+    }
+
     int count() {
         return users.size();
     }

@@ -14,4 +14,10 @@ public interface UserRepository {
     Optional<User> findByEmail(EmailAddress email);
 
     boolean existsByEmail(EmailAddress email);
+
+    /**
+     * Deletes the account. The database cascades to its consents, verification and reset links and refresh tokens
+     * (ADR-0017).
+     */
+    void delete(UserId id);
 }

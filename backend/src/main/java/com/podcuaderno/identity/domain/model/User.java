@@ -1,5 +1,7 @@
 package com.podcuaderno.identity.domain.model;
 
+import com.podcuaderno.identity.domain.exception.EmailConfirmationMismatchException;
+import com.podcuaderno.identity.domain.exception.InvalidEmailAddressException;
 import com.podcuaderno.shared.domain.UserId;
 import java.time.Instant;
 import java.util.Objects;
@@ -64,6 +66,24 @@ public final class User {
         }
         status = UserStatus.ACTIVE;
         emailVerifiedAt = Objects.requireNonNull(now, "now must not be null");
+    }
+
+    /**
+     * Deleting the account is confirmed by typing its email (HU-04), ignoring case and surrounding spaces.
+     *
+     * @throws EmailConfirmationMismatchException if the typed text is not this account's email
+     */
+    public void requireDeletionConfirmedBy(String typedEmail) {
+        Objects.requireNonNull(typedEmail, "typedEmail must not be null");
+        EmailAddress typed;
+        try {
+            typed = new EmailAddress(typedEmail);
+        } catch (InvalidEmailAddressException malformed) {
+            throw new EmailConfirmationMismatchException();
+        }
+        if (!email.equals(typed)) {
+            throw new EmailConfirmationMismatchException();
+        }
     }
 
     public boolean isActive() {
