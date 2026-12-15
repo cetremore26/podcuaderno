@@ -20,7 +20,7 @@ class SmtpEmailSender implements EmailSender {
     static final String RECOVERY_PATH = "/restablecer-contrasena#token=";
     static final String EXISTING_ACCOUNT_SUBJECT = "Ya tienes una cuenta en Podcuaderno";
     static final String LOGIN_PATH = "/iniciar-sesion";
-    static final String FORGOT_PASSWORD_PATH = "/recuperar-contrasena";
+    static final String RECOVERY_REQUEST_PATH = "/recuperar-contrasena";
 
     private static final String VERIFICATION_TEXT = """
             Hola:
@@ -88,7 +88,7 @@ class SmtpEmailSender implements EmailSender {
         send(
                 to,
                 EXISTING_ACCOUNT_SUBJECT,
-                EXISTING_ACCOUNT_TEXT.formatted(frontendUrl + LOGIN_PATH, frontendUrl + FORGOT_PASSWORD_PATH));
+                EXISTING_ACCOUNT_TEXT.formatted(frontendUrl + LOGIN_PATH, frontendUrl + RECOVERY_REQUEST_PATH));
     }
 
     private String link(String path, OpaqueToken token) {
