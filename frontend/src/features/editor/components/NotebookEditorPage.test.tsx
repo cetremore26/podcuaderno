@@ -55,6 +55,8 @@ function lastSaved() {
 
 describe('NotebookEditorPage', () => {
   beforeEach(() => {
+    // An editor closed by the previous test may have kept its unsaved changes as a draft.
+    localStorage.clear();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     setAccessToken({ value: 'token', expiresAt: Date.now() + 600_000, subject: 'ana' });
     api.saveNotebook.mockImplementation((_id, revision: { version: number }) =>

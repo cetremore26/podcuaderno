@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { Alert } from '@/shared/components/Alert';
 import { Button } from '@/shared/components/Button';
 import { useEditor } from '../hooks/useEditor';
 import {
@@ -26,7 +27,9 @@ import type { EditableNotebook } from '../model/types';
 import { canAddConcept, canAddTopic } from '../model/validation';
 import { ConceptActionsDialog } from './ConceptActionsDialog';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ConflictDialog } from './ConflictDialog';
 import { EditorTopic, type ConceptHandlers } from './EditorTopic';
+import { NotebookGone } from './NotebookGone';
 import { SaveStatus } from './SaveStatus';
 import { RenameTopicDialog, TopicActionsDialog } from './TopicActionsDialog';
 
@@ -37,7 +40,8 @@ type EditorDialog =
 
 /** The editor of a notebook (HU-11, sketches B22 to B28): every change is saved automatically. */
 export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebook }) {
-  const { title, topics, size, status, apply } = useEditor(notebook);
+  const { title, topics, size, status, recovered, apply, keepMine, keepTheirs } =
+    useEditor(notebook);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [dialog, setDialog] = useState<EditorDialog>(null);
   const focusTarget = useRef<string | null>(null);
@@ -103,6 +107,11 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
       : null;
   const dialogTopic = topics.find((topic) => topic.id === dialog?.id) ?? null;
 
+  if (status.state === 'gone') {
+    // Deleted in another tab or device: the unsaved changes go with it (sketch B27).
+    return <NotebookGone />;
+  }
+
   return (
     <>
       <div className="editor__bar">
@@ -112,6 +121,9 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
         <SaveStatus status={status} />
       </div>
       <h1 className="notebook-page__title">{title}</h1>
+      {recovered ? (
+        <Alert>Recuperamos cambios que no se habían guardado. Los estamos guardando.</Alert>
+      ) : null}
       <p className="muted">{formatEditorSummary(size)}</p>
       {topics.length === 0 ? (
         <p>Este cuaderno todavía no tiene temas.</p>
@@ -144,6 +156,11 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
       </Button>
       {canAddTopic(size) ? null : <p className="field__hint">Llegaste al máximo de 500 temas.</p>}
 
+      <ConflictDialog
+        open={status.state === 'conflict'}
+        onKeepMine={keepMine}
+        onUseTheirs={keepTheirs}
+      />
       <ConceptActionsDialog
         concept={dialog?.kind === 'concept-actions' ? dialogConcept : null}
         onDelete={(concept) => {

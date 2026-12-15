@@ -3,8 +3,9 @@ import { Alert } from '@/shared/components/Alert';
 import { Button } from '@/shared/components/Button';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { useEditableNotebook } from '../hooks/useEditableNotebook';
-import { isNotebookGone, NOTEBOOK_GONE_MESSAGE } from '../model/errorMessages';
+import { isNotebookGone } from '../model/errorMessages';
 import { NotebookEditor } from './NotebookEditor';
+import { NotebookGone } from './NotebookGone';
 
 /** Page of a notebook, where it is edited (HU-11, sketch B22; replaces the read-only B16). */
 export function NotebookEditorPage() {
@@ -47,17 +48,5 @@ function BackToNotebooks() {
         <span aria-hidden="true">←&nbsp;</span>Mis cuadernos
       </Link>
     </p>
-  );
-}
-
-/** Sketch B16: the notebook was deleted, or never belonged to this user. */
-export function NotebookGone() {
-  return (
-    <div className="stack">
-      <Alert tone="error">{NOTEBOOK_GONE_MESSAGE}</Alert>
-      <p>
-        <Link to="/cuadernos">Volver a mis cuadernos</Link>
-      </p>
-    </div>
   );
 }

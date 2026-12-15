@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { browserDraftStore } from '@/core/storage/draftStore';
 import { NOTEBOOKS_KEY } from '@/features/notebooks';
 import { getEditableNotebook, saveNotebook } from '../api/editorApi';
-import { AutosaveQueue, type SaveDetail, type SaveState } from '../model/autosave';
+import { AutosaveQueue, type Draft, type SaveDetail, type SaveState } from '../model/autosave';
 import { notebookDrafts } from '../model/drafts';
 import type { EditableNotebook } from '../model/types';
 
@@ -15,11 +15,23 @@ export interface SaveStatus {
   readonly detail: SaveDetail;
 }
 
+/** The notebook as the server sent it and the unsaved changes this device kept for it, if any. */
+export interface OpenedNotebook {
+  readonly notebook: EditableNotebook;
+  readonly draft: Draft | null;
+}
+
+/** Reads the draft of this notebook kept on this device by an earlier visit (ADR-0015). */
+export function openNotebook(notebook: EditableNotebook, subject: string): OpenedNotebook {
+  return { notebook, draft: notebookDrafts(browserDraftStore(), subject, notebook.id).load() };
+}
+
 /**
  * Connects the {@link AutosaveQueue} of the open notebook with the API, the drafts of this device and the browser
- * events: "online" retries at once, and hiding or closing the page keeps the unsaved changes as a draft.
+ * events: "online" retries at once, and hiding or closing the page keeps the unsaved changes as a draft. A draft
+ * left by an earlier visit is resumed: sent, or a conflict when the notebook changed elsewhere since.
  */
-export function useAutosave(notebook: EditableNotebook, subject: string) {
+export function useAutosave({ notebook, draft }: OpenedNotebook, subject: string) {
   const queryClient = useQueryClient();
   const queueRef = useRef<AutosaveQueue | null>(null);
   const [status, setStatus] = useState<SaveStatus>({ state: 'saved', detail: {} });
@@ -45,6 +57,9 @@ export function useAutosave(notebook: EditableNotebook, subject: string) {
       { version: notebook.version, topics: notebook.topics },
     );
     queueRef.current = queue;
+    if (draft) {
+      queue.recover(draft);
+    }
 
     const retryNow = () => queue.retryNow();
     const keepDraft = () => queue.flushDraft();
@@ -63,7 +78,7 @@ export function useAutosave(notebook: EditableNotebook, subject: string) {
       queue.leave();
       queueRef.current = null;
     };
-  }, [notebook, subject, queryClient]);
+  }, [notebook, draft, subject, queryClient]);
 
   return { status, queueRef };
 }
