@@ -182,21 +182,28 @@ describe('NotebookEditorPage reordering', () => {
     expect(api.saveNotebook).not.toHaveBeenCalled();
   });
 
-  it('drops a topic picked up with the keyboard, saving at once', async () => {
+  it('moves a topic one place at a time with the arrows and drops it, saving at once', async () => {
     await openEditor();
 
-    const handle = screen.getByRole('button', { name: 'Mover «Normalización»' });
+    const handle = screen.getByRole('button', { name: 'Mover «Modelo relacional»' });
     act(() => handle.focus());
     await user().keyboard(' ');
-    // jsdom has no layout, so the topic is over the first one from the start.
     await waitFor(() =>
-      expect(dragAnnouncement()).toHaveTextContent('«Normalización» está en la posición 1 de 2.'),
+      expect(dragAnnouncement()).toHaveTextContent(
+        '«Modelo relacional» está en la posición 1 de 2.',
+      ),
     );
-    await user().keyboard(' ');
+    await user().keyboard('{ArrowRight}{ArrowDown}');
+    await waitFor(() =>
+      expect(dragAnnouncement()).toHaveTextContent(
+        '«Modelo relacional» está en la posición 2 de 2.',
+      ),
+    );
+    await user().keyboard('{ArrowDown} ');
 
     await waitFor(() => expect(api.saveNotebook).toHaveBeenCalledTimes(1));
     expect(savedOrder()).toEqual(['t-2: c-2', 't-1: c-1 c-3']);
-    expect(dragAnnouncement()).toHaveTextContent(/Normalización/);
-    expect(screen.getByRole('button', { name: 'Mover «Normalización»' })).toHaveFocus();
+    expect(dragAnnouncement()).toHaveTextContent('Soltaste «Modelo relacional» en la posición 2.');
+    expect(screen.getByRole('button', { name: 'Mover «Modelo relacional»' })).toHaveFocus();
   });
 });
