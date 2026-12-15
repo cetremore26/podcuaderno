@@ -1,7 +1,7 @@
-import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { logIn, registerVerifiedStudent } from './support/accounts';
 import { needsStack } from './support/mailpit';
+import { previewFixtureNotes } from './support/notebooks';
 
 needsStack();
 
@@ -12,14 +12,8 @@ test('a student imports Markdown notes, reviews the preview, saves and opens the
   const { email, password } = await registerVerifiedStudent(page, request);
   await logIn(page, email, password);
 
-  await page.getByRole('link', { name: 'Importar apuntes' }).click();
-  await page.getByLabel('Subir archivo').check();
-  await page
-    .getByLabel(/Archivo/)
-    .setInputFiles(path.join(import.meta.dirname, 'fixtures', 'apuntes-bases-de-datos.md'));
-  await page.getByRole('button', { name: 'Ver vista previa' }).click();
+  await previewFixtureNotes(page);
 
-  await expect(page.getByRole('heading', { name: 'Revisa tus apuntes' })).toBeVisible();
   await expect(page.getByText('3 temas · 5 conceptos')).toBeVisible();
   await expect(page.getByText(/1 bloque de código/)).toBeVisible();
   const title = page.getByLabel('Nombre del cuaderno');

@@ -38,3 +38,11 @@ export async function linkFromEmail(
   expect(link, `${pathMarker} link in the email`).toBeTruthy();
   return link ?? '';
 }
+
+/** Deletes every email sent to that address (Mailpit API). */
+export async function deleteEmailsTo(request: APIRequestContext, email: string): Promise<void> {
+  const response = await request.delete(`${MAILPIT_URL}/api/v1/search`, {
+    params: { query: `to:"${email}"` },
+  });
+  expect(response.ok(), 'emails deleted from Mailpit').toBe(true);
+}
