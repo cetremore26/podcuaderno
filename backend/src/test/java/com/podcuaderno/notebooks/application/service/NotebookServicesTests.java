@@ -7,6 +7,7 @@ import com.podcuaderno.notebooks.application.port.in.ConceptDraftInput;
 import com.podcuaderno.notebooks.application.port.in.ConceptInput;
 import com.podcuaderno.notebooks.application.port.in.CreateNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.DeleteNotebookCommand;
+import com.podcuaderno.notebooks.application.port.in.DeleteNotebooksOfOwnerCommand;
 import com.podcuaderno.notebooks.application.port.in.NotebookSummary;
 import com.podcuaderno.notebooks.application.port.in.RenameNotebookCommand;
 import com.podcuaderno.notebooks.application.port.in.ReviseNotebookCommand;
@@ -265,5 +266,21 @@ class NotebookServicesTests {
         assertThat(concept.toString()).doesNotContain("secreto", "Tablas");
         assertThat(topic.toString()).doesNotContain("secreto", "Modelo");
         assertThat(revision(OWNER, NotebookId.newId(), 2, topic).toString()).doesNotContain("secreto", "Modelo");
+    }
+
+    @Test
+    void deletingTheNotebooksOfAnOwnerKeepsEveryoneElses() {
+        createAt(NOW).create(new CreateNotebookCommand(OWNER, "Cálculo"));
+        createAt(NOW).create(new CreateNotebookCommand(OWNER, "Física"));
+        createAt(NOW).create(new CreateNotebookCommand(INTRUDER, "Ajeno"));
+        DeleteNotebooksOfOwnerService deleteAll = new DeleteNotebooksOfOwnerService(notebooks);
+
+        deleteAll.deleteAll(new DeleteNotebooksOfOwnerCommand(OWNER));
+        deleteAll.deleteAll(new DeleteNotebooksOfOwnerCommand(OWNER));
+
+        assertThat(new ListNotebooksService(notebooks).list(OWNER)).isEmpty();
+        assertThat(new ListNotebooksService(notebooks).list(INTRUDER))
+                .extracting(NotebookSummary::title)
+                .containsExactly("Ajeno");
     }
 }

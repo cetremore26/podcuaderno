@@ -65,4 +65,9 @@ class NotebookPersistenceAdapter implements NotebookRepository {
     public void delete(NotebookId id) {
         jpa.deleteNotebook(id.value());
     }
+
+    @Override
+    public void deleteAllOwnedBy(UserId owner) {
+        jpa.deleteByOwner(owner.value());
+    }
 }

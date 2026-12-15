@@ -30,4 +30,7 @@ public interface NotebookRepository {
 
     /** Deletes the notebook; the database cascades to its topics and concepts. */
     void delete(NotebookId id);
+
+    /** Deletes every notebook of the owner; the database cascades to their topics and concepts (ADR-0017). */
+    void deleteAllOwnedBy(UserId owner);
 }

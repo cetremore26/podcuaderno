@@ -22,4 +22,9 @@ interface NotebookJpaRepository extends JpaRepository<NotebookJpaEntity, UUID> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from NotebookJpaEntity n where n.id = :id")
     void deleteNotebook(@Param("id") UUID id);
+
+    /** Bulk delete of an owner's notebooks: the database cascades to topics and concepts without loading them. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from NotebookJpaEntity n where n.ownerId = :ownerId")
+    void deleteByOwner(@Param("ownerId") UUID ownerId);
 }

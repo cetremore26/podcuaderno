@@ -3,6 +3,7 @@ package com.podcuaderno.metrics.adapter.in.event;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.podcuaderno.TestcontainersConfiguration;
+import com.podcuaderno.identity.domain.event.UserDeleted;
 import com.podcuaderno.identity.domain.event.UserRegistered;
 import com.podcuaderno.notebooks.domain.event.NotebookCreated;
 import com.podcuaderno.shared.domain.UserId;
@@ -15,7 +16,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.Scenario;
 
-/** The metrics module on its own: events of other modules become usage events without content (ADR-0003). */
+/**
+ * The metrics module on its own: events of other modules become usage events without content, and a deleted account
+ * erases its own (ADR-0003, ADR-0017).
+ */
 @ApplicationModuleTest
 @Import(TestcontainersConfiguration.class)
 class UsageEventListenerModuleTests {
@@ -51,5 +55,23 @@ class UsageEventListenerModuleTests {
         scenario.publish(new NotebookCreated(UUID.randomUUID(), owner, 1_234, Instant.now()))
                 .andWaitForStateChange(() -> countOf(owner, "NOTEBOOK_CREATED"), count -> count == 1)
                 .andVerify(count -> assertThat(charactersOf(owner)).isEqualTo(1_234));
+    }
+
+    @Test
+    void erasesOnlyTheUsageEventsOfADeletedAccount(Scenario scenario) {
+        UserId deleted = UserId.newId();
+        UserId other = UserId.newId();
+        for (UserId user : new UserId[] {deleted, other}) {
+            jdbc.update(
+                    "insert into usage_events (id, user_id, type, characters, occurred_at) values (?, ?, ?, 0, now())",
+                    UUID.randomUUID(),
+                    user.value(),
+                    "USER_REGISTERED");
+        }
+
+        scenario.publish(new UserDeleted(deleted, Instant.now()))
+                .andWaitForStateChange(() -> countOf(deleted, "USER_REGISTERED"), count -> count == 0)
+                .andVerify(
+                        count -> assertThat(countOf(other, "USER_REGISTERED")).isOne());
     }
 }

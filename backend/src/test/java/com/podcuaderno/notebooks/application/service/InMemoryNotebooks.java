@@ -60,6 +60,11 @@ class InMemoryNotebooks implements NotebookRepository {
         notebooks.remove(id);
     }
 
+    @Override
+    public void deleteAllOwnedBy(UserId owner) {
+        notebooks.values().removeIf(notebook -> notebook.isOwnedBy(owner));
+    }
+
     int count() {
         return notebooks.size();
     }
