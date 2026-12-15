@@ -2,8 +2,8 @@
 
 **Proyecto:** Podcuaderno
 **Documento:** Arquitectura de software, diseño y estándares de código
-**Versión:** 0.7 (borrador)
-**Fecha:** 14 de diciembre de 2026
+**Versión:** 0.8 (borrador)
+**Fecha:** 15 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -399,6 +399,16 @@ frontend/src
 - **Recuperación de contraseña.** `/restablecer-contrasena#token=…` lee el token del fragmento, lo borra de la barra de direcciones y comprueba el enlace apenas se abre. Al guardar la contraseña nueva, la pestaña olvida su sesión, porque el servidor revocó todas, y el inicio de sesión muestra el aviso que recibe en el `state` de la navegación (`noticeFromState`).
 - **Pruebas.** Los E2E cubren la importación de Markdown, desde la subida hasta la página del cuaderno, y la recuperación de contraseña con el enlace leído en Mailpit, que busca por `to:` y `subject:`. Los ayudantes de cuentas y de correo están en `e2e/support`.
 
+### 6.2.3 Cómo quedó el Sprint 3
+
+- **Editor con modelo puro.** `features/editor/model` tiene, sin React, las operaciones sobre la estructura (agregar, renombrar, mover, unir, dividir y el texto para audio), la validación de los límites (`validation.ts`, la misma regla de las dos sumas de 200 000 caracteres del backend) y la igualdad de contenido. Los componentes solo llaman a esas funciones con `apply(cambio, tipo)` de `useEditor`. La página reemplaza la vista de solo lectura de `/cuadernos/:notebookId`, y `NotebookOutline` queda solo para la vista previa de la importación.
+- **`AutosaveQueue`.** La cola del guardado automático también es TypeScript puro y se prueba con temporizadores falsos. Guarda un segundo después de dejar de escribir (como máximo cada 10 s) y al instante tras un cambio de estructura, con un solo `PUT` en curso. Reintenta a los 2, 5 y 10 s, luego cada 30 s y con el evento `online`. Ante un 409 trae la versión actual: si el servidor ya tiene lo mismo sigue sin avisar, y si no, abre el diálogo de conflicto. Un 404 deja el cuaderno como eliminado (ADR-0015). `useAutosave` la enlaza con React y, al salir de la página, envía lo pendiente.
+- **`DraftStore`.** `core/storage/draftStore.ts` guarda en `localStorage` una instantánea por usuario y cuaderno (`podcuaderno:draft:{sub}:{notebookId}`), con el `sub` leído del JWT. Si `localStorage` no está disponible, usa un almacén que no guarda nada. Al abrir el cuaderno, el borrador se descarta, se envía o lleva al conflicto, según la versión. `useLogout` borra los borradores del usuario directamente desde `core/storage` (no desde `features/editor`, para no crear un ciclo entre funcionalidades), y `editor/index.ts` expone `hasEditorDrafts` y `clearEditorDrafts` para el aviso del encabezado y la eliminación de la cuenta.
+- **`Dialog` en `shared`.** El `<dialog>` nativo pasó de `features/notebooks` a `shared/components`, porque ahora lo usan el editor, el encabezado y los cuadernos. `TextField` y `TextAreaField` aceptan un `id`, para mover el foco a un campo después de una acción.
+- **dnd-kit con botones.** `SortableOutline` es el único lugar que conoce dnd-kit: los sensores (pulsación larga de 200 ms en pantallas táctiles y teclado), los anuncios en español y la detección de colisiones. Qué significa soltar lo decide la función pura `model/dropToMove.ts`. Con el teclado, las flechas recorren los lugares del esquema de uno en uno, también cuando hay un concepto abierto, e incluyen el final de cada tema. Los botones «Subir», «Bajar» y «Mover a otro tema» de los diálogos de acciones son la alternativa accesible al arrastre (ADR-0016). Tras mover, el foco vuelve a la manija.
+- **`features/account`.** «Mi cuenta» (`/mi-cuenta`) y la eliminación (`/mi-cuenta/eliminar`) están dentro de `RequireSession`. La confirmación con el correo es un esquema de Zod que ignora mayúsculas y espacios. Al terminar, la pestaña olvida el token, vacía la caché de TanStack Query y los borradores del editor, y lleva al inicio con el aviso `account-deleted` (`noticeFromState`, ahora exportado por `auth`).
+- **Pruebas.** Las pruebas de componentes del editor dividen sus casos por tema (edición, sin conexión, reordenar, unir y dividir, texto para audio) y limpian `localStorage` antes de cada caso, porque el editor que se cierra guarda su borrador. Los E2E nuevos editan un cuaderno, incluido el arrastre con el teclado y el guardado sin conexión (`context.setOffline`), y eliminan la cuenta para volver a registrarse con el mismo correo. `e2e/support/notebooks.ts` comparte los pasos de la importación.
+
 ### 6.3 Ejemplo: inversión de dependencias en el motor de voz
 
 ```ts
@@ -640,3 +650,4 @@ Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licenci
 | 0.5 | 27 de noviembre de 2026 | Sprint 2: contrato de importación con JSON y *multipart*, `DocumentReaderFactory` y paquete `adapter.out.document` (ADR-0013); 413 y códigos nuevos de error; recuperación de contraseña (ADR-0014); términos nuevos en el lenguaje ubicuo. |
 | 0.6 | 11 de diciembre de 2026 | Cierre del Sprint 2: cómo quedaron la importación, `NotebookOutline`, el `FormData` en `requestJson`, `useMutationOnce`, `EmailLinkRequestForm` y la recuperación de contraseña en el frontend (§6.2.2); términos nuevos en el lenguaje ubicuo. |
 | 0.7 | 14 de diciembre de 2026 | Sprint 3: `notebooks` escucha los eventos de `identity` (§5.1); el ejemplo de §5.4 queda como ilustrativo (ADR-0015); 409 `/errors/conflict` y códigos nuevos (§5.6); `editor/`, `account/` y `DraftStore` en el frontend (§6.1); términos nuevos en el lenguaje ubicuo; ADR-0015 a ADR-0017. |
+| 0.8 | 15 de diciembre de 2026 | Cierre del Sprint 3: cómo quedaron el editor, `AutosaveQueue`, `DraftStore`, `Dialog` en `shared`, el arrastre con dnd-kit y sus botones, y `features/account` en el frontend (§6.2.3). |
