@@ -94,6 +94,8 @@ class AccountDeletionIntegrationTests {
         }
         assertThat(mvc.post().uri("/api/v1/auth/refresh").cookie(new Cookie(RefreshTokenCookies.NAME, refreshToken)))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/api/v1/account").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(logIn(email)).hasStatus(HttpStatus.UNAUTHORIZED);
 
         // The same email registers again as a new account and receives a new verification email.
@@ -102,5 +104,22 @@ class AccountDeletionIntegrationTests {
         assertThat(logIn(email)).hasStatusOk();
         assertThat(jdbc.queryForObject("select id from users where email = ?", UUID.class, email))
                 .isNotEqualTo(userId);
+    }
+
+    @Test
+    void theAccountShowsTheEmailAndTheAcceptedPolicy() throws Exception {
+        String email = UUID.randomUUID() + "@correo.com";
+        register(email);
+        verify(email, 1);
+        String accessToken = JsonPath.read(logIn(email).getResponse().getContentAsString(), "$.accessToken");
+
+        MvcTestResult account = mvc.get()
+                .uri("/api/v1/account")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .exchange();
+
+        assertThat(account).hasStatusOk();
+        assertThat(account).bodyJson().extractingPath("$.email").isEqualTo(email);
+        assertThat(account).bodyJson().extractingPath("$.privacyPolicyVersion").isEqualTo("1.0");
     }
 }
