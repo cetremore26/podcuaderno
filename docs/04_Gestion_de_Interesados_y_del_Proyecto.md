@@ -1,8 +1,8 @@
 # Gestión de interesados y del proyecto
 
 **Proyecto:** Podcuaderno
-**Versión:** 0.5 (borrador)
-**Fecha:** 26 de noviembre de 2026
+**Versión:** 0.6 (borrador)
+**Fecha:** 15 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -47,6 +47,8 @@ Este documento define quién tiene interés en el proyecto, cómo se comunica el
 | Solicitud de revisión | I-06 | Pull request | Por historia | I-01 |
 | Presentación del proyecto | I-05 | README, demo en video y publicación en LinkedIn | Al lanzar la v1.0.0 | I-01 |
 | Cambios en la política de datos | I-02, I-03 | Aviso en la aplicación y correo | Cuando cambie | I-01 |
+
+Las notas de versión se escriben en [`docs/notas-de-version.md`](notas-de-version.md), una sección por versión, y se copian en GitHub Releases. La página «Novedades» dentro de la aplicación queda pendiente: se hará antes de la beta.
 
 ## 3. Metodología de trabajo
 
@@ -186,3 +188,4 @@ Escala de 1 (bajo) a 3 (alto). Exposición = probabilidad × impacto.
 | 0.3 | 26 de noviembre de 2026 | Nombre definitivo Podcuaderno y riesgo R-13 sobre la marca. |
 | 0.4 | 26 de noviembre de 2026 | Flujo de trabajo Gitflow (ADR-0006); herramientas de calidad definidas (Spotless, SonarCloud). |
 | 0.5 | 26 de noviembre de 2026 | Proveedor de correo transaccional: Resend por SMTP (ADR-0012). |
+| 0.6 | 15 de diciembre de 2026 | Las notas de versión viven en `docs/notas-de-version.md` y en GitHub Releases; la página «Novedades» queda pendiente (§2.3). |

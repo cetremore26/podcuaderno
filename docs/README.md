@@ -10,6 +10,8 @@ Aplicación web que convierte apuntes de estudio en un audiolibro con marcadores
 | 04 | [Gestión de interesados y del proyecto](04_Gestion_de_Interesados_y_del_Proyecto.md) | ¿Quién está involucrado y cómo se planea, controla y cierra el trabajo? |
 | 05 | [Arquitectura y diseño](05_Arquitectura_y_Diseno.md) | ¿Cómo se construye? Clean Architecture, SOLID, estándares de código y pruebas. |
 
+Además: [notas de versión](notas-de-version.md) (qué trae cada versión publicada) e [inventario de licencias](licencias.md) (RNF-14).
+
 Trazabilidad: **Objetivos (01) → Requisitos (02) → Historias y casos de uso (03) → Sprints y riesgos (04)**. El documento 05 define cómo se construye todo lo anterior.
 
 Carpetas que se crearán durante el proyecto:
