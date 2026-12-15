@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.podcuaderno.identity.application.port.in.RegisterUserCommand;
+import com.podcuaderno.identity.domain.event.EmailVerificationRequested;
+import com.podcuaderno.identity.domain.event.ExistingAccountRegistrationAttempted;
 import com.podcuaderno.identity.domain.event.UserRegistered;
 import com.podcuaderno.identity.domain.exception.InvalidEmailAddressException;
 import com.podcuaderno.identity.domain.exception.InvalidPasswordException;
@@ -46,6 +48,7 @@ class RegisterUserServiceTests {
     @Test
     void anExistingEmailChangesNothingButStillHashesThePassword() {
         service.register(new RegisterUserCommand("ana@correo.com", PASSWORD, "1.0"));
+        User user = users.findByEmail(new EmailAddress("ana@correo.com")).orElseThrow();
         int savesBefore = users.saves();
 
         service.register(new RegisterUserCommand("ANA@correo.com", "otra-contraseña", "1.0"));
@@ -53,7 +56,33 @@ class RegisterUserServiceTests {
         assertThat(users.saves()).isEqualTo(savesBefore);
         assertThat(users.count()).isOne();
         assertThat(consents.all()).hasSize(1);
-        assertThat(events.events()).hasSize(1);
+        assertThat(hasher.matches(PASSWORD, user.passwordHash())).isTrue();
+        assertThat(hasher.hashes()).isEqualTo(2);
+    }
+
+    @Test
+    void aPendingAccountGetsANewVerificationLinkInstead() {
+        service.register(new RegisterUserCommand("ana@correo.com", PASSWORD, "1.0"));
+        User user = users.findByEmail(new EmailAddress("ana@correo.com")).orElseThrow();
+
+        service.register(new RegisterUserCommand("ana@correo.com", PASSWORD, "1.0"));
+
+        assertThat(events.events())
+                .containsExactly(new UserRegistered(user.id(), NOW), new EmailVerificationRequested(user.id(), NOW));
+    }
+
+    @Test
+    void theOwnerOfAnActiveAccountIsToldAboutTheAttempt() {
+        service.register(new RegisterUserCommand("ana@correo.com", PASSWORD, "1.0"));
+        User user = users.findByEmail(new EmailAddress("ana@correo.com")).orElseThrow();
+        user.verifyEmail(NOW);
+        users.save(user);
+
+        service.register(new RegisterUserCommand("ana@correo.com", "otra-contraseña", "1.0"));
+
+        assertThat(events.events())
+                .containsExactly(
+                        new UserRegistered(user.id(), NOW), new ExistingAccountRegistrationAttempted(user.id(), NOW));
         assertThat(hasher.hashes()).isEqualTo(2);
     }
 

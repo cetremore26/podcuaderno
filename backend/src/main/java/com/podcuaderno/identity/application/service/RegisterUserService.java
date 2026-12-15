@@ -5,6 +5,8 @@ import com.podcuaderno.identity.application.port.in.RegisterUserUseCase;
 import com.podcuaderno.identity.application.port.out.ConsentRepository;
 import com.podcuaderno.identity.application.port.out.PasswordHasher;
 import com.podcuaderno.identity.application.port.out.UserRepository;
+import com.podcuaderno.identity.domain.event.EmailVerificationRequested;
+import com.podcuaderno.identity.domain.event.ExistingAccountRegistrationAttempted;
 import com.podcuaderno.identity.domain.event.UserRegistered;
 import com.podcuaderno.identity.domain.model.Consent;
 import com.podcuaderno.identity.domain.model.ConsentId;
@@ -17,6 +19,7 @@ import com.podcuaderno.shared.application.port.out.DomainEventPublisher;
 import com.podcuaderno.shared.domain.UserId;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,13 +52,26 @@ class RegisterUserService implements RegisterUserUseCase {
         EmailAddress email = new EmailAddress(command.email());
         PasswordPolicy.validate(command.password());
         PasswordHash hash = hasher.hash(command.password()); // always hash: same cost whether or not the email exists
-        if (users.existsByEmail(email)) {
+        Instant now = clock.instant();
+        Optional<User> existing = users.findByEmail(email);
+        if (existing.isPresent()) {
+            remindOwner(existing.get(), now);
             return; // generic outcome: never reveal that the email is registered (HU-01)
         }
-        Instant now = clock.instant();
         User user = User.register(UserId.newId(), email, hash, now);
         users.save(user);
         consents.save(Consent.accept(ConsentId.newId(), user.id(), PrivacyPolicy.CURRENT_VERSION, now));
         events.publish(new UserRegistered(user.id(), now));
+    }
+
+    /**
+     * The owner of the email learns about the attempt by email, sent asynchronously so the answer and its timing stay
+     * the same (ADR-0009). A pending account gets a new verification link, with the cooldown of "send another link".
+     */
+    private void remindOwner(User owner, Instant now) {
+        events.publish(
+                owner.isPendingVerification()
+                        ? new EmailVerificationRequested(owner.id(), now)
+                        : new ExistingAccountRegistrationAttempted(owner.id(), now));
     }
 }
