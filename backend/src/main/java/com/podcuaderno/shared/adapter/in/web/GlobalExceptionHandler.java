@@ -2,6 +2,7 @@ package com.podcuaderno.shared.adapter.in.web;
 
 import com.podcuaderno.shared.domain.exception.AuthenticationFailedException;
 import com.podcuaderno.shared.domain.exception.BusinessRuleViolationException;
+import com.podcuaderno.shared.domain.exception.ConflictException;
 import com.podcuaderno.shared.domain.exception.RateLimitExceededException;
 import com.podcuaderno.shared.domain.exception.ResourceNotFoundException;
 import java.net.URI;
@@ -46,6 +47,14 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ProblemTypes.BUSINESS_RULE,
                 "Business rule violated",
                 ex.getMessage());
+        problem.setProperty("code", ex.code());
+        return problem;
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    ProblemDetail handleConflict(ConflictException ex) {
+        ProblemDetail problem =
+                problem(HttpStatus.CONFLICT, ProblemTypes.CONFLICT, "Conflict with the current state", ex.getMessage());
         problem.setProperty("code", ex.code());
         return problem;
     }
