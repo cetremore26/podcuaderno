@@ -21,12 +21,14 @@ import {
   deleteConcept,
   deleteTopic,
   editConcept,
-  findConcept,
   hasContent,
+  moveConcept,
+  moveTopic,
   renameTopic,
 } from '../model/operations';
+import { conceptPlace, topicPlace } from '../model/places';
 import { deleteTopicMessage, formatEditorSummary } from '../model/summary';
-import type { EditableNotebook } from '../model/types';
+import type { EditableNotebook, Outline } from '../model/types';
 import { canAddConcept, canAddTopic } from '../model/validation';
 import { ConceptActionsDialog } from './ConceptActionsDialog';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -93,6 +95,12 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
     focusTarget.current = topicHeadingId(id);
   }
 
+  /** Moves with the buttons of the actions dialogs (ADR-0016); the focus goes to the moved item's handle. */
+  function moveAndClose(change: (topics: Outline) => Outline, focusId: string) {
+    apply(change, 'structure');
+    closeDialog(focusId);
+  }
+
   function moveByDrop(move: Move) {
     apply((t) => applyMove(t, move), 'structure');
     focusTarget.current =
@@ -111,11 +119,13 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
     closeDialog(focusId);
   }
 
-  const dialogConcept =
+  const placeOfConcept =
     dialog?.kind === 'concept-actions' || dialog?.kind === 'delete-concept'
-      ? (findConcept(topics, dialog.id)?.concept ?? null)
+      ? conceptPlace(topics, dialog.id)
       : null;
-  const dialogTopic = topics.find((topic) => topic.id === dialog?.id) ?? null;
+  const dialogConcept = placeOfConcept?.concept ?? null;
+  const placeOfTopic = dialog ? topicPlace(topics, dialog.id) : null;
+  const dialogTopic = placeOfTopic?.topic ?? null;
 
   if (status.state === 'gone') {
     // Deleted in another tab or device: the unsaved changes go with it (sketch B27).
@@ -177,7 +187,40 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
         onUseTheirs={keepTheirs}
       />
       <ConceptActionsDialog
-        concept={dialog?.kind === 'concept-actions' ? dialogConcept : null}
+        place={dialog?.kind === 'concept-actions' ? placeOfConcept : null}
+        onMoveUp={() =>
+          placeOfConcept &&
+          moveAndClose(
+            (t) =>
+              moveConcept(
+                t,
+                placeOfConcept.concept.id,
+                placeOfConcept.topicId,
+                placeOfConcept.index - 1,
+              ),
+            conceptHandleId(placeOfConcept.concept.id),
+          )
+        }
+        onMoveDown={() =>
+          placeOfConcept &&
+          moveAndClose(
+            (t) =>
+              moveConcept(
+                t,
+                placeOfConcept.concept.id,
+                placeOfConcept.topicId,
+                placeOfConcept.index + 1,
+              ),
+            conceptHandleId(placeOfConcept.concept.id),
+          )
+        }
+        onMoveToTopic={(topicId) =>
+          placeOfConcept &&
+          moveAndClose(
+            (t) => moveConcept(t, placeOfConcept.concept.id, topicId, Number.MAX_SAFE_INTEGER),
+            conceptHandleId(placeOfConcept.concept.id),
+          )
+        }
         onDelete={(concept) => {
           if (hasContent(concept)) {
             setDialog({ kind: 'delete-concept', id: concept.id });
@@ -198,6 +241,22 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
       />
       <TopicActionsDialog
         topic={dialog?.kind === 'topic-actions' ? dialogTopic : null}
+        isFirst={placeOfTopic?.isFirst ?? true}
+        isLast={placeOfTopic?.isLast ?? true}
+        onMoveUp={() =>
+          placeOfTopic &&
+          moveAndClose(
+            (t) => moveTopic(t, placeOfTopic.topic.id, placeOfTopic.index - 1),
+            topicHandleId(placeOfTopic.topic.id),
+          )
+        }
+        onMoveDown={() =>
+          placeOfTopic &&
+          moveAndClose(
+            (t) => moveTopic(t, placeOfTopic.topic.id, placeOfTopic.index + 1),
+            topicHandleId(placeOfTopic.topic.id),
+          )
+        }
         onRename={(topic) => setDialog({ kind: 'rename-topic', id: topic.id })}
         onDelete={(topic) => setDialog({ kind: 'delete-topic', id: topic.id })}
         onClose={() => closeDialog(dialog ? topicActionsId(dialog.id) : undefined)}
