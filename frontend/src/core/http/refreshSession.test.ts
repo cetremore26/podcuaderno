@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { refreshSession, toAccessToken } from './refreshSession';
+import { refreshSession, subjectOf, toAccessToken } from './refreshSession';
 import { getAccessToken, setAccessToken } from './session';
 
 function stubRefresh(response: Response) {
@@ -28,7 +28,22 @@ describe('refreshSession', () => {
     expect(toAccessToken({ accessToken: 'abc', expiresIn: 900 })).toEqual({
       value: 'abc',
       expiresAt: 901_000,
+      subject: '',
     });
+  });
+
+  it('reads the subject of the token without verifying it', () => {
+    const payload = btoa(JSON.stringify({ sub: 'user-1?>', role: 'STUDENT' }))
+      .replaceAll('+', '-')
+      .replaceAll('/', '_')
+      .replaceAll('=', '');
+
+    expect(toAccessToken({ accessToken: `h.${payload}.s`, expiresIn: 900 }).subject).toBe(
+      'user-1?>',
+    );
+    expect(subjectOf('h.e30.s')).toBe(''); // {} without sub
+    expect(subjectOf('h.!!!.s')).toBe('');
+    expect(subjectOf('')).toBe('');
   });
 
   it('posts to the refresh endpoint with the cookie and stores the new token', async () => {

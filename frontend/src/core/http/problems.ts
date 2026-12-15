@@ -5,6 +5,7 @@ export const ProblemType = {
   validation: '/errors/validation',
   unauthenticated: '/errors/unauthenticated',
   notFound: '/errors/not-found',
+  conflict: '/errors/conflict',
   businessRule: '/errors/business-rule',
   rateLimit: '/errors/rate-limit',
   internal: '/errors/internal',
