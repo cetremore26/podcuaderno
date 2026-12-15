@@ -218,7 +218,9 @@ describe('NotebookEditorPage', () => {
     await user().click(within(dialog).getByRole('button', { name: 'Guardar' }));
 
     expect(screen.getByRole('heading', { level: 2, name: 'Formas normales' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Acciones de «Formas normales»' })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Acciones de «Formas normales»' })).toHaveFocus(),
+    );
     await waitFor(() => expect(lastSaved().revision?.topics[1].title).toBe('Formas normales'));
   });
 
