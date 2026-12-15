@@ -20,4 +20,10 @@ describe('TextField', () => {
     expect(input).toHaveAccessibleDescription('Usa al menos 8 caracteres. Te faltan 2.');
     expect(screen.getByText('Te faltan 2.')).toBeInTheDocument();
   });
+
+  it('uses the given id, so the page can move the focus to it', () => {
+    render(<TextField id="concept-1-title" label="Título" />);
+
+    expect(screen.getByLabelText('Título')).toHaveAttribute('id', 'concept-1-title');
+  });
 });

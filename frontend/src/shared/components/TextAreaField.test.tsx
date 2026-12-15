@@ -30,4 +30,10 @@ describe('TextAreaField', () => {
       '1.834 de 200.000 caracteres Pega tus apuntes para continuar.',
     );
   });
+
+  it('uses the given id, so the page can move the focus to it', () => {
+    render(<TextAreaField id="concept-1-text" label="Texto" />);
+
+    expect(screen.getByLabelText('Texto')).toHaveAttribute('id', 'concept-1-text');
+  });
 });

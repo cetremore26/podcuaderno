@@ -418,6 +418,19 @@ describe('AutosaveQueue', () => {
     expect(drafts.save).toHaveBeenCalledWith({ baseVersion: 1, topics: withText('x') });
   });
 
+  it('sends what was waiting for a pause and keeps the draft when the editor closes', async () => {
+    const { queue, deps, drafts } = setUp();
+    deps.save.mockResolvedValue({ version: 2 });
+
+    queue.change(withText('casi'), 'text');
+    queue.leave();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(deps.save).toHaveBeenCalledTimes(1);
+    expect(drafts.save).toHaveBeenCalledWith({ baseVersion: 1, topics: withText('casi') });
+    expect(drafts.remove).not.toHaveBeenCalled();
+  });
+
   it('stops its timers and ignores late answers once disposed', async () => {
     const { queue, deps, states } = setUp();
     const first = deferred<{ version: number }>();

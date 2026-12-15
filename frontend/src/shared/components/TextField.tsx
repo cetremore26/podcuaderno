@@ -2,15 +2,23 @@ import { useId, type ComponentPropsWithRef } from 'react';
 import { describedBy } from './fieldDescription';
 import { FieldMessages } from './FieldMessages';
 
-interface TextFieldProps extends Omit<ComponentPropsWithRef<'input'>, 'id'> {
+interface TextFieldProps extends ComponentPropsWithRef<'input'> {
   readonly label: string;
   readonly hint?: string;
   readonly error?: string;
 }
 
 /** Labelled input whose hint and error are announced through aria-describedby. */
-export function TextField({ label, hint, error, type = 'text', ...props }: TextFieldProps) {
-  const id = useId();
+export function TextField({
+  id: givenId,
+  label,
+  hint,
+  error,
+  type = 'text',
+  ...props
+}: TextFieldProps) {
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
 
   return (
     <div className="field">
