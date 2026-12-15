@@ -1,8 +1,8 @@
 # Backlog, historias de usuario y casos de uso
 
 **Proyecto:** Podcuaderno
-**Versión:** 0.6 (borrador)
-**Fecha:** 27 de noviembre de 2026
+**Versión:** 0.7 (borrador)
+**Fecha:** 14 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -60,6 +60,7 @@
 
 - Cuando confirmo la eliminación escribiendo mi correo, entonces se borran mi usuario, mis cuadernos y mis consentimientos, y se cierra mi sesión.
 - Después de eliminarla, ese correo puede volver a registrarse como cuenta nueva.
+- Alcance: también se borran las sesiones, los enlaces y los eventos de uso; `GET /api/v1/account` alimenta la página «Mi cuenta» ([ADR-0017](adr/0017-eliminacion-de-cuenta.md)).
 
 **HU-05 · Política de tratamiento de datos** · M · 2 pts · RF-03, RNF-02
 > Como **estudiante**, quiero saber qué se hace con mis datos, para decidir si uso la aplicación.
@@ -107,11 +108,13 @@
 - Puedo renombrar, eliminar, unir dos conceptos, dividir uno y reordenar temas y conceptos arrastrando, también en el celular.
 - Los cambios se guardan automáticamente 1 segundo después de dejar de escribir, y veo el estado "Guardado".
 - Si se pierde la conexión, los cambios quedan pendientes y se envían al volver.
+- Alcance: también se agregan temas y conceptos; se une un concepto con el siguiente y se divide en el cursor; los conflictos entre pestañas o dispositivos y los cambios pendientes se resuelven como dice [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md).
 
 **HU-12 · Texto para audio** · S · 2 pts · RF-11
 > Como **estudiante**, quiero escribir cómo debe sonar un concepto con símbolos o código, para que se entienda al escucharlo.
 
 - Cuando agrego un texto para audio a un concepto, entonces el audio usa ese texto y la vista de lectura sigue mostrando el original.
+- Alcance: no hay audio hasta HU-16, así que el uso del texto se verifica con la API; el límite de 200 000 caracteres también cuenta el texto que se escucha ([ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md)).
 
 **HU-13 · Diccionario de pronunciación** · C · 3 pts · RF-12
 > Como **estudiante**, quiero indicar cómo se pronuncian ciertas siglas, para no corregirlas concepto por concepto.
@@ -141,6 +144,7 @@
 - Cuando inicio la generación, entonces veo el porcentaje y el tiempo estimado restante.
 - Dado que cierro la pestaña a la mitad, cuando vuelvo, entonces la generación continúa desde el último concepto terminado.
 - Dado que edito un concepto después de generar, cuando vuelvo a generar, entonces solo se regenera ese concepto.
+- Dado un concepto con texto para audio (HU-12), cuando genero la voz, entonces se usa ese texto en lugar del original.
 
 **HU-17 · Elegir voz y velocidad** · S · 2 pts · RF-14
 > Como **estudiante**, quiero elegir la voz y la velocidad, para escuchar de forma cómoda.
@@ -341,6 +345,7 @@ flowchart LR
 | Flujo principal | 1. Abre un cuaderno. 2. Renombra, reordena, une, divide o elimina temas y conceptos, o edita su texto. 3. Opcionalmente agrega un texto para audio. 4. El sistema guarda automáticamente. |
 | Flujo alterno | 4a. Sin conexión: los cambios quedan pendientes y se envían al volver. |
 | Historias | HU-11 a HU-13 |
+| Notas | El invitado se difiere a HU-21: en el Sprint 3 el editor exige sesión ([ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md)). |
 
 **CU-05 · Generar y descargar audiolibro**
 
@@ -390,3 +395,4 @@ flowchart LR
 | 0.4 | 26 de noviembre de 2026 | Gitflow: la Definición de Terminado y HU-25 se refieren a `develop` (ADR-0006). |
 | 0.5 | 26 de noviembre de 2026 | HU-06 aclara que el cuaderno se crea por título; la estructura importada llega con HU-07. Bocetos del Sprint 1 en [`bocetos/sprint-1.md`](bocetos/sprint-1.md). |
 | 0.6 | 27 de noviembre de 2026 | Alcance de HU-03, HU-07 y HU-09 según ADR-0013 y ADR-0014; nota de CU-03 sobre el invitado y el paso "Importar apuntes". Bocetos del Sprint 2 en [`bocetos/sprint-2.md`](bocetos/sprint-2.md). |
+| 0.7 | 14 de diciembre de 2026 | Alcance de HU-04, HU-11 y HU-12 según ADR-0015 y ADR-0017; criterio de HU-16 sobre el texto para audio; nota de CU-04 sobre el invitado. Bocetos del Sprint 3 en [`bocetos/sprint-3.md`](bocetos/sprint-3.md). |

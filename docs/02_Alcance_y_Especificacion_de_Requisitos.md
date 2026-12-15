@@ -2,8 +2,8 @@
 
 **Proyecto:** Podcuaderno
 **Documento:** Especificación de requisitos de software (basada en ISO/IEC/IEEE 29148)
-**Versión:** 0.5 (borrador)
-**Fecha:** 27 de noviembre de 2026
+**Versión:** 0.6 (borrador)
+**Fecha:** 14 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -197,7 +197,7 @@ Prioridad MoSCoW: **M** obligatorio, **S** importante, **C** deseable. Versión:
 | RNF-08 | Calidad de código | Backend: cobertura ≥ 80 % en servicios y dominio; Checkstyle o Spotless. Frontend: ESLint y pruebas de componentes clave con Vitest y Testing Library. Prueba E2E del flujo principal con Playwright. SonarQube sin problemas bloqueantes. | Pipeline de CI. |
 | RNF-09 | Mantenibilidad | Clean Architecture con puertos y adaptadores en cada módulo, principios SOLID y estándares del documento 05; API documentada con OpenAPI; decisiones registradas en ADR. | Pruebas de arquitectura con ArchUnit y Spring Modulith en el pipeline; revisión de código con checklist. |
 | RNF-10 | Disponibilidad | 99 % mensual durante la beta; respaldo diario de la base de datos con restauración probada. | Monitor de disponibilidad y prueba de restauración. |
-| RNF-11 | Límites de entrada | Archivo importado ≤ 5 MB; cuaderno ≤ 200 000 caracteres en la v1.0. | Pruebas de validación. |
+| RNF-11 | Límites de entrada | Archivo importado ≤ 5 MB; cuaderno ≤ 200 000 caracteres en la v1.0. Qué se cuenta: [ADR-0013](adr/0013-importacion-de-apuntes.md) y [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md) (el texto que se ve y el que se escucha, cada suma por separado). | Pruebas de validación. |
 | RNF-12 | Observabilidad | Logs estructurados en JSON, métricas con Spring Boot Actuator y alertas de errores del servidor. | Panel de monitoreo. |
 | RNF-13 | Portabilidad | Todo el sistema se levanta localmente con un solo `docker compose up`. | Prueba en un equipo limpio. |
 | RNF-14 | Legal | Cada modelo de voz y cada librería usada tiene una licencia compatible con uso comercial. La licencia del código del proyecto se define en un ADR, considerando que habrá un plan de pago. | Inventario de licencias en `docs/licencias.md`. |
@@ -281,6 +281,7 @@ erDiagram
         string title
         timestamp created_at
         timestamp updated_at
+        bigint version
     }
     topics {
         uuid id PK
@@ -308,10 +309,10 @@ erDiagram
 | Módulo | Tablas | Notas |
 |---|---|---|
 | `identity` | `users`, `consents`, `email_verification_tokens`, `refresh_tokens`, `password_reset_tokens` | La cuenta queda `PENDING_VERIFICATION` hasta confirmar el correo (`email_verified_at`). Los tokens de verificación, de sesión y de recuperación de contraseña se guardan solo como hash SHA-256 (ADR-0009 y ADR-0014). |
-| `notebooks` | `notebooks`, `topics`, `concepts` | Borrar un cuaderno borra en cascada sus temas y conceptos. `spoken_text` (texto para audio) llega con HU-12. |
+| `notebooks` | `notebooks`, `topics`, `concepts` | Borrar un cuaderno borra en cascada sus temas y conceptos. `version` crece con cada cambio guardado y detecta las ediciones simultáneas (HU-11, ADR-0015). `spoken_text` (texto para audio, HU-12) es opcional: `NULL` significa «escuchar el texto»; la suma de lo que se escucha (`spoken_text` o, si no hay, `text`) tampoco puede pasar de 200 000 caracteres. |
 | `metrics` | `usage_events` | Solo el tipo de evento y la cantidad de caracteres, nunca el contenido. |
 
-`usage_events` guarda solo el tipo de evento (por ejemplo, "audiolibro generado") y la cantidad de caracteres, nunca el contenido. Es la base de las métricas de OE-5 y de los límites de la v2. Al eliminar una cuenta (HU-04), cada módulo borra sus datos al recibir el evento `UserDeleted`.
+`usage_events` guarda solo el tipo de evento (por ejemplo, "audiolibro generado") y la cantidad de caracteres, nunca el contenido. Es la base de las métricas de OE-5 y de los límites de la v2. Al eliminar una cuenta (HU-04), `identity` borra el usuario y, en la misma transacción y en cascada, sus consentimientos, enlaces y sesiones; luego publica `UserDeleted`, y `notebooks` y `metrics` borran sus datos al recibirlo ([ADR-0017](adr/0017-eliminacion-de-cuenta.md)).
 
 ## 8. Trazabilidad
 
@@ -340,3 +341,4 @@ erDiagram
 | 0.3 | 26 de noviembre de 2026 | Arquitectura definida: Clean Architecture por módulo, nombres de módulos en inglés, RNF-09 con verificación automática. |
 | 0.4 | 26 de noviembre de 2026 | Modelo de datos en inglés y por módulo, sin claves foráneas entre módulos (ADR-0010); `status` y `email_verified_at` en lugar de `correo_verificado`; tablas de tokens de verificación y de sesión; `SameSite=Strict` en RNF-01 (ADR-0009). |
 | 0.5 | 27 de noviembre de 2026 | Tabla `password_reset_tokens` en el modelo de datos de `identity` (ADR-0014). |
+| 0.6 | 14 de diciembre de 2026 | `notebooks.version` y la regla de `spoken_text` en el modelo de datos (ADR-0015); qué borra cada módulo al eliminar una cuenta (ADR-0017); RNF-11 remite a lo que se cuenta. |
