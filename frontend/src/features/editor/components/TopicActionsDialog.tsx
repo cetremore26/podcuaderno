@@ -8,6 +8,10 @@ import type { EditableTopic } from '../model/types';
 
 interface TopicActionsDialogProps {
   readonly topic: EditableTopic | null;
+  readonly isFirst: boolean;
+  readonly isLast: boolean;
+  readonly onMoveUp: () => void;
+  readonly onMoveDown: () => void;
   readonly onRename: (topic: EditableTopic) => void;
   readonly onDelete: (topic: EditableTopic) => void;
   readonly onClose: () => void;
@@ -16,6 +20,10 @@ interface TopicActionsDialogProps {
 /** Actions of a topic (sketch B28). */
 export function TopicActionsDialog({
   topic,
+  isFirst,
+  isLast,
+  onMoveUp,
+  onMoveDown,
   onRename,
   onDelete,
   onClose,
@@ -30,6 +38,12 @@ export function TopicActionsDialog({
         <div className="stack">
           <Button variant="secondary" block onClick={() => onRename(topic)}>
             Cambiar nombre
+          </Button>
+          <Button variant="secondary" block disabled={isFirst} onClick={onMoveUp}>
+            Subir
+          </Button>
+          <Button variant="secondary" block disabled={isLast} onClick={onMoveDown}>
+            Bajar
           </Button>
           <Button variant="danger" block onClick={() => onDelete(topic)}>
             Eliminar tema

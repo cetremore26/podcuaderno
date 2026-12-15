@@ -2,7 +2,7 @@
 
 **Proyecto:** Podcuaderno
 **Requisito:** RNF-14 (cada librería y cada modelo de voz tiene una licencia compatible con uso comercial)
-**Actualizado:** 27 de noviembre de 2026
+**Actualizado:** 14 de diciembre de 2026
 
 Solo se listan las dependencias directas. Las versiones exactas están en `backend/gradle/libs.versions.toml`, `backend/gradle.lockfile` y `frontend/pnpm-lock.yaml`. Una dependencia nueva se agrega aquí en el mismo PR que la incorpora.
 
@@ -29,6 +29,7 @@ Solo se listan las dependencias directas. Las versiones exactas están en `backe
 | TanStack Query | Estado del servidor | MIT | Sí |
 | React Hook Form y `@hookform/resolvers` | Formularios | MIT | Sí |
 | Zod | Validación de esquemas | MIT | Sí |
+| dnd-kit (`@dnd-kit/core`, `sortable`, `utilities`) | Reordenar temas y conceptos (ADR-0016) | MIT | Sí |
 | Vite y Vitest | Compilación y pruebas (solo desarrollo) | MIT | Sí |
 | Playwright | Pruebas de extremo a extremo (solo desarrollo) | Apache-2.0 | Sí |
 

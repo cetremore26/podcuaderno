@@ -133,7 +133,9 @@ describe('NotebookEditorPage', () => {
     expect(
       screen.getByText('Corrige el error marcado para guardar.', { selector: 'p' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Corrige el error marcado para guardar.');
+    expect(
+      screen.getByText('Corrige el error marcado para guardar.', { selector: '[role=status]' }),
+    ).toBeInTheDocument();
     expect(api.saveNotebook).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: '(sin título)' })).toBeInTheDocument();
   });

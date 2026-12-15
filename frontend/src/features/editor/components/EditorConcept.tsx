@@ -1,7 +1,14 @@
-import { conceptActionsId, conceptPanelId, conceptToggleId } from '../model/domIds';
+import { useSortableItem } from '../hooks/useSortableItem';
+import {
+  conceptActionsId,
+  conceptHandleId,
+  conceptPanelId,
+  conceptToggleId,
+} from '../model/domIds';
 import type { ConceptChanges } from '../model/operations';
 import type { EditableConcept } from '../model/types';
 import { ConceptPanel } from './ConceptPanel';
+import { DragHandle } from './DragHandle';
 
 interface EditorConceptProps {
   readonly concept: EditableConcept;
@@ -14,10 +21,25 @@ interface EditorConceptProps {
 /** A concept of the outline (sketch B22): a button opens it to edit (B23) and "⋯" shows its actions (B24). */
 export function EditorConcept({ concept, open, onToggle, onActions, onEdit }: EditorConceptProps) {
   const title = concept.title.trim() || '(sin título)';
+  const { nodeRef, activatorRef, attributes, listeners, style, isDragging } = useSortableItem({
+    type: 'concept',
+    id: concept.id,
+  });
 
   return (
-    <li className="editor-concept">
+    <li
+      ref={nodeRef}
+      style={style}
+      className={isDragging ? 'editor-concept editor-concept--dragging' : 'editor-concept'}
+    >
       <div className="editor-concept__header">
+        <DragHandle
+          id={conceptHandleId(concept.id)}
+          title={title}
+          activatorRef={activatorRef}
+          attributes={attributes}
+          listeners={listeners}
+        />
         <button
           type="button"
           id={conceptToggleId(concept.id)}

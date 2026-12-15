@@ -6,8 +6,8 @@ const outline = [topic('t1', concept('a'), concept('b')), topic('t2', concept('c
 
 describe('focus after deleting', () => {
   it('moves to the next concept, the previous one or the "Agregar concepto" button', () => {
-    expect(focusAfterDeletingConcept(outline, 'a')).toBe('concept-b-toggle');
-    expect(focusAfterDeletingConcept(outline, 'b')).toBe('concept-a-toggle');
+    expect(focusAfterDeletingConcept(outline, 'a')).toBe('concept-b-handle');
+    expect(focusAfterDeletingConcept(outline, 'b')).toBe('concept-a-handle');
     expect(focusAfterDeletingConcept(outline, 'c')).toBe('topic-t2-add-concept');
     expect(focusAfterDeletingConcept(outline, 'missing')).toBe('editor-add-topic');
   });
