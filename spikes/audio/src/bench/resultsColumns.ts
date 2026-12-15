@@ -1,0 +1,55 @@
+import type { ResultKind } from './resultsStore';
+
+/** The columns of each results table, in the order of the measurement protocol (plan §5). */
+export const RESULT_COLUMNS: Record<ResultKind, readonly string[]> = {
+  capacidades: ['dispositivo', 'fecha', 'capacidad', 'valor'],
+  voz: [
+    'dispositivo',
+    'navegador',
+    'fecha',
+    'voz',
+    'revisión',
+    'aislado',
+    'hilos',
+    'EP',
+    'descarga_MB',
+    'descarga_s',
+    'init_s',
+    'primer_audio_s',
+    'síntesis_total_s',
+    'audio_min',
+    'RTF',
+    'car_por_s',
+    'min_para_20000',
+    'concepto_más_lento_s',
+    'memoria_pico_MB',
+    'terminó',
+  ],
+  m4b: [
+    'dispositivo',
+    'navegador',
+    'fecha',
+    'prueba',
+    'códec',
+    'codificar_s',
+    'muxear_s',
+    'capítulos_s',
+    'total_s',
+    'audio_min',
+    'x_tiempo_real',
+    'archivo_MB',
+    'capítulos',
+    'opfs_uso_MB',
+    'heap_js_MB',
+    'terminó',
+    'guardado',
+  ],
+  escucha: ['sesión', 'fecha', 'muestra', 'fragmento', 'calidad', 'entendí', 'voz'],
+};
+
+export const RESULT_TITLES: Record<ResultKind, string> = {
+  capacidades: 'Capacidades',
+  voz: 'Voz (20 000 caracteres)',
+  m4b: 'M4B y memoria',
+  escucha: 'Escucha a ciegas',
+};
