@@ -13,7 +13,7 @@ Primera versión con la que se puede trabajar de principio a fin con los apuntes
 ### Novedades
 
 - **Cuentas** (HU-01, HU-02, HU-03, HU-04 y HU-05):
-  - registro con verificación del correo y aceptación de la política de datos. Si el correo ya tenía cuenta, la pantalla muestra lo mismo y al dueño le llega un correo con los enlaces para entrar o recuperar la contraseña;
+  - registro con confirmación de la contraseña, verificación del correo y aceptación de la política de datos. Si el correo ya tenía cuenta, la pantalla muestra lo mismo y al dueño le llega un correo con los enlaces para entrar o recuperar la contraseña;
   - inicio y cierre de sesión;
   - recuperación de la contraseña con un enlace por correo que dura 30 minutos;
   - «Mi cuenta», con los datos de la cuenta y la opción de eliminarla escribiendo el correo. Se borran de inmediato la cuenta, los cuadernos, los consentimientos y los eventos de uso, y el mismo correo se puede volver a registrar.
@@ -26,7 +26,7 @@ Primera versión con la que se puede trabajar de principio a fin con los apuntes
   - agregar, renombrar, eliminar y reordenar temas y conceptos;
   - mover conceptos de un tema a otro, arrastrando la manija ⠿ (también en el celular, con una pulsación larga, y con el teclado) o con los botones «Subir», «Bajar» y «Mover a otro tema»;
   - unir un concepto con el siguiente y dividirlo en el cursor;
-  - guardado automático. Sin conexión, los cambios esperan en el dispositivo, también si se recarga la página, y se envían al volver la conexión.
+  - guardado automático. Sin conexión, los cambios esperan en el dispositivo y se envían al volver la conexión. Si se cierra la pestaña antes de enviarlos, se recuperan al abrir el cuaderno de nuevo.
 - **Texto para audio** (HU-12): cada concepto puede tener un texto opcional que dice cómo debe sonar, sin cambiar el texto que se ve.
 
 ### Límites conocidos
@@ -38,6 +38,8 @@ Primera versión con la que se puede trabajar de principio a fin con los apuntes
 ### Lo que conviene saber
 
 - **Cambios sin guardar.** Si no hay conexión, los cambios quedan guardados solo en ese navegador hasta que se envían. Al cerrar sesión con cambios pendientes, la aplicación avisa de que se perderán.
+- **Sin conexión no se puede abrir la aplicación.** Una página ya abierta sigue funcionando sin red, pero si se recarga sin conexión el navegador muestra su página de error. Los cambios pendientes no se pierden.
+- **Dispositivos probados.** Se probó en un iPhone (Safari) en la red local. Falta la prueba en Android.
 - **Conflictos.** Si el mismo cuaderno cambió en otra pestaña o en otro dispositivo, el editor pide elegir una versión: «Conservar mis cambios» o «Usar la otra versión». No mezcla las dos.
 
 ### Cómo probarla
