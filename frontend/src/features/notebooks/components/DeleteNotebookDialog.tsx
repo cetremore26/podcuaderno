@@ -1,7 +1,7 @@
 import { Alert } from '@/shared/components/Alert';
 import { Button } from '@/shared/components/Button';
+import { Dialog } from '@/shared/components/Dialog';
 import type { Notebook } from '../model/types';
-import { Dialog } from './Dialog';
 
 interface DeleteNotebookDialogProps {
   readonly notebook: Notebook | null;

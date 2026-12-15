@@ -17,8 +17,8 @@ interface NotebookOutlineProps {
 
 /**
  * Topics as level-2 headings and concepts as native disclosures (sketches B13 and B16): the keyboard opens
- * them with Enter or Space and screen readers announce whether each one is expanded. Shared by the notebook
- * page and the import preview. Titles may repeat, so the position is the key.
+ * them with Enter or Space and screen readers announce whether each one is expanded. Used by the import
+ * preview. Titles may repeat, so the position is the key.
  */
 export function NotebookOutline({ topics }: NotebookOutlineProps) {
   const id = useId();

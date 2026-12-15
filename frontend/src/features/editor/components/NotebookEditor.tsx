@@ -1,0 +1,194 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { Button } from '@/shared/components/Button';
+import { useEditor } from '../hooks/useEditor';
+import {
+  ADD_TOPIC_ID,
+  conceptActionsId,
+  conceptTitleId,
+  topicActionsId,
+  topicHeadingId,
+} from '../model/domIds';
+import { focusAfterDeletingConcept, focusAfterDeletingTopic } from '../model/focus';
+import { newId } from '../model/newId';
+import {
+  addConcept,
+  addTopic,
+  deleteConcept,
+  deleteTopic,
+  editConcept,
+  findConcept,
+  hasContent,
+  renameTopic,
+} from '../model/operations';
+import { deleteTopicMessage, formatEditorSummary } from '../model/summary';
+import type { EditableNotebook } from '../model/types';
+import { canAddConcept, canAddTopic } from '../model/validation';
+import { ConceptActionsDialog } from './ConceptActionsDialog';
+import { ConfirmDialog } from './ConfirmDialog';
+import { EditorTopic, type ConceptHandlers } from './EditorTopic';
+import { SaveStatus } from './SaveStatus';
+import { RenameTopicDialog, TopicActionsDialog } from './TopicActionsDialog';
+
+type EditorDialog =
+  | { readonly kind: 'concept-actions' | 'delete-concept'; readonly id: string }
+  | { readonly kind: 'topic-actions' | 'rename-topic' | 'delete-topic'; readonly id: string }
+  | null;
+
+/** The editor of a notebook (HU-11, sketches B22 to B28): every change is saved automatically. */
+export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebook }) {
+  const { title, topics, size, status, apply } = useEditor(notebook);
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [dialog, setDialog] = useState<EditorDialog>(null);
+  const focusTarget = useRef<string | null>(null);
+
+  // After an action the focus goes back to the part it acted on (sketch B24).
+  useEffect(() => {
+    if (focusTarget.current) {
+      document.getElementById(focusTarget.current)?.focus();
+      focusTarget.current = null;
+    }
+  });
+
+  function closeDialog(focusId?: string) {
+    focusTarget.current = focusId ?? null;
+    setDialog(null);
+  }
+
+  function toggle(conceptId: string) {
+    setOpen((previous) => {
+      const next = new Set(previous);
+      if (!next.delete(conceptId)) {
+        next.add(conceptId);
+      }
+      return next;
+    });
+  }
+
+  const conceptHandlers: ConceptHandlers = {
+    isOpen: (conceptId) => open.has(conceptId),
+    onToggle: toggle,
+    onActions: (conceptId) => setDialog({ kind: 'concept-actions', id: conceptId }),
+    onEdit: (conceptId, changes) => apply((t) => editConcept(t, conceptId, changes), 'text'),
+  };
+
+  function addConceptTo(topicId: string) {
+    const id = newId();
+    apply((t) => addConcept(t, topicId, id), 'structure');
+    setOpen((previous) => new Set(previous).add(id));
+    focusTarget.current = conceptTitleId(id);
+  }
+
+  function addNewTopic() {
+    const id = newId();
+    apply((t) => addTopic(t, id), 'structure');
+    focusTarget.current = topicHeadingId(id);
+  }
+
+  function removeConcept(conceptId: string) {
+    const focusId = focusAfterDeletingConcept(topics, conceptId);
+    apply((t) => deleteConcept(t, conceptId), 'structure');
+    closeDialog(focusId);
+  }
+
+  function removeTopic(topicId: string) {
+    const focusId = focusAfterDeletingTopic(topics, topicId);
+    apply((t) => deleteTopic(t, topicId), 'structure');
+    closeDialog(focusId);
+  }
+
+  const dialogConcept =
+    dialog?.kind === 'concept-actions' || dialog?.kind === 'delete-concept'
+      ? (findConcept(topics, dialog.id)?.concept ?? null)
+      : null;
+  const dialogTopic = topics.find((topic) => topic.id === dialog?.id) ?? null;
+
+  return (
+    <>
+      <div className="editor__bar">
+        <Link to="/cuadernos">
+          <span aria-hidden="true">←&nbsp;</span>Mis cuadernos
+        </Link>
+        <SaveStatus status={status} />
+      </div>
+      <h1 className="notebook-page__title">{title}</h1>
+      <p className="muted">{formatEditorSummary(size)}</p>
+      {topics.length === 0 ? (
+        <p>Este cuaderno todavía no tiene temas.</p>
+      ) : (
+        <p className="muted">Toca un concepto para editarlo.</p>
+      )}
+      <div className="editor-outline">
+        {topics.map((topic) => (
+          <EditorTopic
+            key={topic.id}
+            topic={topic}
+            canAddConcept={canAddConcept(size)}
+            concepts={conceptHandlers}
+            onActions={() => setDialog({ kind: 'topic-actions', id: topic.id })}
+            onAddConcept={() => addConceptTo(topic.id)}
+          />
+        ))}
+      </div>
+      {canAddConcept(size) ? null : (
+        <p className="field__hint">Llegaste al máximo de 5.000 conceptos.</p>
+      )}
+      <Button
+        variant="secondary"
+        block
+        id={ADD_TOPIC_ID}
+        disabled={!canAddTopic(size)}
+        onClick={addNewTopic}
+      >
+        <span aria-hidden="true">+&nbsp;</span>Agregar tema
+      </Button>
+      {canAddTopic(size) ? null : <p className="field__hint">Llegaste al máximo de 500 temas.</p>}
+
+      <ConceptActionsDialog
+        concept={dialog?.kind === 'concept-actions' ? dialogConcept : null}
+        onDelete={(concept) => {
+          if (hasContent(concept)) {
+            setDialog({ kind: 'delete-concept', id: concept.id });
+          } else {
+            removeConcept(concept.id);
+          }
+        }}
+        onClose={() => closeDialog(dialog ? conceptActionsId(dialog.id) : undefined)}
+      />
+      <ConfirmDialog
+        open={dialog?.kind === 'delete-concept' && dialogConcept !== null}
+        title={`¿Eliminar «${dialogConcept?.title.trim() ?? ''}»?`}
+        message="Se borra su texto. No se puede deshacer."
+        confirmLabel="Eliminar"
+        danger
+        onConfirm={() => dialog && removeConcept(dialog.id)}
+        onClose={() => closeDialog(dialog ? conceptActionsId(dialog.id) : undefined)}
+      />
+      <TopicActionsDialog
+        topic={dialog?.kind === 'topic-actions' ? dialogTopic : null}
+        onRename={(topic) => setDialog({ kind: 'rename-topic', id: topic.id })}
+        onDelete={(topic) => setDialog({ kind: 'delete-topic', id: topic.id })}
+        onClose={() => closeDialog(dialog ? topicActionsId(dialog.id) : undefined)}
+      />
+      <RenameTopicDialog
+        topic={dialog?.kind === 'rename-topic' ? dialogTopic : null}
+        onSubmit={(newTitle) => {
+          if (dialog) {
+            apply((t) => renameTopic(t, dialog.id, newTitle), 'structure');
+            closeDialog(topicActionsId(dialog.id));
+          }
+        }}
+        onClose={() => closeDialog(dialog ? topicActionsId(dialog.id) : undefined)}
+      />
+      <ConfirmDialog
+        open={dialog?.kind === 'delete-topic' && dialogTopic !== null}
+        title={`¿Eliminar «${dialogTopic?.title.trim() ?? ''}»?`}
+        message={deleteTopicMessage(dialogTopic?.concepts.length ?? 0)}
+        confirmLabel="Eliminar"
+        danger
+        onConfirm={() => dialog && removeTopic(dialog.id)}
+        onClose={() => closeDialog(dialog ? topicActionsId(dialog.id) : undefined)}
+      />
+    </>
+  );
+}

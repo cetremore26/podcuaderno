@@ -9,8 +9,9 @@ import {
   ResetPasswordPage,
   VerifyEmailPage,
 } from '@/features/auth';
+import { NotebookEditorPage } from '@/features/editor';
 import { ImportPage } from '@/features/import';
-import { NotebookPage, NotebooksPage } from '@/features/notebooks';
+import { NotebooksPage } from '@/features/notebooks';
 import { PrivacyPolicyPage } from '@/features/privacy';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -32,7 +33,7 @@ export function AppRoutes() {
         <Route element={<RequireSession />}>
           <Route path="cuadernos" element={<NotebooksPage />} />
           <Route path="cuadernos/importar" element={<ImportPage />} />
-          <Route path="cuadernos/:notebookId" element={<NotebookPage />} />
+          <Route path="cuadernos/:notebookId" element={<NotebookEditorPage />} />
         </Route>
         <Route path="politica-de-datos" element={<PrivacyPolicyPage />} />
         <Route path="*" element={<NotFoundPage />} />

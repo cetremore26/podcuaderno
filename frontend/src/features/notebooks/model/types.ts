@@ -6,27 +6,6 @@ export interface Notebook {
   readonly updatedAt: string;
 }
 
-/** A concept as returned by GET /api/v1/notebooks/{id}; its text may be empty. */
-export interface ConceptDetails {
-  readonly id: string;
-  readonly title: string;
-  readonly text: string;
-}
-
-/** A topic with its concepts in order; it may have none. */
-export interface TopicDetails {
-  readonly id: string;
-  readonly title: string;
-  readonly concepts: readonly ConceptDetails[];
-}
-
-/** A notebook with its topics and concepts, as returned by GET /api/v1/notebooks/{id}. */
-export interface NotebookDetails extends Notebook {
-  /** Sum of the characters of every concept text (RNF-11). */
-  readonly characterCount: number;
-  readonly topics: readonly TopicDetails[];
-}
-
 /** A concept of a notebook about to be created (for example, confirmed from an import). */
 export interface NewConcept {
   readonly title: string;

@@ -194,6 +194,18 @@ export class AutosaveQueue {
     return !sameContent(this.local, this.confirmed.topics);
   }
 
+  /**
+   * The editor closes: sends what was waiting for a pause in the typing and keeps every unsaved change as a draft.
+   * Answers that arrive afterwards are ignored; the draft covers them (it is discarded when the server has it).
+   */
+  leave(): void {
+    this.flushDraft();
+    if (this.textTimer !== undefined) {
+      this.flush();
+    }
+    this.dispose();
+  }
+
   dispose(): void {
     this.disposed = true;
     this.clearTimers();

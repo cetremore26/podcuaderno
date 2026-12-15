@@ -2,9 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Alert } from '@/shared/components/Alert';
 import { Button } from '@/shared/components/Button';
+import { Dialog } from '@/shared/components/Dialog';
 import { TextField } from '@/shared/components/TextField';
 import { notebookTitleSchema, type NotebookTitleValues } from '../model/schemas';
-import { Dialog } from './Dialog';
 
 interface NotebookTitleDialogProps {
   readonly open: boolean;

@@ -386,6 +386,129 @@ dialog h2 {
   text-align: center;
 }
 
+/* Text only for screen readers (live regions). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Notebook editor (sketches B22 to B28). */
+.editor__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem var(--space);
+  padding-block: 0.5rem;
+  background: var(--color-background);
+}
+
+.save-status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-success);
+}
+
+.save-status--warning {
+  color: var(--color-danger);
+}
+
+.editor-outline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.editor-topic {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.editor-topic__header,
+.editor-concept__header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.editor-topic__header h2 {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.editor-concepts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor-concept {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.editor-concept__toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.editor-concept__arrow {
+  flex-shrink: 0;
+  width: 1.25rem;
+  color: var(--color-muted);
+}
+
+.editor-actions {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.editor-actions:hover {
+  border-color: var(--color-border);
+}
+
+.concept-panel {
+  padding: 0 0.75rem 0.75rem;
+}
+
 @media (min-width: 40rem) {
   h1 {
     font-size: 2rem;

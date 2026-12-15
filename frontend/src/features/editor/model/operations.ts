@@ -112,6 +112,11 @@ export function setSpokenText(
   return editConcept(topics, conceptId, { spokenText });
 }
 
+/** True when deleting the concept loses something written, so it is confirmed first (ADR-0015). */
+export function hasContent(concept: EditableConcept): boolean {
+  return concept.text.trim() !== '' || normalizeSpokenText(concept.spokenText) !== null;
+}
+
 export function deleteConcept(topics: Outline, conceptId: string): Outline {
   const found = findConcept(topics, conceptId);
   if (!found) {

@@ -12,7 +12,6 @@ vi.mock('../api/importApi', () => api);
 
 const notebooksApi = vi.hoisted(() => ({
   listNotebooks: vi.fn(),
-  getNotebook: vi.fn(),
   createNotebook: vi.fn(),
   renameNotebook: vi.fn(),
   deleteNotebook: vi.fn(),
