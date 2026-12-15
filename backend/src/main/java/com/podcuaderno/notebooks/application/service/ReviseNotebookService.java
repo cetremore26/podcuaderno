@@ -12,6 +12,7 @@ import com.podcuaderno.notebooks.domain.model.ConceptDraft;
 import com.podcuaderno.notebooks.domain.model.ConceptId;
 import com.podcuaderno.notebooks.domain.model.Notebook;
 import com.podcuaderno.notebooks.domain.model.NotebookRevision;
+import com.podcuaderno.notebooks.domain.model.SpokenText;
 import com.podcuaderno.notebooks.domain.model.Title;
 import com.podcuaderno.notebooks.domain.model.TopicDraft;
 import com.podcuaderno.notebooks.domain.model.TopicId;
@@ -66,6 +67,10 @@ class ReviseNotebookService implements ReviseNotebookUseCase {
     }
 
     private static ConceptDraft toDraft(ConceptDraftInput concept) {
-        return new ConceptDraft(new ConceptId(concept.id()), new Title(concept.title()), concept.text());
+        return new ConceptDraft(
+                new ConceptId(concept.id()),
+                new Title(concept.title()),
+                concept.text(),
+                SpokenText.of(concept.spokenText()));
     }
 }

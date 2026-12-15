@@ -6,6 +6,7 @@ import com.podcuaderno.notebooks.domain.model.Topic;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** A notebook with its topics and concepts in order, and the version the editor sends back (ADR-0015). */
 record NotebookDetailsResponse(
@@ -31,10 +32,16 @@ record NotebookDetailsResponse(
         }
     }
 
-    record ConceptResponse(UUID id, String title, String text) {
+    /** {@code spokenText} is {@code null} when the concept is listened to as written (HU-12). */
+    record ConceptResponse(
+            UUID id, String title, String text, @Nullable String spokenText) {
 
         static ConceptResponse from(Concept concept) {
-            return new ConceptResponse(concept.id().value(), concept.title().value(), concept.text());
+            return new ConceptResponse(
+                    concept.id().value(),
+                    concept.title().value(),
+                    concept.text(),
+                    concept.spokenText().valueOrNull());
         }
     }
 }

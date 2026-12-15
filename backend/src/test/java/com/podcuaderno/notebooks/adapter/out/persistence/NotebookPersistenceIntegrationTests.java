@@ -11,6 +11,7 @@ import com.podcuaderno.notebooks.domain.model.NewConcept;
 import com.podcuaderno.notebooks.domain.model.NewTopic;
 import com.podcuaderno.notebooks.domain.model.Notebook;
 import com.podcuaderno.notebooks.domain.model.NotebookId;
+import com.podcuaderno.notebooks.domain.model.SpokenText;
 import com.podcuaderno.notebooks.domain.model.Title;
 import com.podcuaderno.notebooks.domain.model.Topic;
 import com.podcuaderno.notebooks.domain.model.TopicId;
@@ -113,7 +114,7 @@ class NotebookPersistenceIntegrationTests {
     }
 
     private static Concept at(int position, Concept source) {
-        return new Concept(source.id(), position, source.title(), source.text());
+        return new Concept(source.id(), position, source.title(), source.text(), source.spokenText());
     }
 
     /** "topic: concept=text" lines in the stored order, to compare whole outlines. */
@@ -296,6 +297,34 @@ class NotebookPersistenceIntegrationTests {
 
         assertThat(outline(found)).containsExactly("Tema renombrado: Concepto renombrado=Texto nuevo.", "Vacío:");
         assertThat(found.topics().getFirst().concepts().getFirst().id()).isEqualTo(a1.id());
+    }
+
+    @Test
+    void theTextToListenIsStoredReadAndRemoved() {
+        Notebook stored = savedWithTopics(List.of(newTopic("A", "a1", "a2")));
+        Topic a = stored.topics().get(0);
+        Concept a1 = a.concepts().get(0);
+        Concept a2 = a.concepts().get(1);
+        String spokenTextOf = "select spoken_text from concepts where id = ?";
+
+        Notebook withSpokenText = saveWithTopics(
+                stored,
+                topic(0, a, new Concept(a1.id(), 0, a1.title(), a1.text(), SpokenText.of("Suena así.")), at(1, a2)));
+
+        assertThat(withSpokenText.topics().getFirst().concepts())
+                .extracting(Concept::spokenText)
+                .containsExactly(SpokenText.of("Suena así."), SpokenText.NONE);
+        assertThat(jdbc.queryForObject(spokenTextOf, String.class, a1.id().value()))
+                .isEqualTo("Suena así.");
+        assertThat(jdbc.queryForObject(spokenTextOf, String.class, a2.id().value()))
+                .isNull();
+
+        Notebook without = saveWithTopics(withSpokenText, topic(0, a, at(0, a1), at(1, a2)));
+
+        assertThat(without.topics().getFirst().concepts().getFirst().spokenText())
+                .isEqualTo(SpokenText.NONE);
+        assertThat(jdbc.queryForObject(spokenTextOf, String.class, a1.id().value()))
+                .isNull();
     }
 
     @Test

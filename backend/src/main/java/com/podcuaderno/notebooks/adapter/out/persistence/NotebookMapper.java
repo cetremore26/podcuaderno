@@ -5,6 +5,7 @@ import com.podcuaderno.notebooks.domain.model.Concept;
 import com.podcuaderno.notebooks.domain.model.ConceptId;
 import com.podcuaderno.notebooks.domain.model.Notebook;
 import com.podcuaderno.notebooks.domain.model.NotebookId;
+import com.podcuaderno.notebooks.domain.model.SpokenText;
 import com.podcuaderno.notebooks.domain.model.Title;
 import com.podcuaderno.notebooks.domain.model.Topic;
 import com.podcuaderno.notebooks.domain.model.TopicId;
@@ -52,7 +53,11 @@ final class NotebookMapper {
 
     private static Concept toDomain(ConceptJpaEntity entity) {
         return new Concept(
-                new ConceptId(entity.getId()), entity.getPosition(), new Title(entity.getTitle()), entity.getText());
+                new ConceptId(entity.getId()),
+                entity.getPosition(),
+                new Title(entity.getTitle()),
+                entity.getText(),
+                SpokenText.of(entity.getSpokenText()));
     }
 
     static NotebookSummary toSummary(NotebookSummaryView view) {
