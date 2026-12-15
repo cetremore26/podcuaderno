@@ -1,23 +1,20 @@
 package com.podcuaderno.notebooks.adapter.out.persistence;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderBy;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Persistable;
 
-/** Implements {@link Persistable} so saving a new notebook persists it with its children, without a select each. */
+/**
+ * The root row of a notebook. Topics and concepts are separate entities with explicit foreign keys, synchronised by id
+ * ({@link NotebookContentsSync}). Implements {@link Persistable} so saving a new notebook inserts it without a select.
+ */
 @Entity
 @Table(name = "notebooks")
 class NotebookJpaEntity implements Persistable<UUID> {
@@ -37,24 +34,22 @@ class NotebookJpaEntity implements Persistable<UUID> {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "notebook_id", nullable = false)
-    @OrderBy("position")
-    private List<TopicJpaEntity> topics = new ArrayList<>();
+    // Compared by the domain (ADR-0015); not JPA's @Version, which ignores changes to topics and concepts.
+    @Column(nullable = false)
+    private long version;
 
     @Transient
     private boolean newRow;
 
     protected NotebookJpaEntity() {}
 
-    NotebookJpaEntity(
-            UUID id, UUID ownerId, String title, Instant createdAt, Instant updatedAt, List<TopicJpaEntity> topics) {
+    NotebookJpaEntity(UUID id, UUID ownerId, String title, Instant createdAt, Instant updatedAt, long version) {
         this.id = id;
         this.ownerId = ownerId;
         this.title = title;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
-        this.topics = new ArrayList<>(topics);
+        this.version = version;
         this.newRow = true;
     }
 
@@ -69,9 +64,10 @@ class NotebookJpaEntity implements Persistable<UUID> {
         return newRow;
     }
 
-    void rename(String newTitle, Instant newUpdatedAt) {
+    void revise(String newTitle, Instant newUpdatedAt, long newVersion) {
         this.title = newTitle;
         this.updatedAt = newUpdatedAt;
+        this.version = newVersion;
     }
 
     @Override
@@ -95,7 +91,7 @@ class NotebookJpaEntity implements Persistable<UUID> {
         return updatedAt;
     }
 
-    List<TopicJpaEntity> getTopics() {
-        return topics;
+    long getVersion() {
+        return version;
     }
 }
