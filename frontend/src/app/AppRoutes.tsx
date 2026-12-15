@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router';
+import { AccountPage } from '@/features/account';
 import {
   CheckEmailPage,
   ForgotPasswordPage,
@@ -34,6 +35,7 @@ export function AppRoutes() {
           <Route path="cuadernos" element={<NotebooksPage />} />
           <Route path="cuadernos/importar" element={<ImportPage />} />
           <Route path="cuadernos/:notebookId" element={<NotebookEditorPage />} />
+          <Route path="mi-cuenta" element={<AccountPage />} />
         </Route>
         <Route path="politica-de-datos" element={<PrivacyPolicyPage />} />
         <Route path="*" element={<NotFoundPage />} />

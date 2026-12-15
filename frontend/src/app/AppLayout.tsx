@@ -35,7 +35,8 @@ function SessionAction() {
 
   if (session) {
     return (
-      <>
+      <div className="layout__session">
+        <Link to="/mi-cuenta">Mi cuenta</Link>
         <Button
           variant="secondary"
           disabled={logout.isPending}
@@ -66,7 +67,7 @@ function SessionAction() {
             </Button>
           </div>
         </Dialog>
-      </>
+      </div>
     );
   }
   return pathname === '/iniciar-sesion' ? (

@@ -90,9 +90,31 @@ a {
 
 .layout__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space);
+}
+
+/* "Mi cuenta" and "Cerrar sesión": when they do not fit next to the brand, the bar takes two lines (B29). */
+.layout__session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space);
+}
+
+.account-details {
+  margin: 0;
+}
+
+.account-details dt {
+  font-weight: 600;
+}
+
+.account-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .layout__brand {
