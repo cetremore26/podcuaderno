@@ -29,6 +29,19 @@ export class ResultsStore {
       .map((result) => result.row);
   }
 
+  /** Merges `patch` into the most recent row of `kind` whose `key` equals `value`. */
+  update(kind: ResultKind, key: string, value: Row[string], patch: Row): void {
+    const all = this.all();
+    for (let index = all.length - 1; index >= 0; index--) {
+      const result = all[index];
+      if (result.kind === kind && result.row[key] === value) {
+        all[index] = { kind, row: { ...result.row, ...patch } };
+        this.store.setItem(KEY, JSON.stringify(all));
+        return;
+      }
+    }
+  }
+
   clear(): void {
     this.store.removeItem(KEY);
   }

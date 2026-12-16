@@ -17,6 +17,11 @@ const files = [
   ['@diffusionstudio/piper-wasm/build/piper_phonemize.js', 'piper/piper_phonemize.js'],
   ['@diffusionstudio/piper-wasm/build/piper_phonemize.wasm', 'piper/piper_phonemize.wasm'],
   ['@diffusionstudio/piper-wasm/build/piper_phonemize.data', 'piper/piper_phonemize.data'],
+  // FFmpeg's AAC encoder in WebAssembly (LGPL-2.1+), served as its own worker file (no blob: URL).
+  [
+    '@mediabunny/aac-encoder/dist/bundles/mediabunny-aac-encoder.worker.js',
+    'mediabunny/mediabunny-aac-encoder.worker.js',
+  ],
 ];
 
 rmSync(target, { recursive: true, force: true });

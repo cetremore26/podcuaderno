@@ -45,6 +45,19 @@ export const licenseEntries: LicenseEntry[] = [
     note: 'Se distribuye sin modificar, como programa separado en su propio Worker. Código fuente: github.com/rhasspy/espeak-ng; pasos de compilación a WebAssembly: github.com/wide-video/piper-wasm.',
   },
   {
+    name: 'mediabunny 1.66.7',
+    use: 'Escritura del archivo MP4/M4B',
+    license: 'MPL-2.0',
+    link: 'https://github.com/Vanilagy/mediabunny',
+  },
+  {
+    name: '@mediabunny/aac-encoder 1.66.7 (FFmpeg)',
+    use: 'Codificador AAC de respaldo en WebAssembly, en su propio Worker (/vendor/mediabunny/)',
+    license: 'MPL-2.0; FFmpeg bajo LGPL-2.1-or-later',
+    link: 'https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder',
+    note: 'El código fuente de FFmpeg está en ffmpeg.org; el paquete documenta cómo se compiló.',
+  },
+  {
     name: 'Vite, TypeScript',
     use: 'Compilación de esta página',
     license: 'MIT / Apache-2.0',
