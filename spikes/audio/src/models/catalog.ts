@@ -13,7 +13,8 @@ export interface ModelFile {
   readonly bytes: number;
   /** SHA-256 of the file (the LFS object id on Hugging Face); MD5 from `voices.json` for reference. */
   readonly sha256: string;
-  readonly md5: string;
+  /** Only Piper publishes it (`voices.json`). */
+  readonly md5?: string;
 }
 
 export interface PiperVoice {

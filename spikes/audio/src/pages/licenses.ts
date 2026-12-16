@@ -26,6 +26,13 @@ export const licenseEntries: LicenseEntry[] = [
     note: 'Atribución de sharvard: dataset Sharvard (Aubanel, García Lecumberri y Cooke, Universidad de Edimburgo, CC BY 3.0) y modelo base hifi_tts_92 (Hi-Fi TTS, lectora 92, CC BY 4.0). Las versiones anteriores a noviembre de 2026 de estas voces derivaban de lessac (licencia solo de investigación) y no se usan.',
   },
   {
+    name: 'Supertonic 2 (supertone-oss-archive/supertonic-2, revisión 7edbcd0)',
+    use: 'Modelos de voz Supertonic 2 F1 y M1 (cuatro grafos ONNX y dos estilos de voz)',
+    license: 'BigScience OpenRAIL-M (2022-08-18)',
+    link: 'https://huggingface.co/supertone-oss-archive/supertonic-2/blob/7edbcd0bba8cd579100a353a9e0b2b49cad7c875/LICENSE',
+    note: 'Modelo de Supertone Inc. El audio es una voz generada por computador. Restricciones de uso del anexo A: entre otras, no se puede usar para infringir la ley, suplantar a personas, difundir información falsa para dañar ni publicar contenido sin aclarar que lo generó una máquina. El repositorio está archivado (solo lectura). El código de inferencia se adaptó del ejemplo web de supertone-inc/supertonic (MIT, Copyright (c) 2025 Supertone Inc.).',
+  },
+  {
     name: 'ONNX Runtime Web 1.31.1',
     use: 'Inferencia de los modelos de voz (WebAssembly)',
     license: 'MIT',
