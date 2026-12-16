@@ -44,7 +44,17 @@ export const RESULT_COLUMNS: Record<ResultKind, readonly string[]> = {
     'terminó',
     'guardado',
   ],
-  escucha: ['sesión', 'fecha', 'muestra', 'fragmento', 'calidad', 'entendí', 'voz'],
+  escucha: [
+    'sesión',
+    'fecha',
+    'muestra',
+    'fragmento',
+    'calidad',
+    'entendí',
+    'estudiaría_20_min',
+    'comentario',
+    'voz',
+  ],
 };
 
 export const RESULT_TITLES: Record<ResultKind, string> = {
