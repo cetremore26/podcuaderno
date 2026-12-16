@@ -6,6 +6,7 @@ import type {
   VoiceInfo,
   VoiceOptions,
 } from '../../ports/VoiceEngine';
+import { normalizeSpanish } from './spanishNormalizer';
 import type { SupertonicRequest, SupertonicResponse } from './supertonic.worker';
 
 /** Defaults of the official web example: 8 denoising steps and speed 1.05. */
@@ -66,7 +67,7 @@ export class SupertonicEngine implements VoiceEngine {
       {
         type: 'synth',
         id,
-        text,
+        text: normalizeSpanish(text),
         speed: SUPERTONIC_SPEED * (options.speed ?? 1),
         steps: SUPERTONIC_STEPS,
       },
