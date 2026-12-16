@@ -22,6 +22,11 @@ const files = [
     '@mediabunny/aac-encoder/dist/bundles/mediabunny-aac-encoder.worker.js',
     'mediabunny/mediabunny-aac-encoder.worker.js',
   ],
+  // LAME's MP3 encoder in WebAssembly (LGPL-2.0-or-later), also as its own worker file.
+  [
+    '@mediabunny/mp3-encoder/dist/bundles/mediabunny-mp3-encoder.worker.js',
+    'mediabunny/mediabunny-mp3-encoder.worker.js',
+  ],
 ];
 
 rmSync(target, { recursive: true, force: true });

@@ -58,6 +58,13 @@ export const licenseEntries: LicenseEntry[] = [
     note: 'El código fuente de FFmpeg está en ffmpeg.org; el paquete documenta cómo se compiló.',
   },
   {
+    name: '@mediabunny/mp3-encoder 1.66.7 (LAME 3.100)',
+    use: 'Codificador MP3 en WebAssembly, en su propio Worker (/vendor/mediabunny/)',
+    license: 'MPL-2.0; LAME bajo LGPL (Library GPL, versión 2)',
+    link: 'https://lame.sourceforge.io/',
+    note: 'Este programa usa LAME (lame.sourceforge.io), como pide su licencia.',
+  },
+  {
     name: 'Vite, TypeScript',
     use: 'Compilación de esta página',
     license: 'MIT / Apache-2.0',
