@@ -157,6 +157,57 @@ const ABBREVIATIONS: readonly (readonly [RegExp, string])[] = [
   [/\s\+\s/g, ' más '],
 ];
 
+const ORDINALS = [
+  '',
+  'primero',
+  'segundo',
+  'tercero',
+  'cuarto',
+  'quinto',
+  'sexto',
+  'séptimo',
+  'octavo',
+  'noveno',
+  'décimo',
+];
+const ROMAN_VALUES: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 };
+const ROMAN = /^(?=[IVXLC])C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/;
+/** Capitalized words that start a sentence or a title, never a king's name. */
+const NOT_A_NAME = new Set(['El', 'La', 'Los', 'Las', 'Un', 'Una', 'De', 'Del', 'En', 'Tema']);
+
+/** `XIX` → 19; `null` if it is not a well-formed Roman numeral up to 399. */
+export function romanToNumber(roman: string): number | null {
+  if (!ROMAN.test(roman)) return null;
+  let total = 0;
+  for (let index = 0; index < roman.length; index++) {
+    const value = ROMAN_VALUES[roman[index]];
+    const next = ROMAN_VALUES[roman[index + 1]] ?? 0;
+    total += value < next ? -value : value;
+  }
+  return total;
+}
+
+/**
+ * Roman numerals, which the acronym rule would spell letter by letter: «siglo XIX» → «siglo
+ * diecinueve», «título II» → «título dos» and «Fernando VII» → «Fernando séptimo» (a name takes
+ * the ordinal up to ten, then the cardinal).
+ */
+function romanNumerals(text: string): string {
+  return text
+    .replace(
+      /\b(siglos?|tomo|volumen|capítulo|título)\s+([IVXLC]+)\b/gi,
+      (match, word: string, roman: string) => {
+        const value = romanToNumber(roman);
+        return value === null ? match : `${word} ${numberToWords(value)}`;
+      },
+    )
+    .replace(/\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)\s+([IVX]+)\b/g, (match, name: string, roman: string) => {
+      const value = romanToNumber(roman);
+      if (value === null || NOT_A_NAME.has(name)) return match;
+      return `${name} ${value <= 10 ? ORDINALS[value] : numberToWords(value)}`;
+    });
+}
+
 export function normalizeSpanish(input: string): string {
   let text = input;
   for (const [pattern, replacement] of ABBREVIATIONS) text = text.replace(pattern, replacement);
@@ -168,6 +219,7 @@ export function normalizeSpanish(input: string): string {
     decimalToWords(integer, decimals),
   );
   text = text.replace(/\b\d+\b/g, (match) => numberToWords(Number(match)));
+  text = romanNumerals(text);
   text = text.replace(/\b[A-ZÑ]{2,6}\b/g, (match) =>
     SPOKEN_ACRONYMS.has(match) ? match : spell(match),
   );

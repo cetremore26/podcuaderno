@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeSpanish, numberToWords } from './spanishNormalizer';
+import { normalizeSpanish, numberToWords, romanToNumber } from './spanishNormalizer';
 
 describe('numberToWords', () => {
   it.each([
@@ -44,5 +44,33 @@ describe('normalizeSpanish', () => {
 
   it('separates letters and digits in formulas and reads the signs', () => {
     expect(normalizeSpanish('2 H2 + O2 → 2 H2O')).toBe('dos H dos más O dos → dos H dos O');
+  });
+
+  it('reads Roman numerals of kings and centuries instead of spelling them', () => {
+    expect(normalizeSpanish('aunque todavía reconocía al rey Fernando VII.')).toBe(
+      'aunque todavía reconocía al rey Fernando séptimo.',
+    );
+    expect(normalizeSpanish('Schleiden, Schwann y Virchow en el siglo XIX')).toBe(
+      'Schleiden, Schwann y Virchow en el siglo diecinueve',
+    );
+    expect(normalizeSpanish('el capítulo 1 del título II')).toBe('el capítulo uno del título dos');
+    expect(normalizeSpanish('Carlos I, Alfonso XIII y Juan Pablo II')).toBe(
+      'Carlos primero, Alfonso trece y Juan Pablo segundo',
+    );
+  });
+
+  it('leaves acronyms that only look like Roman numerals to the acronym rule', () => {
+    expect(normalizeSpanish('La CIA y el VIH.')).toBe('La ce i a y el uve i hache.');
+    expect(normalizeSpanish('El IVA')).toBe('El IVA');
+  });
+});
+
+describe('romanToNumber', () => {
+  it('converts well-formed numerals and rejects the rest', () => {
+    expect(romanToNumber('XIX')).toBe(19);
+    expect(romanToNumber('XIV')).toBe(14);
+    expect(romanToNumber('CCCXCIX')).toBe(399);
+    expect(romanToNumber('IIII')).toBeNull();
+    expect(romanToNumber('VX')).toBeNull();
   });
 });
