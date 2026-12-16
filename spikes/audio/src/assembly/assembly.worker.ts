@@ -6,6 +6,7 @@ import {
   type AssemblyStats,
   type ChapterAudio,
 } from './m4bAssembler';
+import { addChapters, opfsFile } from './m4bChapters';
 import { createOutputFile } from './opfsTarget';
 import { syntheticSpeech } from './syntheticSpeech';
 
@@ -23,7 +24,14 @@ export type AssemblyRequest = {
 
 export type AssemblyResponse =
   | { type: 'progress'; done: number; total: number; title: string }
-  | { type: 'done'; name: string; bytes: number; stats: AssemblyStats }
+  | {
+      type: 'done';
+      name: string;
+      bytes: number;
+      stats: AssemblyStats;
+      /** Seconds spent adding the chapters to the finished file. */
+      chaptersSeconds: number;
+    }
   | { type: 'error'; message: string };
 
 function reply(message: AssemblyResponse) {
@@ -54,8 +62,16 @@ async function memoryTest(request: AssemblyRequest) {
     chapters: syntheticChapters(request.minutes),
     onChapter: (index, title) => reply({ type: 'progress', done: index + 1, total, title }),
   });
-  const file = await handle.getFile();
-  reply({ type: 'done', name: request.name, bytes: file.size, stats });
+  const started = performance.now();
+  const file = await opfsFile(handle);
+  try {
+    await addChapters(file, stats.chapters, { variant: 'quicktime+nero' });
+  } finally {
+    file.close();
+  }
+  const chaptersSeconds = (performance.now() - started) / 1000;
+  const bytes = (await handle.getFile()).size;
+  reply({ type: 'done', name: request.name, bytes, stats, chaptersSeconds });
 }
 
 self.onmessage = async (event: MessageEvent<AssemblyRequest>) => {

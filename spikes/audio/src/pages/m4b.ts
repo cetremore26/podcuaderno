@@ -113,6 +113,8 @@ export async function runMemoryTest(
       stats: done instanceof Error ? null : done.stats,
       bytes: done instanceof Error ? 0 : done.bytes,
       totalSeconds,
+      chaptersSeconds: done instanceof Error ? undefined : done.chaptersSeconds,
+      chapterCount: done instanceof Error ? 0 : done.stats.chapters.length,
       usageBefore,
       usageAfter: await storageUsageMB(),
       memoryMB: peakMemory(memory),
@@ -227,7 +229,7 @@ export function renderM4b(main: HTMLElement): void {
     h(
       'p',
       { class: 'note' },
-      'Habla sintética determinista, con un capítulo cada 30 s. Si la pestaña se recarga sola, la próxima vez la página lo avisa en «Inicio».',
+      'Habla sintética determinista, con un capítulo cada 30 s (QuickTime y Nero). Si la pestaña se recarga sola, la próxima vez la página lo avisa en «Inicio».',
     ),
     h(
       'div',
