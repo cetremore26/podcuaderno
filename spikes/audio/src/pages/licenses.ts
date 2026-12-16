@@ -26,6 +26,14 @@ export const licenseEntries: LicenseEntry[] = [
     note: 'Atribución de sharvard: dataset Sharvard (Aubanel, García Lecumberri y Cooke, Universidad de Edimburgo, CC BY 3.0) y modelo base hifi_tts_92 (Hi-Fi TTS, lectora 92, CC BY 4.0). Las versiones anteriores a noviembre de 2026 de estas voces derivaban de lessac (licencia solo de investigación) y no se usan.',
   },
   {
+    name: 'Voces de la comunidad: angelina, victor y epachuko (Dancenteno en Hugging Face)',
+    use: 'Modelos de voz es_ES-angelina-e1199-medium (revisión 5190d9f), es_ES-victor-mejor_mos-medium (e330c39) y es_ES-epachuko-ultimo-medium (db1c99c)',
+    license:
+      'CC0 1.0; modelo base es_ES-davefx-medium (CC0); grabaciones de LibriVox en dominio público',
+    link: 'https://huggingface.co/Dancenteno',
+    note: 'Créditos: Karen Savage / LibriVox (angelina), Victor Villarraza / LibriVox (victor) y Epachuko / LibriVox (epachuko). Las publica una cuenta personal reciente (noviembre de 2026), sin código de entrenamiento y con transcripciones automáticas: la procedencia no se pudo verificar de forma independiente.',
+  },
+  {
     name: 'Supertonic 2 (supertone-oss-archive/supertonic-2, revisión 7edbcd0)',
     use: 'Modelos de voz Supertonic 2 (cuatro grafos ONNX) y los estilos de voz F1, M1, F3 y M3',
     license: 'BigScience OpenRAIL-M (2022-08-18)',

@@ -82,7 +82,11 @@ export class PiperEngine implements VoiceEngine {
           id,
           ids: sentence.ids,
           speakerId: this.voice.speaker?.id ?? null,
-          scales: [config.inference.noise_scale, lengthScale, config.inference.noise_w],
+          scales: [
+            this.voice.noiseScale ?? config.inference.noise_scale,
+            lengthScale,
+            config.inference.noise_w,
+          ],
         },
         id,
       );
