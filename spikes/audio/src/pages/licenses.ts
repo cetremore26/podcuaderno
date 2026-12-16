@@ -26,6 +26,20 @@ export const licenseEntries: LicenseEntry[] = [
     note: 'Atribución de sharvard: dataset Sharvard (Aubanel, García Lecumberri y Cooke, Universidad de Edimburgo, CC BY 3.0) y modelo base hifi_tts_92 (Hi-Fi TTS, lectora 92, CC BY 4.0). Las versiones anteriores a noviembre de 2026 de estas voces derivaban de lessac (licencia solo de investigación) y no se usan.',
   },
   {
+    name: 'Supertonic 2 (supertone-oss-archive/supertonic-2, revisión 7edbcd0)',
+    use: 'Modelos de voz Supertonic 2 (cuatro grafos ONNX) y los estilos de voz F1, M1, F3 y M3',
+    license: 'BigScience OpenRAIL-M (2022-08-18)',
+    link: 'https://huggingface.co/supertone-oss-archive/supertonic-2/blob/7edbcd0bba8cd579100a353a9e0b2b49cad7c875/LICENSE',
+    note: 'Modelo de Supertone Inc. El audio es una voz generada por computador. Restricciones de uso del anexo A: entre otras, no se puede usar para infringir la ley, suplantar a personas, difundir información falsa para dañar ni publicar contenido sin aclarar que lo generó una máquina. El repositorio está archivado (solo lectura). El código de inferencia se adaptó del ejemplo web de supertone-inc/supertonic (MIT, Copyright (c) 2025 Supertone Inc.).',
+  },
+  {
+    name: 'Supertonic 2 en int8 (csukuangfj2/sherpa-onnx-supertonic-tts-int8-2026-03-06, revisión 5dec589)',
+    use: 'El estimador vectorial y el vocoder cuantizados a int8 de las voces «Supertonic 2 F3 int8» y «M3 int8»',
+    license: 'BigScience OpenRAIL-M (es el mismo modelo de Supertone, cuantizado por sherpa-onnx)',
+    link: 'https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-tts-int8-2026-03-06/tree/5dec5897b86e2b293790eedb5e1f561a3295651f',
+    note: 'Lo publica el autor de sherpa-onnx (k2-fsa). Rigen las mismas restricciones de uso del anexo A que en Supertonic 2.',
+  },
+  {
     name: 'ONNX Runtime Web 1.31.1',
     use: 'Inferencia de los modelos de voz (WebAssembly)',
     license: 'MIT',
