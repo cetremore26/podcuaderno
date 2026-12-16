@@ -123,3 +123,21 @@ td {
 progress {
   width: 100%;
 }
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+label.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 400;
+  margin: 4px 0;
+}
+audio {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}

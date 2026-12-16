@@ -11,6 +11,8 @@
 
 Si se edita el texto, la prueba obliga a volver a cuadrar los 20 000 caracteres.
 
+`muestras-mos.md` tiene los 5 fragmentos fijos de la escucha a ciegas (plan §5.4), también originales: prosa simple, siglas y números, una pregunta y una exclamación, palabras en inglés y una definición larga. Cada uno dura de 15 a 25 s con las voces de Piper.
+
 ## Fonemas de referencia (`phoneme-fixtures.json`)
 
 El fonetizador del navegador (`piper_phonemize` de `@diffusionstudio/piper-wasm` 1.0.0) trae un espeak-ng más viejo que el de `piper-tts`, con el que se entrenaron las voces (Piper 1.5 o superior). Se comparó una vez, el 2026-12-15, contra `piper-tts` 1.9.1 en Docker (`python:3.12-slim`, `EspeakPhonemizer` + `phonemes_to_ids`, con el `phoneme_id_map` y los `vowel_clusters` de las voces en la revisión `58a8b94`):
