@@ -7,6 +7,7 @@ import {
   memoryFile,
   textSample,
   truncateUtf8,
+  variantFileName,
   type Chapter,
   type ChapterVariant,
 } from './m4bChapters';
@@ -118,6 +119,14 @@ describe('textSample', () => {
   it('cuts long titles without splitting a character', () => {
     const cut = truncateUtf8('aé', 2);
     expect(new TextDecoder().decode(cut)).toBe('a');
+  });
+});
+
+describe('variantFileName', () => {
+  it('names one file per chapter variant', () => {
+    expect(variantFileName('voz10-ald', 'quicktime+nero')).toBe('voz10-ald-qt-nero.m4a');
+    expect(variantFileName('voz10-ald', 'quicktime')).toBe('voz10-ald-qt.m4a');
+    expect(variantFileName('voz10-ald', 'nero')).toBe('voz10-ald-nero.m4a');
   });
 });
 

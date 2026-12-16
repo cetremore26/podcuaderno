@@ -1,72 +1,17 @@
+import { assemblyRow, peakMemory, type AssemblyOutcome } from '../bench/assemblyRow';
 import { MemorySampler } from '../bench/memory';
 import { formatDuration } from '../bench/metrics';
-import type { Row } from '../bench/resultsTable';
-import { summarizeUserAgent } from '../bench/userAgent';
 import type { AssemblyRequest, AssemblyResponse } from '../assembly/assembly.worker';
 import { saveOrShare } from '../assembly/delivery';
-import type { AssemblyStats } from '../assembly/m4bAssembler';
 import { listOutputFiles, removeOutputFiles, storageUsageMB } from '../assembly/opfsTarget';
+import { VOICES } from '../engines/registry';
 import { h } from '../ui/dom';
-import { deviceName, today } from '../ui/device';
 import { journal, results } from '../ui/state';
 import { keepScreenOn } from '../ui/wakeLock';
 import { runAllSteps } from './home';
+import { audiobookChapterCount, buildRealAudiobook } from './realAudiobook';
 
 export const MEMORY_TEST_MINUTES = [15, 30, 60, 90] as const;
-
-function round(value: number, digits = 2): number {
-  return Number(value.toFixed(digits));
-}
-
-function peakMemory(sampler: MemorySampler): number | null {
-  const peak = sampler.stop();
-  return peak.totalMB ?? peak.heapMB;
-}
-
-export interface AssemblyOutcome {
-  readonly row: Row;
-  readonly name: string;
-}
-
-/** Builds the results row of an assembly run (plan §5.3). */
-export function assemblyRow(params: {
-  test: string;
-  name: string;
-  stats: AssemblyStats | null;
-  bytes: number;
-  totalSeconds: number;
-  chaptersSeconds?: number;
-  chapterCount?: number;
-  usageBefore: number | null;
-  usageAfter: number | null;
-  memoryMB: number | null;
-  finished: string;
-}): Row {
-  const stats = params.stats;
-  return {
-    id: params.name,
-    dispositivo: deviceName() || 'sin nombre',
-    navegador: summarizeUserAgent(navigator.userAgent),
-    fecha: today(),
-    prueba: params.test,
-    códec: stats?.codec,
-    codificar_s: stats ? round(stats.generateSeconds + stats.encodeSeconds, 1) : null,
-    muxear_s: stats ? round(stats.muxSeconds, 2) : null,
-    capítulos_s: params.chaptersSeconds !== undefined ? round(params.chaptersSeconds, 2) : null,
-    total_s: round(params.totalSeconds, 1),
-    audio_min: stats ? round(stats.audioSeconds / 60, 1) : null,
-    x_tiempo_real: stats ? round(stats.audioSeconds / params.totalSeconds, 1) : null,
-    archivo_MB: params.bytes ? round(params.bytes / 1_048_576, 1) : null,
-    capítulos: params.chapterCount ?? 0,
-    opfs_uso_MB:
-      params.usageBefore !== null && params.usageAfter !== null
-        ? `${params.usageBefore} → ${params.usageAfter}`
-        : null,
-    heap_js_MB: params.memoryMB,
-    terminó: params.finished,
-    guardado: null,
-  };
-}
 
 /** Runs one synthetic memory test (15 to 90 minutes) in the assembly worker. */
 export async function runMemoryTest(
@@ -98,7 +43,7 @@ export async function runMemoryTest(
               message.done / message.total,
             );
           } else if (message.type === 'done') resolve(message);
-          else resolve(new Error(message.message));
+          else if (message.type === 'error') resolve(new Error(message.message));
         };
         worker.onerror = (event) =>
           resolve(new Error(event.message || 'El worker de armado falló'));
@@ -133,6 +78,15 @@ runAllSteps.push({
   label: 'Memoria: M4B de 60 min',
   run: async (log) => void (await runMemoryTest(60, { bitrate: 64_000, forceWasm: false }, log)),
 });
+runAllSteps.push({
+  label: 'M4B de 10 conceptos con la voz ald',
+  run: async (log) =>
+    void (await buildRealAudiobook(
+      'es_MX-ald-medium',
+      { bitrate: 64_000, forceWasm: false },
+      (text) => log(text),
+    )),
+});
 
 export function renderM4b(main: HTMLElement): void {
   const bitrate = h(
@@ -150,6 +104,13 @@ export function renderM4b(main: HTMLElement): void {
       'Automático (WebCodecs si el navegador lo tiene)',
     ),
     h('option', { value: 'wasm' }, 'Forzar el codificador WebAssembly'),
+  );
+  const voiceSelect = h(
+    'select',
+    { id: 'audiobook-voice' },
+    ...VOICES.map((voice, index) =>
+      h('option', { value: voice.id, selected: index === 0 }, voice.label),
+    ),
   );
   const progress = h('progress', { max: 1, value: 0, hidden: true });
   const status = h('p', { role: 'status', 'aria-live': 'polite' });
@@ -240,6 +201,22 @@ export function renderM4b(main: HTMLElement): void {
           status.textContent = `Memoria ${minutes} min: ${outcome.row.terminó}, ${outcome.row.archivo_MB} MB en ${outcome.row.total_s} s (${outcome.row.códec}).`;
         }),
       ),
+    ),
+    h('h2', {}, 'Audiolibro de 10 conceptos (voz real)'),
+    h(
+      'p',
+      { class: 'note' },
+      `Lee los 10 primeros conceptos del corpus (${audiobookChapterCount()} capítulos: los temas y los conceptos) con la voz elegida, con portada y metadatos, y deja tres archivos: capítulos QuickTime + Nero, solo QuickTime y solo Nero. La voz tiene que estar descargada en «Voz». Tarda de 1 a 5 minutos.`,
+    ),
+    h('label', { for: 'audiobook-voice' }, 'Voz'),
+    voiceSelect,
+    h(
+      'div',
+      { class: 'actions' },
+      button('Armar el M4B de 10 conceptos', async () => {
+        const outcome = await buildRealAudiobook(voiceSelect.value, options(), show);
+        status.textContent = `Listo: ${outcome.files.map((file) => `${file.name} (${(file.bytes / 1_048_576).toFixed(1)} MB)`).join(', ')} en ${outcome.rows[0].total_s} s. Ahora «Guardar o compartir» cada uno.`;
+      }),
     ),
     progress,
     status,

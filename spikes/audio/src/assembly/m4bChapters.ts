@@ -40,6 +40,11 @@ export interface ChapterOptions {
   readonly audiobook?: boolean;
 }
 
+/** File name of one chapter variant: `quicktime+nero` → `qt-nero`. */
+export function variantFileName(base: string, variant: ChapterVariant): string {
+  return `${base}-${variant.replace('quicktime', 'qt').replace('+', '-')}.m4a`;
+}
+
 /** `chpl` holds at most 255 chapters, each title at most 255 bytes. */
 export const MAX_NERO_CHAPTERS = 255;
 const MAX_NERO_TITLE_BYTES = 255;
