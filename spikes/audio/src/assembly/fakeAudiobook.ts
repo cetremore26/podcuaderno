@@ -1,4 +1,9 @@
-import { BufferTarget, EncodedAudioPacketSource, EncodedPacket } from 'mediabunny';
+import {
+  BufferTarget,
+  EncodedAudioPacketSource,
+  EncodedPacket,
+  type MetadataTags,
+} from 'mediabunny';
 import type { AacTrack } from './aacEncoder';
 import { audioSpecificConfig } from './audioSpecificConfig';
 import { assembleAudiobook, type ChapterMark } from './m4bAssembler';
@@ -50,12 +55,14 @@ export function fakeAacTrack(): AacTrack {
 
 export async function buildFake(
   seconds: number[],
+  metadata?: MetadataTags,
 ): Promise<{ bytes: Uint8Array; starts: number[]; chapters: ChapterMark[] }> {
   const target = new BufferTarget();
   const stats = await assembleAudiobook({
     target,
     track: fakeAacTrack(),
     inputRate: RATE,
+    metadata,
     chapters: seconds.map((length, index) => ({
       title: `Capítulo ${index + 1}`,
       samples: () => new Float32Array(Math.round(length * RATE)),
