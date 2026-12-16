@@ -1,11 +1,4 @@
-import {
-  AudioSample,
-  AudioSampleSource,
-  Mp3OutputFormat,
-  Output,
-  canEncodeAudio,
-  type Target,
-} from 'mediabunny';
+import { AudioSample, AudioSampleSource, Mp3OutputFormat, Output, type Target } from 'mediabunny';
 import { SPIKE_ARTIST } from './audiobookMetadata';
 import type { ChapterAudio } from './m4bAssembler';
 
@@ -14,9 +7,14 @@ const BLOCK = 4608;
 
 let wasmRegistered = false;
 
-/** The LAME-based MP3 encoder of @mediabunny/mp3-encoder, with its worker served as a site file. */
+/**
+ * The LAME-based MP3 encoder of @mediabunny/mp3-encoder, with its worker served as a site file.
+ * Always registered: Safari's WebCodecs says it encodes MP3 when asked with mediabunny's default
+ * probe (48 kHz stereo) but rejects 22 050 Hz mono, so skipping LAME there broke the MP3 path.
+ * A registered encoder wins over WebCodecs, so every browser uses the same encoder.
+ */
 export async function registerMp3Encoder(workerUrl?: string): Promise<void> {
-  if (wasmRegistered || (await canEncodeAudio('mp3'))) return;
+  if (wasmRegistered) return;
   if (workerUrl) {
     (globalThis as Record<symbol, unknown>)[Symbol.for('@mediabunny/mp3-encoder:workerUrl')] =
       workerUrl;
