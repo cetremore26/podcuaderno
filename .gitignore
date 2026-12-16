@@ -42,3 +42,9 @@ Thumbs.db
 *.wav
 playwright-report/
 test-results/
+
+# ---- Spikes (temporary technical tests, ADR-0006) ----
+spikes/*/node_modules/
+spikes/*/dist/
+spikes/*/public/vendor/
+spikes/*/.wrangler/
