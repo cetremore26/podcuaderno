@@ -13,6 +13,20 @@ describe('ResultsStore', () => {
     expect(results.list('voz')).toEqual([]);
   });
 
+  it('updates the most recent matching row only', () => {
+    const results = new ResultsStore(memoryStore());
+    results.add('m4b', { id: 'a', guardado: null });
+    results.add('m4b', { id: 'a', guardado: null });
+    results.add('voz', { id: 'a' });
+    results.update('m4b', 'id', 'a', { guardado: 'compartir' });
+    results.update('m4b', 'id', 'zzz', { guardado: 'nada' });
+    expect(results.list('m4b')).toEqual([
+      { id: 'a', guardado: null },
+      { id: 'a', guardado: 'compartir' },
+    ]);
+    expect(results.list('voz')).toEqual([{ id: 'a' }]);
+  });
+
   it('survives a corrupt history', () => {
     const store = memoryStore();
     store.setItem('spike-audio.results', 'no es json');
