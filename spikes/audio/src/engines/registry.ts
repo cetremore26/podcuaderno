@@ -1,5 +1,5 @@
 import { PIPER_VOICES, type ModelFile } from '../models/catalog';
-import { SUPERTONIC_FILES, SUPERTONIC_VOICES } from '../models/supertonic';
+import { SUPERTONIC_VOICES } from '../models/supertonic';
 import type { VoiceEngine } from '../ports/VoiceEngine';
 import { PiperEngine } from './piper/piperEngine';
 import { SupertonicEngine } from './supertonic/supertonicEngine';
@@ -35,7 +35,7 @@ export const VOICES: VoiceDefinition[] = [
     accent: voice.accent,
     engineName: 'Supertonic 2',
     revision: voice.revision,
-    files: [...Object.values(SUPERTONIC_FILES), voice.style],
+    files: [...Object.values(voice.model), voice.style],
     license: voice.license,
     attribution: voice.attribution,
     create: (threads: number) => new SupertonicEngine(voice, threads),

@@ -1,4 +1,4 @@
-import { SUPERTONIC_FILES, type SupertonicVoice } from '../../models/supertonic';
+import type { SupertonicVoice } from '../../models/supertonic';
 import type {
   AudioClip,
   EngineReport,
@@ -51,7 +51,7 @@ export class SupertonicEngine implements VoiceEngine {
     const ready = await this.request(
       {
         type: 'init',
-        files: { ...SUPERTONIC_FILES, style: this.voice.style },
+        files: { ...this.voice.model, style: this.voice.style },
         threads: this.threads,
       },
       0,
