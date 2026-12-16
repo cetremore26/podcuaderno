@@ -172,6 +172,9 @@ importers:
       '@mediabunny/aac-encoder':
         specifier: 1.66.7
         version: 1.66.7(mediabunny@1.66.7)
+      '@mediabunny/mp3-encoder':
+        specifier: 1.66.7
+        version: 1.66.7(mediabunny@1.66.7)
       mediabunny:
         specifier: 1.66.7
         version: 1.66.7
@@ -307,6 +310,11 @@ packages:
 
   '@mediabunny/aac-encoder@1.66.7':
     resolution: {integrity: sha512-hVhW2qgwUR8CVLjUtoPdog0okfWyHYF8gdsznb8aufaG8aw5Hv84b1ew0k/LO0tL8v0Z7mutm2sF9oLt+fehhw==}
+    peerDependencies:
+      mediabunny: ^1.0.0
+
+  '@mediabunny/mp3-encoder@1.66.7':
+    resolution: {integrity: sha512-nHzn5J/C5soSAyqcodZ8oUKy+BkuNq+05r48rg78LBS98HMA00/OQBVJFD8QliEtLjq54AQNoOeAcVIfX+mNWA==}
     peerDependencies:
       mediabunny: ^1.0.0
 
@@ -1178,6 +1186,10 @@ snapshots:
   '@keyv/serialize@1.1.1': {}
 
   '@mediabunny/aac-encoder@1.66.7(mediabunny@1.66.7)':
+    dependencies:
+      mediabunny: 1.66.7
+
+  '@mediabunny/mp3-encoder@1.66.7(mediabunny@1.66.7)':
     dependencies:
       mediabunny: 1.66.7
 

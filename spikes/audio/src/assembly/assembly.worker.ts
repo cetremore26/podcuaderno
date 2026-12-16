@@ -8,6 +8,7 @@ import {
 } from './m4bAssembler';
 import { audiobookTags, drawCover } from './audiobookMetadata';
 import { addChapters, opfsFile, variantFileName, type ChapterVariant } from './m4bChapters';
+import { encodeTopicMp3, registerMp3Encoder, topicFileName } from './mp3Topics';
 import { createOutputFile, outputDirectory } from './opfsTarget';
 import { syntheticSpeech } from './syntheticSpeech';
 
@@ -31,7 +32,15 @@ export type AssemblyRequest =
       variants: readonly ChapterVariant[];
     }
   | { type: 'speech-chapter'; title: string; samples: Float32Array }
-  | { type: 'speech-end' };
+  | { type: 'speech-end' }
+  /** MP3 path (contingency of R-08): `minutes` of synthetic speech split into `topics` files. */
+  | { type: 'mp3'; prefix: string; minutes: number; topics: number; bitrate: number };
+
+export interface Mp3File {
+  readonly name: string;
+  readonly bytes: number;
+  readonly audioSeconds: number;
+}
 
 export interface VariantFile {
   readonly variant: ChapterVariant;
@@ -57,6 +66,7 @@ export type AssemblyResponse =
       /** Bytes of the PNG cover, or 0 when the browser could not draw it. */
       coverBytes: number;
     }
+  | { type: 'mp3-done'; files: Mp3File[]; encodeSeconds: number; audioSeconds: number }
   | { type: 'error'; message: string };
 
 function reply(message: AssemblyResponse) {
@@ -164,12 +174,45 @@ async function speechAudiobook(request: Extract<AssemblyRequest, { type: 'speech
   reply({ type: 'speech-done', stats, files, coverBytes: cover?.length ?? 0 });
 }
 
+async function mp3Topics(request: Extract<AssemblyRequest, { type: 'mp3' }>) {
+  await registerMp3Encoder('/vendor/mediabunny/mediabunny-mp3-encoder.worker.js');
+  const perTopic = Math.round((request.minutes * 60) / request.topics / SYNTHETIC_CHAPTER_SECONDS);
+  const files: Mp3File[] = [];
+  let encodeSeconds = 0;
+  for (let number = 1; number <= request.topics; number++) {
+    const name = topicFileName(request.prefix, number);
+    const { handle, writable } = await createOutputFile(name);
+    const first = (number - 1) * perTopic;
+    const stats = await encodeTopicMp3({
+      target: opfsTarget(writable),
+      topic: {
+        number,
+        title: `Tema sintético ${number}`,
+        chapters: Array.from({ length: perTopic }, (_, index) => ({
+          title: `Capítulo sintético ${first + index + 1}`,
+          samples: () => syntheticSpeech(first + index, SYNTHETIC_CHAPTER_SECONDS, SYNTHETIC_RATE),
+        })),
+      },
+      album: `MP3 por tema (${request.minutes} min)`,
+      totalTopics: request.topics,
+      sampleRate: SYNTHETIC_RATE,
+      bitrate: request.bitrate,
+    });
+    encodeSeconds += stats.encodeSeconds;
+    files.push({ name, bytes: (await handle.getFile()).size, audioSeconds: stats.audioSeconds });
+    reply({ type: 'progress', done: number, total: request.topics, title: name });
+  }
+  const audioSeconds = files.reduce((sum, file) => sum + file.audioSeconds, 0);
+  reply({ type: 'mp3-done', files, encodeSeconds, audioSeconds });
+}
+
 const fail = (error: unknown) => reply({ type: 'error', message: String(error) });
 
 self.onmessage = (event: MessageEvent<AssemblyRequest>) => {
   const request = event.data;
   if (request.type === 'memory') memoryTest(request).catch(fail);
   else if (request.type === 'speech-start') speechAudiobook(request).catch(fail);
+  else if (request.type === 'mp3') mp3Topics(request).catch(fail);
   else if (request.type === 'speech-chapter') {
     const samples = request.samples;
     queue?.push({ title: request.title, samples: () => samples });

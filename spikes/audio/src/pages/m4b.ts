@@ -3,12 +3,14 @@ import { MemorySampler } from '../bench/memory';
 import { formatDuration } from '../bench/metrics';
 import type { AssemblyRequest, AssemblyResponse } from '../assembly/assembly.worker';
 import { saveOrShare } from '../assembly/delivery';
+import { mp3RowId } from '../assembly/mp3Topics';
 import { listOutputFiles, removeOutputFiles, storageUsageMB } from '../assembly/opfsTarget';
 import { VOICES } from '../engines/registry';
 import { h } from '../ui/dom';
 import { journal, results } from '../ui/state';
 import { keepScreenOn } from '../ui/wakeLock';
 import { runAllSteps } from './home';
+import { runMp3Test } from './mp3Test';
 import { audiobookChapterCount, buildRealAudiobook } from './realAudiobook';
 
 export const MEMORY_TEST_MINUTES = [15, 30, 60, 90] as const;
@@ -79,6 +81,10 @@ runAllSteps.push({
   run: async (log) => void (await runMemoryTest(60, { bitrate: 64_000, forceWasm: false }, log)),
 });
 runAllSteps.push({
+  label: 'MP3 por tema (60 min)',
+  run: async (log) => void (await runMp3Test(60, 10, log)),
+});
+runAllSteps.push({
   label: 'M4B de 10 conceptos con la voz ald',
   run: async (log) =>
     void (await buildRealAudiobook(
@@ -136,11 +142,16 @@ export function renderM4b(main: HTMLElement): void {
                   {
                     type: 'button',
                     onclick: async () => {
+                      const mp3 = file.name.endsWith('.mp3');
                       const downloadName = file.name.replace(/\.m4a$/, '.m4b');
-                      const how = await saveOrShare(file.name, downloadName).catch(
-                        (error) => `falló: ${String(error)}`,
-                      );
-                      results.update('m4b', 'id', file.name, { guardado: how });
+                      const how = await saveOrShare(
+                        file.name,
+                        downloadName,
+                        mp3 ? 'audio/mpeg' : 'audio/mp4',
+                      ).catch((error) => `falló: ${String(error)}`);
+                      results.update('m4b', 'id', mp3 ? mp3RowId(file.name) : file.name, {
+                        guardado: how,
+                      });
                       status.textContent = `${downloadName}: ${how}.`;
                     },
                   },
@@ -216,6 +227,20 @@ export function renderM4b(main: HTMLElement): void {
       button('Armar el M4B de 10 conceptos', async () => {
         const outcome = await buildRealAudiobook(voiceSelect.value, options(), show);
         status.textContent = `Listo: ${outcome.files.map((file) => `${file.name} (${(file.bytes / 1_048_576).toFixed(1)} MB)`).join(', ')} en ${outcome.rows[0].total_s} s. Ahora «Guardar o compartir» cada uno.`;
+      }),
+    ),
+    h('h2', {}, 'MP3 por tema (contingencia)'),
+    h(
+      'p',
+      { class: 'note' },
+      'Si el M4B no funciona en el iPhone: 60 min de habla sintética en 10 archivos MP3 (uno por tema, 64 kbps mono, con título, número de pista y álbum).',
+    ),
+    h(
+      'div',
+      { class: 'actions' },
+      button('MP3 por tema (60 min)', async () => {
+        const outcome = await runMp3Test(60, 10, show);
+        status.textContent = `MP3 60 min: ${outcome.row.terminó}, ${outcome.row.archivo_MB} MB en ${outcome.row.total_s} s.`;
       }),
     ),
     progress,
