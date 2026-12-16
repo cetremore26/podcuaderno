@@ -34,6 +34,7 @@ pnpm dlx wrangler@4.173.1 pages deploy dist --project-name podcuaderno-spikes --
 
 - **Inicio:** nombre del dispositivo, capacidades del navegador y «Ejecutar todo».
 - **Voz:** por cada voz, «Descargar» (verifica el SHA-256 y la guarda en Cache Storage), «Escuchar una muestra» (el primer concepto) y «Medir 20 000 caracteres» (todo el corpus, con 1 hilo o con hilos automáticos).
+- **M4B:** prueba de memoria de 15, 30, 60 y 90 min con habla sintética determinista (un capítulo cada 30 s), «Guardar o compartir» (hoja de compartir de iOS o descarga) y «Borrar archivos temporales». El AAC sale de WebCodecs (con el AudioSpecificConfig escrito a mano y 1024 muestras de silencio al inicio, por los errores 302253 y 328491 de WebKit) o, si el navegador no lo tiene, del codificador WebAssembly de FFmpeg; mediabunny lo escribe en OPFS con el `moov` al final.
 - **Resultados:** historial de este dispositivo (`localStorage`) y «Copiar como Markdown».
 - **Licencias:** atribuciones de terceros.
 
@@ -43,6 +44,7 @@ pnpm dlx wrangler@4.173.1 pages deploy dist --project-name podcuaderno-spikes --
 - `results/`: tablas que se pegan desde la página, una por dispositivo y fecha.
 - `src/bench/`: capacidades, registro de ejecuciones, tablas de resultados, métricas y el banco de voz.
 - `src/models/`: catálogo de voces con revisión fija y SHA-256, y la caché de modelos.
+- `src/assembly/`: AAC, OPFS, armado del MP4 con mediabunny y la prueba de memoria, en un Worker.
 - `src/engines/piper/`: fonemas → ids (`phonemes.ts`), cliente del fonetizador e inferencia con ONNX Runtime Web en un Worker.
 - `public/espeak/phonemizer.worker.js`: el Worker aislado de espeak-ng (GPL-3.0-or-later), que carga `piper_phonemize` sin modificarlo.
 - `src/pages/`, `src/ui/`: pantallas en DOM simple (sin React), textos en español.
