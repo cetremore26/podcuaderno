@@ -34,7 +34,8 @@ pnpm dlx wrangler@4.173.1 pages deploy dist --project-name podcuaderno-spikes --
 
 - **Inicio:** nombre del dispositivo, capacidades del navegador y «Ejecutar todo».
 - **Voz:** por cada voz, «Descargar» (verifica el SHA-256 y la guarda en Cache Storage), «Escuchar una muestra» (el primer concepto) y «Medir 20 000 caracteres» (todo el corpus, con 1 hilo o con hilos automáticos).
-- **M4B:** prueba de memoria de 15, 30, 60 y 90 min con habla sintética determinista (un capítulo cada 30 s), «Guardar o compartir» (hoja de compartir de iOS o descarga) y «Borrar archivos temporales». El AAC sale de WebCodecs (con el AudioSpecificConfig escrito a mano y 1024 muestras de silencio al inicio, por los errores 302253 y 328491 de WebKit) o, si el navegador no lo tiene, del codificador WebAssembly de FFmpeg; mediabunny lo escribe en OPFS con el `moov` al final.
+- **M4B:** prueba de memoria de 15, 30, 60 y 90 min con habla sintética determinista (un capítulo cada 30 s), «Guardar o compartir» (hoja de compartir de iOS o descarga) y «Borrar archivos temporales». El AAC sale de WebCodecs (con el AudioSpecificConfig escrito a mano y 1024 muestras de silencio al inicio, por los errores 302253 y 328491 de WebKit) o, si el navegador no lo tiene, del codificador WebAssembly de FFmpeg; mediabunny lo escribe en OPFS con el `moov` al final. Al terminar, se agregan los capítulos (QuickTime y Nero) al archivo ya escrito.
+- **M4B, audiolibro de 10 conceptos:** lee los 10 primeros conceptos (12 capítulos: 2 temas y 10 conceptos) con una voz descargada, con título, autor «Podcuaderno (spike)», género «Audiobook», `stik` de audiolibro y una portada PNG de 600 × 600 px dibujada en `OffscreenCanvas`. Deja tres archivos para comparar en BookPlayer y Apple Books: capítulos QuickTime + Nero (`-qt-nero`), solo QuickTime (`-qt`) y solo Nero (`-nero`).
 - **Resultados:** historial de este dispositivo (`localStorage`) y «Copiar como Markdown».
 - **Licencias:** atribuciones de terceros.
 
@@ -45,6 +46,7 @@ pnpm dlx wrangler@4.173.1 pages deploy dist --project-name podcuaderno-spikes --
 - `src/bench/`: capacidades, registro de ejecuciones, tablas de resultados, métricas y el banco de voz.
 - `src/models/`: catálogo de voces con revisión fija y SHA-256, y la caché de modelos.
 - `src/assembly/`: AAC, OPFS, armado del MP4 con mediabunny y la prueba de memoria, en un Worker.
+- `src/assembly/mp4Boxes.ts` y `m4bChapters.ts`: lectura y escritura de cajas ISO BMFF, y los capítulos que se agregan al archivo terminado. El audio no se mueve: donde estaba el `moov` va un `mdat` pequeño con los títulos y, detrás, el `moov` nuevo con la pista de texto, `tref/chap` y `udta/chpl`. Las cajas siguen el modelo de `ffmpeg -f ipod`.
 - `src/engines/piper/`: fonemas → ids (`phonemes.ts`), cliente del fonetizador e inferencia con ONNX Runtime Web en un Worker.
 - `public/espeak/phonemizer.worker.js`: el Worker aislado de espeak-ng (GPL-3.0-or-later), que carga `piper_phonemize` sin modificarlo.
 - `src/pages/`, `src/ui/`: pantallas en DOM simple (sin React), textos en español.
@@ -58,5 +60,8 @@ El inventario definitivo va a `docs/licencias.md` (sección del spike) en la ram
 | onnxruntime-web 1.31.1                     | Inferencia de las voces (WebAssembly sin JSEP)                                              | MIT                                                                              |
 | @diffusionstudio/piper-wasm 1.0.0          | piper-phonemize + espeak-ng en WebAssembly                                                  | MIT (envoltorio) + **GPL-3.0-or-later** (espeak-ng), aislado en su propio Worker |
 | Voces de Piper (revisión `58a8b94`)        | ald (Unlicense + CC0), davefx (CC0 + CC0), sharvard (CC BY 3.0 + CC BY 4.0, con atribución) | ver la pantalla «Licencias»                                                      |
+| mediabunny 1.66.7                          | Armado del MP4 y metadatos                                                                  | MPL-2.0                                                                          |
+| @mediabunny/aac-encoder 1.66.7             | AAC en WebAssembly cuando no hay WebCodecs (FFmpeg)                                         | MPL-2.0 (envoltorio) + LGPL-2.1-or-later (FFmpeg)                                |
+| mp4box 2.6.0                               | Lectura de MP4 en las pruebas (solo desarrollo)                                             | BSD-3-Clause                                                                     |
 | Vite, Vitest, TypeScript, ESLint, Prettier | Desarrollo                                                                                  | MIT / Apache-2.0                                                                 |
 | wrangler 4.173.1 (sin instalar)            | Despliegue                                                                                  | MIT o Apache-2.0                                                                 |

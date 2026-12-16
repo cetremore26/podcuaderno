@@ -6,24 +6,57 @@ import {
   type AssemblyStats,
   type ChapterAudio,
 } from './m4bAssembler';
-import { createOutputFile } from './opfsTarget';
+import { audiobookTags, drawCover } from './audiobookMetadata';
+import { addChapters, opfsFile, variantFileName, type ChapterVariant } from './m4bChapters';
+import { createOutputFile, outputDirectory } from './opfsTarget';
 import { syntheticSpeech } from './syntheticSpeech';
 
 export const SYNTHETIC_RATE = 22_050;
 /** 60 minutes in 120 chapters (plan §4.2, branch 4). */
 export const SYNTHETIC_CHAPTER_SECONDS = 30;
 
-export type AssemblyRequest = {
-  type: 'memory';
-  name: string;
-  minutes: number;
-  bitrate: number;
-  forceWasm: boolean;
-};
+export type AssemblyRequest =
+  | { type: 'memory'; name: string; minutes: number; bitrate: number; forceWasm: boolean }
+  /** Real speech: the page sends `speech-start`, one `speech-chapter` per segment and `speech-end`. */
+  | {
+      type: 'speech-start';
+      /** Base name; each variant is written as `<base>-<variant>.m4a`. */
+      base: string;
+      title: string;
+      /** Number of chapters the page will send, for the progress messages. */
+      total: number;
+      inputRate: number;
+      bitrate: number;
+      forceWasm: boolean;
+      variants: readonly ChapterVariant[];
+    }
+  | { type: 'speech-chapter'; title: string; samples: Float32Array }
+  | { type: 'speech-end' };
+
+export interface VariantFile {
+  readonly variant: ChapterVariant;
+  readonly name: string;
+  readonly bytes: number;
+  readonly chaptersSeconds: number;
+}
 
 export type AssemblyResponse =
   | { type: 'progress'; done: number; total: number; title: string }
-  | { type: 'done'; name: string; bytes: number; stats: AssemblyStats }
+  | {
+      type: 'done';
+      name: string;
+      bytes: number;
+      stats: AssemblyStats;
+      /** Seconds spent adding the chapters to the finished file. */
+      chaptersSeconds: number;
+    }
+  | {
+      type: 'speech-done';
+      stats: AssemblyStats;
+      files: VariantFile[];
+      /** Bytes of the PNG cover, or 0 when the browser could not draw it. */
+      coverBytes: number;
+    }
   | { type: 'error'; message: string };
 
 function reply(message: AssemblyResponse) {
@@ -40,7 +73,7 @@ function* syntheticChapters(minutes: number): Generator<ChapterAudio> {
   }
 }
 
-async function memoryTest(request: AssemblyRequest) {
+async function memoryTest(request: Extract<AssemblyRequest, { type: 'memory' }>) {
   const total = Math.round((request.minutes * 60) / SYNTHETIC_CHAPTER_SECONDS);
   const { handle, writable } = await createOutputFile(request.name);
   const track = await createAacTrack(SYNTHETIC_RATE, {
@@ -54,14 +87,91 @@ async function memoryTest(request: AssemblyRequest) {
     chapters: syntheticChapters(request.minutes),
     onChapter: (index, title) => reply({ type: 'progress', done: index + 1, total, title }),
   });
-  const file = await handle.getFile();
-  reply({ type: 'done', name: request.name, bytes: file.size, stats });
+  const started = performance.now();
+  const file = await opfsFile(handle);
+  try {
+    await addChapters(file, stats.chapters, { variant: 'quicktime+nero' });
+  } finally {
+    file.close();
+  }
+  const chaptersSeconds = (performance.now() - started) / 1000;
+  const bytes = (await handle.getFile()).size;
+  reply({ type: 'done', name: request.name, bytes, stats, chaptersSeconds });
 }
 
-self.onmessage = async (event: MessageEvent<AssemblyRequest>) => {
-  try {
-    await memoryTest(event.data);
-  } catch (error) {
-    reply({ type: 'error', message: String(error) });
+/** Chapters that arrive by message, consumed one at a time by the assembler. */
+class ChapterQueue implements AsyncIterable<ChapterAudio> {
+  private readonly items: (ChapterAudio | null)[] = [];
+  private waiting: (() => void) | null = null;
+
+  push(item: ChapterAudio | null) {
+    this.items.push(item);
+    this.waiting?.();
+    this.waiting = null;
   }
+
+  async *[Symbol.asyncIterator](): AsyncIterator<ChapterAudio> {
+    for (;;) {
+      if (this.items.length === 0) await new Promise<void>((resolve) => (this.waiting = resolve));
+      const item = this.items.shift();
+      if (!item) return;
+      yield item;
+    }
+  }
+}
+
+async function copyFile(from: FileSystemFileHandle, to: string): Promise<FileSystemFileHandle> {
+  const { handle, writable } = await createOutputFile(to);
+  await (await from.getFile()).stream().pipeTo(writable);
+  return handle;
+}
+
+let queue: ChapterQueue | null = null;
+
+async function speechAudiobook(request: Extract<AssemblyRequest, { type: 'speech-start' }>) {
+  queue = new ChapterQueue();
+  const cover = await drawCover(request.title).catch(() => undefined);
+  const baseName = `${request.base}.m4a`;
+  const { handle, writable } = await createOutputFile(baseName);
+  const track = await createAacTrack(request.inputRate, {
+    bitrate: request.bitrate,
+    forceWasm: request.forceWasm,
+  });
+  const stats = await assembleAudiobook({
+    target: opfsTarget(writable),
+    track,
+    inputRate: request.inputRate,
+    chapters: queue,
+    metadata: audiobookTags(request.title, cover),
+    onChapter: (index, title) =>
+      reply({ type: 'progress', done: index + 1, total: request.total, title }),
+  });
+  const files: VariantFile[] = [];
+  for (const variant of request.variants) {
+    const name = variantFileName(request.base, variant);
+    const copy = await copyFile(handle, name);
+    const started = performance.now();
+    const file = await opfsFile(copy);
+    try {
+      await addChapters(file, stats.chapters, { variant, audiobook: true });
+    } finally {
+      file.close();
+    }
+    const chaptersSeconds = (performance.now() - started) / 1000;
+    files.push({ variant, name, bytes: (await copy.getFile()).size, chaptersSeconds });
+  }
+  await (await outputDirectory()).removeEntry(baseName);
+  reply({ type: 'speech-done', stats, files, coverBytes: cover?.length ?? 0 });
+}
+
+const fail = (error: unknown) => reply({ type: 'error', message: String(error) });
+
+self.onmessage = (event: MessageEvent<AssemblyRequest>) => {
+  const request = event.data;
+  if (request.type === 'memory') memoryTest(request).catch(fail);
+  else if (request.type === 'speech-start') speechAudiobook(request).catch(fail);
+  else if (request.type === 'speech-chapter') {
+    const samples = request.samples;
+    queue?.push({ title: request.title, samples: () => samples });
+  } else queue?.push(null);
 };

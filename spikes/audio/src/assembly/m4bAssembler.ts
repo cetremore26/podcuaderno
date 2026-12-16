@@ -1,4 +1,4 @@
-import { Mp4OutputFormat, Output, StreamTarget, type Target } from 'mediabunny';
+import { Mp4OutputFormat, Output, StreamTarget, type MetadataTags, type Target } from 'mediabunny';
 import type { AacTrack } from './aacEncoder';
 import { LEADING_SILENCE_SAMPLES } from './aacEncoder';
 
@@ -36,12 +36,15 @@ export async function assembleAudiobook(params: {
   readonly inputRate: number;
   readonly chapters: AsyncIterable<ChapterAudio> | Iterable<ChapterAudio>;
   readonly onChapter?: (index: number, title: string) => void;
+  /** Title, author, album, genre and cover (`udta/meta/ilst`). */
+  readonly metadata?: MetadataTags;
 }): Promise<AssemblyStats> {
   const output = new Output({
     format: new Mp4OutputFormat({ fastStart: false }),
     target: params.target,
   });
   output.addAudioTrack(params.track.source);
+  if (params.metadata) output.setMetadataTags(params.metadata);
   await output.start();
   let generateSeconds = 0;
   let encodeSeconds = 0;
