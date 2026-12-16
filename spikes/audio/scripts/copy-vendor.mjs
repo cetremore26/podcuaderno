@@ -9,7 +9,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const target = join(root, 'public', 'vendor');
 
 /** [source inside node_modules, destination inside public/vendor] */
-const files = [];
+const files = [
+  // ONNX Runtime Web, plain WebAssembly build (no JSEP, no WebGPU): see plan §1.1.
+  ['onnxruntime-web/dist/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.mjs'],
+  ['onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'ort/ort-wasm-simd-threaded.wasm'],
+  // piper-phonemize + espeak-ng (GPL-3.0-or-later), used unmodified by public/espeak/phonemizer.worker.js.
+  ['@diffusionstudio/piper-wasm/build/piper_phonemize.js', 'piper/piper_phonemize.js'],
+  ['@diffusionstudio/piper-wasm/build/piper_phonemize.wasm', 'piper/piper_phonemize.wasm'],
+  ['@diffusionstudio/piper-wasm/build/piper_phonemize.data', 'piper/piper_phonemize.data'],
+];
 
 rmSync(target, { recursive: true, force: true });
 for (const [from, to] of files) {

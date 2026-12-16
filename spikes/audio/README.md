@@ -33,6 +33,7 @@ pnpm dlx wrangler@4.173.1 pages deploy dist --project-name podcuaderno-spikes --
 ## Pantallas
 
 - **Inicio:** nombre del dispositivo, capacidades del navegador y «Ejecutar todo».
+- **Voz:** por cada voz, «Descargar» (verifica el SHA-256 y la guarda en Cache Storage), «Escuchar una muestra» (el primer concepto) y «Medir 20 000 caracteres» (todo el corpus, con 1 hilo o con hilos automáticos).
 - **Resultados:** historial de este dispositivo (`localStorage`) y «Copiar como Markdown».
 - **Licencias:** atribuciones de terceros.
 
@@ -40,9 +41,20 @@ pnpm dlx wrangler@4.173.1 pages deploy dist --project-name podcuaderno-spikes --
 
 - `corpus/`: el cuaderno de 20 000 caracteres (ver su README).
 - `results/`: tablas que se pegan desde la página, una por dispositivo y fecha.
-- `src/bench/`: capacidades, registro de ejecuciones, tablas de resultados.
+- `src/bench/`: capacidades, registro de ejecuciones, tablas de resultados, métricas y el banco de voz.
+- `src/models/`: catálogo de voces con revisión fija y SHA-256, y la caché de modelos.
+- `src/engines/piper/`: fonemas → ids (`phonemes.ts`), cliente del fonetizador e inferencia con ONNX Runtime Web en un Worker.
+- `public/espeak/phonemizer.worker.js`: el Worker aislado de espeak-ng (GPL-3.0-or-later), que carga `piper_phonemize` sin modificarlo.
 - `src/pages/`, `src/ui/`: pantallas en DOM simple (sin React), textos en español.
 
 ## Licencias de terceros (provisional)
 
-El inventario definitivo va a `docs/licencias.md` (sección del spike) en la rama del ADR-0019. Por ahora solo hay dependencias de desarrollo (Vite, Vitest, TypeScript, ESLint y Prettier: MIT o Apache-2.0). `wrangler` 4.173.1 (MIT o Apache-2.0) solo se usa para desplegar, sin instalarlo.
+El inventario definitivo va a `docs/licencias.md` (sección del spike) en la rama del ADR-0019. Mientras tanto:
+
+| Dependencia                                | Uso                                                                                         | Licencia                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| onnxruntime-web 1.31.1                     | Inferencia de las voces (WebAssembly sin JSEP)                                              | MIT                                                                              |
+| @diffusionstudio/piper-wasm 1.0.0          | piper-phonemize + espeak-ng en WebAssembly                                                  | MIT (envoltorio) + **GPL-3.0-or-later** (espeak-ng), aislado en su propio Worker |
+| Voces de Piper (revisión `58a8b94`)        | ald (Unlicense + CC0), davefx (CC0 + CC0), sharvard (CC BY 3.0 + CC BY 4.0, con atribución) | ver la pantalla «Licencias»                                                      |
+| Vite, Vitest, TypeScript, ESLint, Prettier | Desarrollo                                                                                  | MIT / Apache-2.0                                                                 |
+| wrangler 4.173.1 (sin instalar)            | Despliegue                                                                                  | MIT o Apache-2.0                                                                 |

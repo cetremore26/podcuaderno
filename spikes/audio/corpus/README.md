@@ -10,3 +10,12 @@
 - **Subconjunto de HU-15:** los 10 primeros conceptos (los 6 del primer tema y los 4 primeros del segundo). Con los títulos de los 2 temas, el audiolibro tiene 12 capítulos.
 
 Si se edita el texto, la prueba obliga a volver a cuadrar los 20 000 caracteres.
+
+## Fonemas de referencia (`phoneme-fixtures.json`)
+
+El fonetizador del navegador (`piper_phonemize` de `@diffusionstudio/piper-wasm` 1.0.0) trae un espeak-ng más viejo que el de `piper-tts`, con el que se entrenaron las voces (Piper 1.5 o superior). Se comparó una vez, el 2026-12-15, contra `piper-tts` 1.9.1 en Docker (`python:3.12-slim`, `EspeakPhonemizer` + `phonemes_to_ids`, con el `phoneme_id_map` y los `vowel_clusters` de las voces en la revisión `58a8b94`):
+
+- **20 frases del corpus** (este archivo, que usa `src/engines/piper/phonemes.test.ts`): los ids coinciden en las 20.
+- **El corpus completo** (130 textos: títulos y conceptos, 281 oraciones), con las voces `es` y `es-419`: coinciden 277 oraciones. Las 4 restantes difieren en un solo símbolo: dos veces el acento de «reglas» (secundario en `piper-tts`, primario en el navegador) y dos veces la semivocal `ʲ` de «y» antes de una comilla («y «El Aleph»»).
+
+Las dos diferencias sistemáticas se corrigen en `phonemes.ts`: el navegador devuelve todas las oraciones juntas (se separan en cada `.`, `?` o `!` que no va seguido de espacio) y no escribe la `ʲ` que el espeak-ng nuevo pone después de una `i` seguida de vocal («tenía» → `tenˈiʲa`). Con eso, además, la duración de la muestra de `es_MX-ald-medium` en el navegador (28,4 s) coincide con la de `piper-tts` en Python (28,35 s) para el mismo texto.
