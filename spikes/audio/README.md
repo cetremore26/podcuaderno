@@ -37,8 +37,13 @@ pnpm dlx wrangler@4.173.1 pages deploy dist --project-name podcuaderno-spikes --
 - **M4B:** prueba de memoria de 15, 30, 60 y 90 min con habla sintética determinista (un capítulo cada 30 s), «Guardar o compartir» (hoja de compartir de iOS o descarga) y «Borrar archivos temporales». El AAC sale de WebCodecs (con el AudioSpecificConfig escrito a mano y 1024 muestras de silencio al inicio, por los errores 302253 y 328491 de WebKit) o, si el navegador no lo tiene, del codificador WebAssembly de FFmpeg; mediabunny lo escribe en OPFS con el `moov` al final. Al terminar, se agregan los capítulos (QuickTime y Nero) al archivo ya escrito.
 - **M4B, audiolibro de 10 conceptos:** lee los 10 primeros conceptos (12 capítulos: 2 temas y 10 conceptos) con una voz descargada, con título, autor «Podcuaderno (spike)», género «Audiobook», `stik` de audiolibro y una portada PNG de 600 × 600 px dibujada en `OffscreenCanvas`. Deja tres archivos para comparar en BookPlayer y Apple Books: capítulos QuickTime + Nero (`-qt-nero`), solo QuickTime (`-qt`) y solo Nero (`-nero`).
 - **M4B, MP3 por tema (contingencia de R-08):** 60 min de habla sintética en 10 archivos MP3, uno por tema (64 kbps mono, LAME en WebAssembly, ID3 con título, número de pista y álbum), escritos en OPFS.
+- **Escucha:** evaluación a ciegas de la calidad (MOS ACR de 1 a 5, «¿Entendiste todo?» y «¿Estudiarías 20 minutos seguidos con esta voz?»). «Preparar muestras» hace que las voces descargadas lean los 5 fragmentos de `corpus/muestras-mos.md` y los guarda en OPFS con códigos al azar; cada sesión tiene su propio orden al azar y la voz de cada código solo se ve en «Resultados». Se puede agregar una grabación propia como ancla (queda solo en el teléfono) y hacer sesiones de práctica, que no cuentan.
 - **Resultados:** historial de este dispositivo (`localStorage`) y «Copiar como Markdown».
 - **Licencias:** atribuciones de terceros.
+
+## Escucha con una sola persona
+
+El plan pedía tres personas (A, B y C). La evaluación la hace una sola persona, el usuario, así que la pantalla cuenta **sesiones** en lugar de personas: cada sesión vuelve a sortear el orden y los códigos de la última pregunta. Para que la evaluación siga siendo a ciegas, las sesiones se hacen en momentos distintos y sin mirar «Resultados» entre una y otra. Con una persona, el MOS sirve de orientación y no permite generalizar; el ADR-0018 lo dice.
 
 ## Estructura
 
@@ -50,6 +55,7 @@ pnpm dlx wrangler@4.173.1 pages deploy dist --project-name podcuaderno-spikes --
 - `src/assembly/mp4Boxes.ts` y `m4bChapters.ts`: lectura y escritura de cajas ISO BMFF, y los capítulos que se agregan al archivo terminado. El audio no se mueve: donde estaba el `moov` va un `mdat` pequeño con los títulos y, detrás, el `moov` nuevo con la pista de texto, `tref/chap` y `udta/chpl`. Las cajas siguen el modelo de `ffmpeg -f ipod`.
 - `src/engines/piper/`: fonemas → ids (`phonemes.ts`), cliente del fonetizador e inferencia con ONNX Runtime Web en un Worker.
 - `public/espeak/phonemizer.worker.js`: el Worker aislado de espeak-ng (GPL-3.0-or-later), que carga `piper_phonemize` sin modificarlo.
+- `src/listening/`: fragmentos, sorteo (Fisher–Yates con `crypto.getRandomValues`), sesiones y filas de la escucha a ciegas.
 - `src/pages/`, `src/ui/`: pantallas en DOM simple (sin React), textos en español.
 
 ## Licencias de terceros (provisional)
