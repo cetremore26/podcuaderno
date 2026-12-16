@@ -27,6 +27,8 @@ export interface PiperVoice {
   readonly config: ModelFile;
   /** Speaker of a multi-speaker model (`speaker_id_map`), if any. */
   readonly speaker?: { readonly name: string; readonly id: number };
+  /** Overrides `noise_scale` of the `.onnx.json` (less variation per phoneme, steadier voice). */
+  readonly noiseScale?: number;
   readonly license: string;
   readonly attribution?: string;
 }
@@ -55,6 +57,54 @@ const SHARVARD_LICENSE =
   'Dataset Sharvard (Universidad de Edimburgo), CC BY 3.0; modelo base hifi_tts_92, CC BY 4.0';
 const SHARVARD_ATTRIBUTION =
   'Voz «sharvard» de Piper: dataset Sharvard (Aubanel, García Lecumberri y Cooke, CC BY 3.0) y modelo base hifi_tts_92 (Hi-Fi TTS, CC BY 4.0).';
+
+/**
+ * Community voices fine-tuned from es_ES-davefx-medium (CC0) on LibriVox recordings (public
+ * domain), published under CC0 by the Hugging Face account «Dancenteno» in November 2026. That
+ * account is recent and personal and publishes no training code, so their origin rests on its
+ * word: they are here to be heard, not yet to ship.
+ */
+export const COMMUNITY_OWNER = 'Dancenteno';
+const COMMUNITY_LICENSE =
+  'CC0 1.0 (pesos y grabaciones de LibriVox en dominio público); modelo base davefx, CC0. Procedencia declarada por una cuenta personal reciente, sin código de entrenamiento';
+/** `noise_scale` values to compare with the 0.667 of the `.onnx.json`. */
+export const NOISE_SCALE_VARIANTS = [0.5, 0.333] as const;
+
+function communityVoices(voice: {
+  repo: string;
+  revision: string;
+  name: string;
+  label: string;
+  accent: string;
+  model: { bytes: number; sha256: string };
+  config: { bytes: number; sha256: string };
+  credit: string;
+  variants: boolean;
+}): PiperVoice[] {
+  const url = (file: string) =>
+    `https://huggingface.co/${COMMUNITY_OWNER}/${voice.repo}/resolve/${voice.revision}/${file}`;
+  const base: PiperVoice = {
+    id: voice.name,
+    engine: 'piper',
+    label: `${voice.label} (${voice.accent === 'España' ? 'España' : 'latina'})`,
+    accent: voice.accent,
+    revision: voice.revision,
+    model: { url: url(`${voice.name}.onnx`), ...voice.model },
+    config: { url: url(`${voice.name}.onnx.json`), ...voice.config },
+    license: COMMUNITY_LICENSE,
+    attribution: `Voz «${voice.label.replace('Piper ', '')}» de Piper, afinada desde davefx con grabaciones de ${voice.credit}, publicada por ${COMMUNITY_OWNER} en Hugging Face.`,
+  };
+  if (!voice.variants) return [base];
+  return [
+    base,
+    ...NOISE_SCALE_VARIANTS.map((noiseScale) => ({
+      ...base,
+      id: `${voice.name}-ns${String(noiseScale).replace('0.', '')}`,
+      label: `${base.label}, noise ${String(noiseScale).replace('.', ',')}`,
+      noiseScale,
+    })),
+  ];
+}
 
 export const PIPER_VOICES: readonly PiperVoice[] = [
   {
@@ -121,4 +171,55 @@ export const PIPER_VOICES: readonly PiperVoice[] = [
     license: SHARVARD_LICENSE,
     attribution: SHARVARD_ATTRIBUTION,
   },
+  ...communityVoices({
+    repo: 'piper-es-angelina',
+    revision: '5190d9fdc6518778e4d49d2a9973de524ee5a341',
+    name: 'es_ES-angelina-e1199-medium',
+    label: 'Piper angelina',
+    accent: 'latinoamericano (sesea)',
+    model: {
+      bytes: 63_516_051,
+      sha256: '45beb056e7c8fb1b206afa1fb3d21de09612050e610c2827a30a3a2ad7198c74',
+    },
+    config: {
+      bytes: 5_692,
+      sha256: 'd911519e36a2ba53a52f1959dd6fd855762111b013cfc8c985bbc72b8cdd5a9e',
+    },
+    credit: 'Karen Savage / LibriVox (Angelina)',
+    variants: true,
+  }),
+  ...communityVoices({
+    repo: 'piper-es-victor',
+    revision: 'e330c399163ac54ab28fc88ddcb0956dd924e79a',
+    name: 'es_ES-victor-mejor_mos-medium',
+    label: 'Piper victor',
+    accent: 'latinoamericano (sesea)',
+    model: {
+      bytes: 63_516_051,
+      sha256: '50eb1f9a30a4465b7e4a0bb5ff02308e8bbd1cd337a86c41f72b6083e8fdc6f1',
+    },
+    config: {
+      bytes: 6_237,
+      sha256: 'b2e4ca6a29d00704ae8faa971d0a2b2790c14389ada3e69be7fa1c0ac5cc9092',
+    },
+    credit: 'Victor Villarraza / LibriVox (Veinte mil leguas de viaje submarino)',
+    variants: true,
+  }),
+  ...communityVoices({
+    repo: 'piper-es-epachuko',
+    revision: 'db1c99c7d6de5fa3bef93b47ae9398251b27ab80',
+    name: 'es_ES-epachuko-ultimo-medium',
+    label: 'Piper epachuko',
+    accent: 'España',
+    model: {
+      bytes: 63_516_051,
+      sha256: '12d8ae6dedaf1fa49db9641a33e4f455a971259af8a21dbc05e750b795070961',
+    },
+    config: {
+      bytes: 6_242,
+      sha256: '4ca114d8b429d92c672d53a7d3d2155aab02e8397b4cff6bbbf69c41f6d950f8',
+    },
+    credit: 'Epachuko / LibriVox (El conde de Montecristo, volumen 1)',
+    variants: false,
+  }),
 ];
