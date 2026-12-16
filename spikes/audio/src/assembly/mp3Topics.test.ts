@@ -1,7 +1,13 @@
 import { ALL_FORMATS, BufferSource, BufferTarget, Input, MP3 } from 'mediabunny';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SPIKE_ARTIST } from './audiobookMetadata';
-import { encodeTopicMp3, registerMp3Encoder, topicFileName, topicTags } from './mp3Topics';
+import {
+  encodeTopicMp3,
+  mp3RowId,
+  registerMp3Encoder,
+  topicFileName,
+  topicTags,
+} from './mp3Topics';
 import { syntheticSpeech } from './syntheticSpeech';
 
 const RATE = 22_050;
@@ -19,7 +25,8 @@ describe('topicTags and topicFileName', () => {
       trackNumber: 3,
       tracksTotal: 10,
     });
-    expect(topicFileName('mp3', 3)).toBe('mp3-tema-03.mp3');
+    expect(topicFileName('mp3-60', 3)).toBe('mp3-60-tema-03.mp3');
+    expect(mp3RowId('mp3-60-tema-03.mp3')).toBe('mp3-60');
   });
 });
 

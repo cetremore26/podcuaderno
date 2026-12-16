@@ -99,3 +99,8 @@ export async function encodeTopicMp3(params: {
 export function topicFileName(prefix: string, number: number): string {
   return `${prefix}-tema-${String(number).padStart(2, '0')}.mp3`;
 }
+
+/** The id of the results row of an MP3 file (`mp3-60-tema-03.mp3` → `mp3-60`). */
+export function mp3RowId(fileName: string): string {
+  return fileName.replace(/-tema-\d+\.mp3$/, '');
+}
