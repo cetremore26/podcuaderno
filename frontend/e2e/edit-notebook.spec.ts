@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './support/csp';
 import { logIn, registerVerifiedStudent } from './support/accounts';
 import { needsStack } from './support/mailpit';
 import { importFixtureNotebook } from './support/notebooks';
