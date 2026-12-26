@@ -24,3 +24,10 @@ describe('decimalToWords', () => {
     expect(decimalToWords('2', '00')).toBe('dos coma cero cero');
   });
 });
+
+describe('decimalToWords with long decimals', () => {
+  it('reads more than two decimals digit by digit', () => {
+    expect(decimalToWords('3', '1416')).toBe('tres coma uno cuatro uno seis');
+    expect(decimalToWords('0', '005')).toBe('cero coma cero cero cinco');
+  });
+});

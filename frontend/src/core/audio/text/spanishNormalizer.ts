@@ -4,6 +4,7 @@
  * (ADR-0018); the pronunciation dictionary (HU-13) covers the rest.
  */
 import { decimalToWords, numberToWords } from './numberToWords';
+import { respell } from './respellings';
 
 const LETTERS: Record<string, string> = {
   A: 'a',
@@ -110,17 +111,26 @@ function romanNumerals(text: string): string {
     });
 }
 
-export function normalizeSpanish(input: string): string {
-  let text = input;
-  for (const [pattern, replacement] of ABBREVIATIONS) text = text.replace(pattern, replacement);
-  // Letters glued to digits in formulas (H2O, CO2): read them apart.
-  text = text.replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2');
-  // 2.500.000 → 2500000; 3,5 → «tres coma cinco»; then whole numbers.
-  text = text.replace(/\b\d{1,3}(?:\.\d{3})+\b/g, (match) => match.replaceAll('.', ''));
+/** Numbers with signs, ranges and decimals; dates, times and ordinals are already words. */
+function numbers(input: string): string {
+  // 2.500.000 → 2500000; then a dot between digits is a decimal point (4.2 → 4,2).
+  let text = input.replace(/\b\d{1,3}(?:\.\d{3})+\b/g, (match) => match.replaceAll('.', ''));
+  text = text.replace(/(?<![\d.,])(\d+)\.(\d+)(?![.,]?\d)/g, '$1,$2');
+  // 1969-1970 → «1969 a 1970»; a sign before a number is «menos».
+  text = text.replace(/(\d)\s?[-–]\s?(?=\d)/g, '$1 a ');
+  text = text.replace(/(^|[\s(])[-−–](?=\d)/g, '$1menos ');
   text = text.replace(/\b(\d+),(\d+)\b/g, (_, integer: string, decimals: string) =>
     decimalToWords(integer, decimals),
   );
-  text = text.replace(/\b\d+\b/g, (match) => numberToWords(Number(match)));
+  return text.replace(/\b\d+\b/g, (match) => numberToWords(Number(match)));
+}
+
+export function normalizeSpanish(input: string): string {
+  let text = respell(input);
+  for (const [pattern, replacement] of ABBREVIATIONS) text = text.replace(pattern, replacement);
+  // Letters glued to digits in formulas (H2O, CO2): read them apart.
+  text = text.replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2');
+  text = numbers(text);
   text = romanNumerals(text);
   text = text.replace(/\b[A-ZÑ]{2,6}\b/g, (match) =>
     SPOKEN_ACRONYMS.has(match) ? match : spell(match),

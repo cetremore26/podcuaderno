@@ -91,3 +91,40 @@ describe('romanToNumber', () => {
     expect(romanToNumber('VX')).toBeNull();
   });
 });
+
+describe('normalizeSpanish fixes from the listening of the spike (ADR-0018)', () => {
+  it('respells anglicisms and names before the acronym rule', () => {
+    expect(normalizeSpanish('Usamos GIT y el feedback del equipo.')).toBe(
+      'Usamos Guit y el fídbak del equipo.',
+    );
+    expect(normalizeSpanish('Lucía cumplió el deadline.')).toBe('Lucíya cumplió el dédlain.');
+  });
+
+  it('reads years as cardinal numbers, also in ranges', () => {
+    expect(normalizeSpanish('Llegaron a la Luna en 1969.')).toBe(
+      'Llegaron a la Luna en mil novecientos sesenta y nueve.',
+    );
+    expect(normalizeSpanish('Entre 1969-1972 y de 1939 – 1945.')).toBe(
+      'Entre mil novecientos sesenta y nueve a mil novecientos setenta y dos y de mil novecientos treinta y nueve a mil novecientos cuarenta y cinco.',
+    );
+  });
+
+  it('reads decimals with a comma or a point, and percentages', () => {
+    expect(normalizeSpanish('La economía cayó un 4,2 %.')).toBe(
+      'La economía cayó un cuatro coma dos por ciento.',
+    );
+    expect(normalizeSpanish('Subió 4.2% y pi vale 3,1416.')).toBe(
+      'Subió cuatro coma dos por ciento y pi vale tres coma uno cuatro uno seis.',
+    );
+    expect(normalizeSpanish('La versión 2.1.3 en 2024.')).toBe(
+      'La versión dos.uno.tres en dos mil veinticuatro.',
+    );
+  });
+
+  it('reads the minus sign of negative numbers', () => {
+    expect(normalizeSpanish('Bajó a -4,2 % y a −3 (−1).')).toBe(
+      'Bajó a menos cuatro coma dos por ciento y a menos tres (menos uno).',
+    );
+    expect(normalizeSpanish('-5 grados')).toBe('menos cinco grados');
+  });
+});

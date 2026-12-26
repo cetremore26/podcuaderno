@@ -91,10 +91,18 @@ export function numberToWords(value: number): string {
   return parts.join(' ');
 }
 
-/** Decimal part read digit by digit when it starts with zeros: «0,05» → «cero coma cero cinco». */
+/**
+ * Decimals as they are said: «3,5» → «tres coma cinco»; leading zeros one by one («0,05» → «cero
+ * coma cero cinco»); and more than two decimals digit by digit («3,1416» → «tres coma uno cuatro
+ * uno seis»), which is how a long figure is read aloud.
+ */
 export function decimalToWords(integer: string, decimals: string): string {
+  const whole = numberToWords(Number(integer));
+  if (decimals.length > 2) {
+    return `${whole} coma ${[...decimals].map((digit) => numberToWords(Number(digit))).join(' ')}`;
+  }
   const zeros = /^0*/.exec(decimals)![0].length;
   const rest = decimals.slice(zeros);
   const tail = [...Array(zeros).fill('cero'), ...(rest ? [numberToWords(Number(rest))] : [])];
-  return `${numberToWords(Number(integer))} coma ${tail.join(' ')}`;
+  return `${whole} coma ${tail.join(' ')}`;
 }
