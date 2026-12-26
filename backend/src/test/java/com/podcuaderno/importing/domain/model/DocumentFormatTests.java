@@ -15,14 +15,16 @@ class DocumentFormatTests {
         "notas.md, MARKDOWN",
         "Notas.Md, MARKDOWN",
         "notas.markdown, MARKDOWN",
-        "notas.MARKDOWN, MARKDOWN"
+        "notas.MARKDOWN, MARKDOWN",
+        "notas.docx, DOCX",
+        "NOTAS.DOCX, DOCX"
     })
     void theExtensionGivesTheFormat(String fileName, DocumentFormat format) {
         assertThat(DocumentFormat.fromFileName(fileName)).contains(format);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"notas.pdf", "notas.docx", "notas", "", "md", "notas.txt.exe"})
+    @ValueSource(strings = {"notas.pdf", "notas.doc", "notas.docm", "notas.odt", "notas", "", "md", "notas.txt.exe"})
     void otherExtensionsAreNotSupported(String fileName) {
         assertThat(DocumentFormat.fromFileName(fileName)).isEmpty();
     }

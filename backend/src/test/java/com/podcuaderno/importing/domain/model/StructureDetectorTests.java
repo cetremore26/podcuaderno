@@ -248,6 +248,18 @@ class StructureDetectorTests {
     }
 
     @Test
+    void theTitleTheDocumentDeclaresComesBeforeTheFileName() {
+        RawDocument titled = new RawDocument(List.of(h1("Tema"), p("Texto")), List.of(), "  Bases\nde datos ");
+
+        assertThat(StructureDetector.detect(titled, "apuntes_final_v2.docx").suggestedTitle())
+                .isEqualTo("Bases de datos");
+        assertThat(StructureDetector.detect(new RawDocument(List.of(p("Texto")), List.of(), "x".repeat(200)))
+                        .suggestedTitle())
+                .hasSize(150)
+                .endsWith("…");
+    }
+
+    @Test
     void omittedElementsAreReported() {
         List<OmittedElement> omitted = List.of(
                 new OmittedElement(OmittedElementKind.CODE_BLOCK, 2), new OmittedElement(OmittedElementKind.TABLE, 1));

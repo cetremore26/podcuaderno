@@ -37,6 +37,7 @@ dependencies {
     implementation(libs.springdoc.webmvc.ui)
     implementation(libs.commonmark) // Markdown import (ADR-0013)
     implementation(libs.commonmark.gfm.tables) // Markdown import (ADR-0013)
+    implementation(libs.poi.ooxml) // Word import (ADR-0020)
     runtimeOnly("org.postgresql:postgresql")
     runtimeOnly(libs.bouncycastle.bcprov) // Argon2id password hashing (ADR-0009)
 

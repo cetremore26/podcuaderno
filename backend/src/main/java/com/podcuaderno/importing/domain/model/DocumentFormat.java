@@ -6,11 +6,13 @@ import java.util.Optional;
 /** Formats that can be imported. The browser MIME type is never used: only the extension (ADR-0013). */
 public enum DocumentFormat {
     PLAIN_TEXT,
-    MARKDOWN;
+    MARKDOWN,
+    /** Word 2007 or later (ADR-0020); {@code .doc} and other Word formats are not supported. */
+    DOCX;
 
     private static final int MAX_HEADING_INDENT = 3;
 
-    /** {@code .txt} is plain text; {@code .md} and {@code .markdown} are Markdown; anything else is empty. */
+    /** {@code .txt} is plain text, {@code .md} and {@code .markdown} are Markdown and {@code .docx} is Word. */
     public static Optional<DocumentFormat> fromFileName(String fileName) {
         String name = fileName.toLowerCase(Locale.ROOT);
         if (name.endsWith(".txt")) {
@@ -18,6 +20,9 @@ public enum DocumentFormat {
         }
         if (name.endsWith(".md") || name.endsWith(".markdown")) {
             return Optional.of(MARKDOWN);
+        }
+        if (name.endsWith(".docx")) {
+            return Optional.of(DOCX);
         }
         return Optional.empty();
     }

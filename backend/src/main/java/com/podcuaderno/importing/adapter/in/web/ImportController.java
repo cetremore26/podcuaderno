@@ -20,7 +20,9 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/v1/imports")
 @Tag(
         name = "Imports",
-        description = "Preview of pasted text or uploaded .txt and .md files (HU-07, HU-09). Nothing is stored.")
+        description = "Preview of pasted text or uploaded .txt, .md and .docx files (HU-07, HU-08, HU-09)."
+                + " Nothing is stored. A .docx that is not a Word document answers 422 unreadable-file, and one with"
+                + " a password 422 protected-file (ADR-0020).")
 class ImportController {
 
     private final ImportDocumentUseCase importDocument;
@@ -31,8 +33,13 @@ class ImportController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
-            summary = "Preview the structure of an uploaded .txt or .md file",
-            description = "Files over 5 MB answer 413. Code blocks, tables, images and HTML are omitted and counted.")
+            summary = "Preview the structure of an uploaded .txt, .md or .docx file",
+            description = "The extension gives the format; other extensions, .doc included, answer 422"
+                    + " unsupported-file-type. Files over 5 MB answer 413. In Word, Heading 1 and Heading 2 (or their"
+                    + " outline levels) are topics and concepts and the Title style is the suggested title. Code"
+                    + " blocks, tables, images, HTML, text boxes, equations, footnotes and the table of contents are"
+                    + " omitted and counted. A .docx that is not a Word document answers 422 unreadable-file, and one"
+                    + " with a password 422 protected-file.")
     ImportPreviewResponse importFile(@RequestPart("file") MultipartFile file) throws IOException {
         String name = Objects.requireNonNullElse(file.getOriginalFilename(), "");
         return ImportPreviewResponse.from(importDocument.importFile(new ImportFileCommand(name, file.getBytes())));

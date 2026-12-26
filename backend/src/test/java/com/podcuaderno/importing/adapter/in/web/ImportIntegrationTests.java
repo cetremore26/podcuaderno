@@ -4,13 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import com.podcuaderno.IntegrationTest;
+import com.podcuaderno.importing.adapter.out.document.DocxFixtures;
 import com.podcuaderno.shared.adapter.in.web.TestAccessTokens;
 import com.podcuaderno.shared.domain.UserId;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
@@ -40,12 +45,65 @@ class ImportIntegrationTests {
     }
 
     private MvcTestResult upload(String name, String content) {
+        return upload(name, content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private MvcTestResult upload(String name, byte[] content) {
         return mvc.post()
                 .uri("/api/v1/imports")
                 .header(HttpHeaders.AUTHORIZATION, token())
                 .multipart()
-                .file(new MockMultipartFile("file", name, null, content.getBytes(StandardCharsets.UTF_8)))
+                .file(new MockMultipartFile("file", name, null, content))
                 .exchange();
+    }
+
+    @Test
+    void aWordDocumentIsPreviewedWithItsHeadingsAndTitle() throws Exception {
+        byte[] word = DocxFixtures.docx(DocxFixtures.styled("Ttulo", "Bases de datos")
+                + DocxFixtures.styled("Ttulo1", "Modelo relacional")
+                + DocxFixtures.styled("Ttulo2", "Tablas")
+                + DocxFixtures.p("Filas y columnas.")
+                + "<w:tbl><w:tr><w:tc>" + DocxFixtures.p("Celda") + "</w:tc></w:tr></w:tbl>");
+
+        MvcTestResult result = upload("apuntes_final_v2.docx", word);
+
+        assertThat(result).hasStatusOk();
+        String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat((String) JsonPath.read(body, "$.suggestedTitle")).isEqualTo("Bases de datos");
+        assertThat((String) JsonPath.read(body, "$.structure")).isEqualTo("HEADINGS");
+        assertThat((Integer) JsonPath.read(body, "$.topicCount")).isEqualTo(1);
+        assertThat((Integer) JsonPath.read(body, "$.conceptCount")).isEqualTo(1);
+        assertThat((String) JsonPath.read(body, "$.omitted[0].kind")).isEqualTo("TABLE");
+    }
+
+    static Stream<Arguments> invalidWordFiles() {
+        return Stream.of(
+                Arguments.of("a PNG", new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n'}, "unreadable-file"),
+                Arguments.of("an old .doc", DocxFixtures.oldWord(), "unreadable-file"),
+                Arguments.of("a ZIP without Word", DocxFixtures.zipWith("hola.txt", "Hola"), "unreadable-file"),
+                Arguments.of(
+                        "a document with a password",
+                        DocxFixtures.encrypted(DocxFixtures.docx(DocxFixtures.p("Secreto")), "candado"),
+                        "protected-file"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidWordFiles")
+    void anInvalidWordFileIsRejectedWith422AndNever500(String description, byte[] content, String code) {
+        assertThat(upload("clase-3.docx", content))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo(code);
+    }
+
+    @Test
+    void anOldWordExtensionIsNotSupported() {
+        assertThat(upload("clase-3.doc", DocxFixtures.oldWord()))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("unsupported-file-type");
     }
 
     @Test
@@ -103,7 +161,10 @@ class ImportIntegrationTests {
 
     @Test
     void theOpenApiDocumentDescribesTheImportEndpoint() {
-        assertThat(mvc.get().uri("/v3/api-docs")).hasStatusOk().bodyText().contains("/api/v1/imports");
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("/api/v1/imports", ".docx", "protected-file");
     }
 
     /**
