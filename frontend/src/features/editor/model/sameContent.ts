@@ -1,4 +1,4 @@
-import { normalizeSpokenText } from './textToListen';
+import { normalizeSpokenText } from '@/core/audio/script/textToListen';
 import type { EditableConcept, EditableTopic, Outline } from './types';
 
 /**

@@ -3,17 +3,6 @@ import { concept, topic } from '@/test/outlines';
 import { firstWords, fitTitle } from './firstWords';
 import { newId } from './newId';
 import { normalizeOutline, sameContent } from './sameContent';
-import { normalizeSpokenText, textToListen } from './textToListen';
-
-describe('textToListen', () => {
-  it('listens to the text to listen to when there is one, and to the text otherwise', () => {
-    expect(textToListen({ text: 'SQL', spokenText: 'ese cu ele' })).toBe('ese cu ele');
-    expect(textToListen({ text: 'SQL', spokenText: '   ' })).toBe('SQL');
-    expect(textToListen({ text: 'SQL', spokenText: null })).toBe('SQL');
-    expect(normalizeSpokenText('  pe ka ')).toBe('pe ka');
-    expect(normalizeSpokenText('')).toBeNull();
-  });
-});
 
 describe('firstWords', () => {
   it('proposes the first six words without the closing punctuation (HU-09)', () => {

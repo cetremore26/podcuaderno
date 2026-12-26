@@ -7,7 +7,7 @@ import { TextField } from '@/shared/components/TextField';
 import { firstWords } from '../model/firstWords';
 import { UNTITLED_CONCEPT } from '../model/limits';
 import { nameSchema, type NameValues } from '../model/schemas';
-import { normalizeSpokenText } from '../model/textToListen';
+import { normalizeSpokenText } from '@/core/audio/script/textToListen';
 import type { EditableConcept } from '../model/types';
 
 /** Words of the text after the cursor that name the new concept: the rule HU-09 uses for imported paragraphs. */

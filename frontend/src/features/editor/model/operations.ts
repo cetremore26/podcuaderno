@@ -1,6 +1,6 @@
 import { isHighSurrogate, isLowSurrogate } from './firstWords';
 import { UNTITLED_CONCEPT, UNTITLED_TOPIC } from './limits';
-import { normalizeSpokenText, textToListen } from './textToListen';
+import { normalizeSpokenText, textToListen } from '@/core/audio/script/textToListen';
 import type { EditableConcept, EditableTopic, Outline } from './types';
 
 // Editing operations of HU-11 and HU-12 (ADR-0015). Each one returns a new outline and never changes its input;
