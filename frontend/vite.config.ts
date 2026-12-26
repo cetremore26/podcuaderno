@@ -37,7 +37,14 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx', 'src/test/**'],
+      // Code that only runs in ONNX Runtime or as a worker entry (sonar-project.properties).
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/main.tsx',
+        'src/test/**',
+        'src/core/audio/adapters/supertonic/supertonicRuntime.ts',
+        'src/**/*.worker.ts',
+      ],
     },
   },
 });
