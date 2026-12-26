@@ -23,6 +23,18 @@ const isolation = {
 export default defineConfig({
   server: { headers: isolation },
   preview: { headers: all },
-  worker: { format: 'es' },
+  worker: {
+    format: 'es',
+    rolldownOptions: {
+      output: {
+        // mediabunny in a chunk of its own: otherwise the lazy LAME and AAC encoder chunks import it
+        // from the worker's entry file, and Safari on iOS loads that file a second time as a module,
+        // so the encoder is registered in a copy of mediabunny that never encodes.
+        codeSplitting: {
+          groups: [{ name: 'mediabunny', test: /[\\/]node_modules[\\/]mediabunny[\\/]/ }],
+        },
+      },
+    },
+  },
   build: { target: 'es2023', chunkSizeWarningLimit: 2048 },
 });
