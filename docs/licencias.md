@@ -35,15 +35,17 @@ Solo se listan las dependencias directas. Las versiones exactas están en `backe
 | dnd-kit (`@dnd-kit/core`, `sortable`, `utilities`) | Reordenar temas y conceptos (ADR-0016) | MIT | Sí |
 | Vite y Vitest | Compilación y pruebas (solo desarrollo) | MIT | Sí |
 | Playwright | Pruebas de extremo a extremo (solo desarrollo) | Apache-2.0 | Sí |
+| onnxruntime-web 1.31.1 | Voz del cuaderno en WebAssembly (HU-16, ADR-0021); sus archivos `.wasm` se copian a `public/vendor/` al compilar | MIT | Sí |
+| Dependencias de onnxruntime-web: onnxruntime-common y platform (MIT), flatbuffers y long (Apache-2.0), protobufjs (BSD-3-Clause), guid-typescript (ISC) | Las trae onnxruntime-web | MIT, Apache-2.0, BSD-3-Clause e ISC | Sí |
 
 ## Motor de voz y audiolibro (navegador)
 
-Decididos en [ADR-0018](adr/0018-voz-en-el-navegador.md) y [ADR-0019](adr/0019-armado-del-m4b-en-el-navegador.md). Hoy viven en `spikes/audio` y pasan a `frontend/` con HU-16 y HU-19; en ese PR se fijan las versiones en `frontend/pnpm-lock.yaml`.
+Decididos en [ADR-0018](adr/0018-voz-en-el-navegador.md) y [ADR-0019](adr/0019-armado-del-m4b-en-el-navegador.md). onnxruntime-web y el código adaptado de Supertonic ya están **en uso** en `frontend/` (HU-16, ADR-0021); el resto vive en `spikes/audio` y pasa a `frontend/` con HU-17 y HU-19, que fijan sus versiones en `frontend/pnpm-lock.yaml`. `@diffusionstudio/piper-wasm` queda pendiente de HU-17 y del ADR de la licencia: una prueba de arquitectura impide que entre al build antes (R-14).
 
 | Dependencia | Uso | Licencia | Uso comercial | Obligaciones |
 |---|---|---|---|---|
-| onnxruntime-web 1.31.1 | Inferencia de las voces en WebAssembly | MIT | Sí | Aviso de copyright. |
-| Código de inferencia de Supertonic | Adaptado del ejemplo web de `supertone-inc/supertonic` | MIT | Sí | Aviso de copyright de Supertone Inc. en los archivos adaptados. |
+| onnxruntime-web 1.31.1 (en uso) | Inferencia de las voces en WebAssembly | MIT | Sí | Aviso de copyright. |
+| Código de inferencia de Supertonic (en uso) | Adaptado del ejemplo web de `supertone-inc/supertonic` | MIT | Sí | Aviso de copyright y de permiso de Supertone Inc. en los archivos adaptados (`frontend/src/core/audio/adapters/supertonic/`). |
 | `@diffusionstudio/piper-wasm` 1.0.0 | Texto a fonemas de la voz opcional davefx, en su propio Worker | MIT (envoltorio y piper-phonemize) + **GPL-3.0-or-later** (espeak-ng) | Sí, cumpliendo la GPL | Solo se carga con davefx. Publicar la atribución, el texto de la GPL y el código fuente correspondiente de espeak-ng (riesgo R-14). |
 | mediabunny 1.66.7 | Armado del MP4/M4B y metadatos | MPL-2.0 | Sí | Publicar el código fuente de los archivos de mediabunny modificados (hoy ninguno). |
 | `@mediabunny/aac-encoder` 1.66.7 | AAC en WebAssembly cuando el navegador no tiene WebCodecs | MPL-2.0 (envoltorio) + LGPL-2.1-or-later (FFmpeg) | Sí, cumpliendo la LGPL | Se carga aparte y solo si hace falta. Atribución, texto de la LGPL y enlace al código fuente de FFmpeg (R-14). |
