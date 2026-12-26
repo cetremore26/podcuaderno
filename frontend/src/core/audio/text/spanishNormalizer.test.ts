@@ -44,7 +44,7 @@ describe('normalizeSpanish', () => {
   });
 
   it('separates letters and digits in formulas and reads the signs', () => {
-    expect(normalizeSpanish('2 H2 + O2 → 2 H2O')).toBe('dos H dos más O dos → dos H dos O');
+    expect(normalizeSpanish('2 H2 + O2 → 2 H2O')).toBe('dos H dos más O dos produce dos H dos O');
   });
 
   it('reads Roman numerals of kings and centuries instead of spelling them', () => {
@@ -126,5 +126,79 @@ describe('normalizeSpanish fixes from the listening of the spike (ADR-0018)', ()
       'Bajó a menos cuatro coma dos por ciento y a menos tres (menos uno).',
     );
     expect(normalizeSpanish('-5 grados')).toBe('menos cinco grados');
+  });
+});
+
+describe('normalizeSpanish of what study notes often contain', () => {
+  it('reads dates as day, month and year', () => {
+    expect(normalizeSpanish('Examen el 15/03/2024 y entrega el 1-4-2025.')).toBe(
+      'Examen el quince de marzo de dos mil veinticuatro y entrega el primero de abril de dos mil veinticinco.',
+    );
+    expect(normalizeSpanish('Desde 2024-12-26.')).toBe(
+      'Desde veintiséis de diciembre de dos mil veinticuatro.',
+    );
+    expect(normalizeSpanish('El 32/01/2024 y el 10/13/2024')).toBe(
+      'El treinta y dos/uno/dos mil veinticuatro y el diez/trece/dos mil veinticuatro',
+    );
+    expect(normalizeSpanish('El 00/01/2024')).toBe('El cero/uno/dos mil veinticuatro');
+  });
+
+  it('reads times', () => {
+    expect(normalizeSpanish('De 8:00 h a 14:30, o a la 1:05 y a las 21:15.')).toBe(
+      'De ocho en punto a catorce y treinta, o a la una y cinco y a las veintiuna y quince.',
+    );
+  });
+
+  it('reads ordinals with their gender', () => {
+    expect(
+      normalizeSpanish('El 1.º y la 2.ª fila; el 1.er puesto; el 3er día; la 10.ª; el 12.º'),
+    ).toBe('El primero y la segunda fila; el primer puesto; el tercer día; la décima; el doce');
+    expect(normalizeSpanish('El 0.º')).toBe('El cero');
+  });
+
+  it('reads pesos, dollars and the number sign', () => {
+    expect(normalizeSpanish('Cuesta $ 5.000, US$ 20 o $1.')).toBe(
+      'Cuesta cinco mil pesos, veinte dólares o un peso.',
+    );
+    expect(normalizeSpanish('La ley N.º 30 y el Nº 4.')).toBe(
+      'La ley número treinta y el número cuatro.',
+    );
+  });
+
+  it('reads eras and versus, keeping the period that ends a sentence', () => {
+    expect(normalizeSpanish('Del 300 a. C. al 1500 d.C. Luego vino otra era.')).toBe(
+      'Del trescientos antes de Cristo al mil quinientos después de Cristo. Luego vino otra era.',
+    );
+    expect(normalizeSpanish('Nació en el 63 a. C. y murió en el 14 d. C.')).toBe(
+      'Nació en el sesenta y tres antes de Cristo y murió en el catorce después de Cristo.',
+    );
+    expect(normalizeSpanish('Roma vs. Cartago')).toBe('Roma versus Cartago');
+  });
+
+  it('reads units in singular and plural', () => {
+    expect(normalizeSpanish('Mide 1 cm, 2,5 mm y 1 km; pesa 10 mg; caben 1 ml y 5 mL.')).toBe(
+      'Mide un centímetro, dos coma cinco milímetros y un kilómetro; pesa diez miligramos; caben un mililitro y cinco mililitros.',
+    );
+    expect(normalizeSpanish('Pesa 3 GB, 1 MB; dura 1 h y 45 min; 1 min.')).toBe(
+      'Pesa tres gigabytes, un megabyte; dura una hora y cuarenta y cinco minutos; un minuto.',
+    );
+    expect(
+      normalizeSpanish('A 1 km/h, 1 kg, 1 °C, 98 °F, 1 °F, 1 °, un ángulo de 90° y 1 %.'),
+    ).toBe(
+      'A un kilómetro por hora, un kilogramo, un grado Celsius, noventa y ocho grados Fahrenheit, un grado Fahrenheit, un grado, un ángulo de noventa grados y uno por ciento.',
+    );
+  });
+
+  it('reads the signs of comparisons and formulas', () => {
+    expect(normalizeSpanish('x ≥ 2, y ≤ 3, a ≠ b, 5 ± 1, 3 × 4, 2x3, a < b y c > d')).toBe(
+      'x mayor o igual que dos, y menor o igual que tres, a distinto de b, cinco más o menos uno, tres por cuatro, dos por tres, a menor que b y c mayor que d',
+    );
+    expect(normalizeSpanish('a × b')).toBe('a por b');
+  });
+
+  it('says «enlace» instead of reading a web address', () => {
+    expect(normalizeSpanish('Lee https://example.com/a?b=1. También www.example.org, y ya.')).toBe(
+      'Lee enlace. También enlace, y ya.',
+    );
   });
 });

@@ -43,22 +43,143 @@ function spell(acronym: string): string {
   return [...acronym].map((letter) => LETTERS[letter]).join(' ');
 }
 
+/** A period that also ends the sentence stays unless a lowercase word follows. */
+const KEEPS_PERIOD = '(?!\\s+[a-záéíóúñ])';
+
+function abbreviation(pattern: string, words: string): (readonly [RegExp, string])[] {
+  return [
+    [new RegExp(`${pattern}(?=\\s+[a-záéíóúñ])`, 'g'), words],
+    [new RegExp(`${pattern}${KEEPS_PERIOD}`, 'g'), `${words}.`],
+  ];
+}
+
 const ABBREVIATIONS: readonly (readonly [RegExp, string])[] = [
   [/\bp\. ?ej\./g, 'por ejemplo'],
-  [/\betc\.(?=\s+[a-záéíóúñ])/g, 'etcétera'],
-  [/\betc\./g, 'etcétera.'],
+  ...abbreviation('\\betc\\.', 'etcétera'),
+  ...abbreviation('\\ba\\. ?C\\.', 'antes de Cristo'),
+  ...abbreviation('\\bd\\. ?C\\.', 'después de Cristo'),
+  [/\bvs\.? /g, 'versus '],
+  [/\b[Nn]\.? ?º ?/g, 'número '],
   [/\bDra\./g, 'doctora'],
   [/\bDr\./g, 'doctor'],
   [/\bSra\./g, 'señora'],
   [/\bSr\./g, 'señor'],
-  [/\bkm\/h\b/g, 'kilómetros por hora'],
-  [/°C\b/g, ' grados Celsius'],
-  [/(\d)\s?km\b/g, '$1 kilómetros'],
-  [/(\d)\s?kg\b/g, '$1 kilogramos'],
-  [/(\d)\s?%/g, '$1 por ciento'],
+];
+
+/** Units after a number: the singular, with its article, for exactly one. */
+const UNITS: readonly (readonly [string, string, string])[] = [
+  ['km/h', 'un kilómetro por hora', 'kilómetros por hora'],
+  ['km', 'un kilómetro', 'kilómetros'],
+  ['kg', 'un kilogramo', 'kilogramos'],
+  ['cm', 'un centímetro', 'centímetros'],
+  ['mm', 'un milímetro', 'milímetros'],
+  ['mg', 'un miligramo', 'miligramos'],
+  ['ml', 'un mililitro', 'mililitros'],
+  ['mL', 'un mililitro', 'mililitros'],
+  ['MB', 'un megabyte', 'megabytes'],
+  ['GB', 'un gigabyte', 'gigabytes'],
+  ['min', 'un minuto', 'minutos'],
+  ['h', 'una hora', 'horas'],
+  ['°C', 'un grado Celsius', 'grados Celsius'],
+  ['°F', 'un grado Fahrenheit', 'grados Fahrenheit'],
+  ['°', 'un grado', 'grados'],
+  ['%', 'uno por ciento', 'por ciento'],
+];
+
+function units(input: string): string {
+  let text = input;
+  for (const [symbol, one, many] of UNITS) {
+    const escaped = symbol.replace(/[/%]/g, '\\$&');
+    const end = /\w$/.test(symbol) ? '\\b' : '';
+    text = text.replace(
+      new RegExp(`(\\d+(?:[.,]\\d+)*)\\s?${escaped}${end}`, 'g'),
+      (_, amount: string) => (amount === '1' ? one : `${amount} ${many}`),
+    );
+  }
+  return text;
+}
+
+/** Signs of formulas and comparisons, read only between spaces or numbers. */
+const SIGNS: readonly (readonly [RegExp, string])[] = [
+  [/\s*≥\s*/g, ' mayor o igual que '],
+  [/\s*≤\s*/g, ' menor o igual que '],
+  [/\s*≠\s*/g, ' distinto de '],
+  [/\s*±\s*/g, ' más o menos '],
+  [/\s*→\s*/g, ' produce '],
+  [/(\d)\s*[×x]\s*(?=\d)/g, '$1 por '],
+  [/\s×\s/g, ' por '],
+  [/\s<\s/g, ' menor que '],
+  [/\s>\s/g, ' mayor que '],
   [/\s=\s/g, ' igual a '],
   [/\s\+\s/g, ' más '],
 ];
+
+const MONTHS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+function dateToWords(match: string, day: string, month: string, year: string): string {
+  const dayValue = Number(day);
+  const monthValue = Number(month);
+  if (dayValue < 1 || dayValue > 31 || monthValue < 1 || monthValue > 12) return match;
+  const dayWords = dayValue === 1 ? 'primero' : numberToWords(dayValue);
+  return `${dayWords} de ${MONTHS[monthValue - 1]} de ${numberToWords(Number(year))}`;
+}
+
+/** 15/03/2024, 15-03-2024 and 2024-03-15 → «quince de marzo de dos mil veinticuatro». */
+function dates(text: string): string {
+  return text
+    .replace(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/g, dateToWords)
+    .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (match, year: string, month: string, day: string) =>
+      dateToWords(match, day, month, year),
+    );
+}
+
+/** The feminine of «uno», for hours: «la una», «las veintiuna». */
+function feminine(words: string): string {
+  return words.replace(/uno$/, 'una');
+}
+
+/** 14:30 → «catorce y treinta»; 8:00 h → «ocho en punto». */
+function times(text: string): string {
+  return text.replace(
+    /\b([01]?\d|2[0-3]):([0-5]\d)(?:\s?h\b)?/g,
+    (_, hours: string, minutes: string) => {
+      const hourWords = feminine(numberToWords(Number(hours)));
+      const minuteValue = Number(minutes);
+      return minuteValue === 0
+        ? `${hourWords} en punto`
+        : `${hourWords} y ${numberToWords(minuteValue)}`;
+    },
+  );
+}
+
+/** 1.º → «primero», 2.ª → «segunda», 1.er → «primer»; past ten, the cardinal. */
+function ordinals(text: string): string {
+  return text.replace(/\b(\d+)\.?(º|ª|er\b)/g, (_, digits: string, ending: string) => {
+    const value = Number(digits);
+    if (value < 1 || value > 10) return numberToWords(value);
+    const masculine = ORDINALS[value];
+    if (ending === 'ª') return masculine.replace(/o$/, 'a');
+    return ending === 'er' ? masculine.replace(/ero$/, 'er') : masculine;
+  });
+}
+
+/** Web addresses are not read aloud. */
+function links(text: string): string {
+  return text.replace(/\b(?:https?:\/\/|www\.)\S+?(?=[.,;:!?)]?(?:\s|$))/gi, 'enlace');
+}
 
 const ORDINALS = [
   '',
@@ -116,6 +237,11 @@ function numbers(input: string): string {
   // 2.500.000 → 2500000; then a dot between digits is a decimal point (4.2 → 4,2).
   let text = input.replace(/\b\d{1,3}(?:\.\d{3})+\b/g, (match) => match.replaceAll('.', ''));
   text = text.replace(/(?<![\d.,])(\d+)\.(\d+)(?![.,]?\d)/g, '$1,$2');
+  // $ 5.000 → «5000 pesos»; US$ 20 → «20 dólares».
+  text = text.replace(/US\$\s?(\d+(?:,\d+)?)/g, '$1 dólares');
+  text = text.replace(/\$\s?(\d+(?:,\d+)?)/g, (_, amount: string) =>
+    amount === '1' ? 'un peso' : `${amount} pesos`,
+  );
   // 1969-1970 → «1969 a 1970»; a sign before a number is «menos».
   text = text.replace(/(\d)\s?[-–]\s?(?=\d)/g, '$1 a ');
   text = text.replace(/(^|[\s(])[-−–](?=\d)/g, '$1menos ');
@@ -126,8 +252,11 @@ function numbers(input: string): string {
 }
 
 export function normalizeSpanish(input: string): string {
-  let text = respell(input);
+  let text = respell(links(input));
   for (const [pattern, replacement] of ABBREVIATIONS) text = text.replace(pattern, replacement);
+  text = ordinals(times(dates(text)));
+  text = units(text);
+  for (const [pattern, replacement] of SIGNS) text = text.replace(pattern, replacement);
   // Letters glued to digits in formulas (H2O, CO2): read them apart.
   text = text.replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2');
   text = numbers(text);
