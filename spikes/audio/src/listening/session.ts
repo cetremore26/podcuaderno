@@ -17,13 +17,20 @@ export function shuffle<T>(items: readonly T[], random: RandomSource = cryptoRan
   return out;
 }
 
-/** `count` distinct three-digit codes (100 to 999), so a code says nothing about the voice. */
-export function randomCodes(count: number, random: RandomSource = cryptoRandom): string[] {
-  if (count > 900) throw new Error('Demasiadas muestras');
-  return shuffle(
-    Array.from({ length: 900 }, (_, index) => String(index + 100)),
-    random,
-  ).slice(0, count);
+/**
+ * `count` distinct three-digit codes (100 to 999), so a code says nothing about the voice.
+ * Codes in `exclude` (already in use) are never returned.
+ */
+export function randomCodes(
+  count: number,
+  random: RandomSource = cryptoRandom,
+  exclude: ReadonlySet<string> = new Set(),
+): string[] {
+  const free = Array.from({ length: 900 }, (_, index) => String(index + 100)).filter(
+    (code) => !exclude.has(code),
+  );
+  if (count > free.length) throw new Error('Demasiadas muestras');
+  return shuffle(free, random).slice(0, count);
 }
 
 /** A generated sample: which voice read which fragment. The page never shows this until the end. */
@@ -33,6 +40,44 @@ export interface SampleRef {
   readonly fragment: number;
   /** MIME type of the stored file (WAV for synthesized samples). */
   readonly mime?: string;
+}
+
+/** What «Preparar muestras» keeps, deletes and still has to synthesize. */
+export interface PreparationPlan {
+  /** Samples of selected voices that already have every fragment, plus the kept extras. */
+  readonly keep: SampleRef[];
+  /** Samples of voices no longer selected, and of voices left half done by an interrupted run. */
+  readonly drop: SampleRef[];
+  /** Selected voices still to synthesize, in the order they were selected. */
+  readonly pending: string[];
+}
+
+/**
+ * Lets the preparation resume after Safari runs out of memory: a page reload frees it, and the
+ * next run only synthesizes the voices that are not complete yet. Samples of `alwaysKeep`
+ * (the evaluator's own recording) are never touched.
+ */
+export function preparationPlan(
+  existing: readonly SampleRef[],
+  selected: readonly string[],
+  fragmentCount: number,
+  alwaysKeep: string,
+): PreparationPlan {
+  const fragmentsOf = new Map<string, Set<number>>();
+  for (const sample of existing) {
+    const fragments = fragmentsOf.get(sample.voice) ?? new Set<number>();
+    fragments.add(sample.fragment);
+    fragmentsOf.set(sample.voice, fragments);
+  }
+  const complete = (voice: string) => (fragmentsOf.get(voice)?.size ?? 0) >= fragmentCount;
+  const wanted = new Set(selected);
+  const keeps = (sample: SampleRef) =>
+    sample.voice === alwaysKeep || (wanted.has(sample.voice) && complete(sample.voice));
+  return {
+    keep: existing.filter(keeps),
+    drop: existing.filter((sample) => !keeps(sample)),
+    pending: selected.filter((voice) => !complete(voice)),
+  };
 }
 
 export type Understood = 'sí' | 'casi todo' | 'no';

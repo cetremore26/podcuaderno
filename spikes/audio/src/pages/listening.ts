@@ -5,7 +5,7 @@ import { parseFragments } from '../listening/fragments';
 import {
   ANCHOR_VOICE,
   ListeningStore,
-  removeSamples,
+  removeSample,
   sampleUrl,
   writeSample,
 } from '../listening/sampleStore';
@@ -13,6 +13,7 @@ import {
   isComplete,
   newSession,
   nextSessionLabel,
+  preparationPlan,
   randomCodes,
   sessionRows,
   type ListeningSession,
@@ -37,28 +38,43 @@ const QUALITY = [
 ] as const;
 const UNDERSTOOD: readonly Understood[] = ['sí', 'casi todo', 'no'];
 
-/** Synthesizes the 5 fragments with each voice and stores them under random codes (OPFS). */
+/**
+ * Synthesizes the 5 fragments with each selected voice and stores them under random codes (OPFS).
+ * Every sample is recorded as soon as it is written, and voices that are already complete are
+ * skipped: when Safari runs out of memory, reloading the page and preparing again resumes the work.
+ */
 export async function prepareSamples(
   voiceIds: readonly string[],
   onProgress: (text: string) => void,
 ): Promise<SampleRef[]> {
-  const total = voiceIds.length * FRAGMENTS.length;
-  const codes = randomCodes(total);
-  await removeSamples();
-  const samples: SampleRef[] = [];
+  const plan = preparationPlan(store.load().samples, voiceIds, FRAGMENTS.length, ANCHOR_VOICE);
+  await Promise.all(plan.drop.map((sample) => removeSample(sample.code)));
+  let samples = plan.keep;
+  store.save({ samples, sessions: store.load().sessions });
+  const codes = randomCodes(
+    plan.pending.length * FRAGMENTS.length,
+    undefined,
+    new Set(samples.map((sample) => sample.code)),
+  );
   const release = await keepScreenOn();
   try {
-    for (const voiceId of voiceIds) {
+    for (const [index, voiceId] of plan.pending.entries()) {
       const voice = VOICES.find((candidate) => candidate.id === voiceId)!;
       const engine = voice.create(automaticThreads());
       try {
         await engine.init();
-        for (const fragment of FRAGMENTS) {
-          onProgress(`Preparando la muestra ${samples.length + 1} de ${total}…`);
+        for (const [position, fragment] of FRAGMENTS.entries()) {
+          onProgress(
+            `Voz ${index + 1} de ${plan.pending.length} (${voice.label}), muestra ${position + 1} de ${FRAGMENTS.length}…`,
+          );
           const clip = await engine.synthesize(fragment.text);
-          const code = codes[samples.length];
+          const code = codes[index * FRAGMENTS.length + position];
           await writeSample(code, encodeWav(clip.samples, clip.sampleRate), 'audio/wav');
-          samples.push({ code, voice: voice.id, fragment: fragment.number, mime: 'audio/wav' });
+          samples = [
+            ...samples,
+            { code, voice: voice.id, fragment: fragment.number, mime: 'audio/wav' },
+          ];
+          store.save({ samples, sessions: store.load().sessions });
         }
       } finally {
         engine.dispose();
@@ -67,7 +83,6 @@ export async function prepareSamples(
   } finally {
     release();
   }
-  store.save({ samples, sessions: store.load().sessions });
   return samples;
 }
 
@@ -258,18 +273,36 @@ export function renderListening(main: HTMLElement): void {
   const state = store.load();
   const status = h('p', { role: 'status', 'aria-live': 'polite' });
   const body = h('div');
+  const selection = store.loadSelection();
+  const prepared = () => {
+    const plan = preparationPlan(
+      store.load().samples,
+      VOICES.map((voice) => voice.id),
+      FRAGMENTS.length,
+      ANCHOR_VOICE,
+    );
+    return new Set(plan.keep.map((sample) => sample.voice));
+  };
   const voiceChecks = VOICES.map((voice) => {
     const input = h('input', { type: 'checkbox', value: voice.id, disabled: true });
     const label = h('label', { class: 'choice' }, input, ` ${voice.label} `);
     const note = h('span', { class: 'note' }, '(comprobando…)');
     label.append(note);
+    const refresh = (ready: boolean) => {
+      note.textContent = !ready
+        ? '(descárgala primero en «Voz»)'
+        : prepared().has(voice.id)
+          ? '(muestras listas)'
+          : '';
+    };
+    const check = { input, label, refresh: () => refresh(!input.disabled) };
     void Promise.all(voice.files.map((file) => isCached(file))).then((cached) => {
       const ready = cached.every(Boolean);
       input.disabled = !ready;
-      input.checked = ready;
-      note.textContent = ready ? '' : '(descárgala primero en «Voz»)';
+      input.checked = ready && (selection === null || selection.includes(voice.id));
+      refresh(ready);
     });
-    return { input, label };
+    return check;
   });
 
   const anchorFile = h('input', { type: 'file', accept: 'audio/*', id: 'anchor-file' });
@@ -310,7 +343,7 @@ export function renderListening(main: HTMLElement): void {
     h(
       'p',
       { class: 'note' },
-      `Las voces marcadas leen ${FRAGMENTS.length} fragmentos fijos (de 15 a 25 s). Tarda de 1 a 3 minutos por voz.`,
+      `Las voces marcadas leen ${FRAGMENTS.length} fragmentos fijos (de 15 a 25 s). Tarda de 1 a 3 minutos por voz. Si sale un error de memoria, recarga la página y vuelve a tocar «Preparar muestras»: sigue con las voces que faltan.`,
     ),
     ...voiceChecks.map((check) => h('div', {}, check.label)),
     h(
@@ -329,15 +362,17 @@ export function renderListening(main: HTMLElement): void {
               status.textContent = 'Marca al menos una voz descargada.';
               return;
             }
+            store.saveSelection(ids);
             button.disabled = true;
             try {
               await prepareSamples(ids, (text) => (status.textContent = text));
               status.textContent = 'Muestras listas.';
             } catch (error) {
-              status.textContent = `Error: ${String(error)}`;
+              status.textContent = `Error: ${String(error)}. Las muestras terminadas quedaron guardadas: recarga la página y toca «Preparar muestras» otra vez para seguir donde quedó.`;
             } finally {
               button.disabled = false;
               ready.textContent = summary();
+              for (const check of voiceChecks) check.refresh();
             }
           },
         },

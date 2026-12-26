@@ -4,6 +4,7 @@ import {
   isComplete,
   newSession,
   nextSessionLabel,
+  preparationPlan,
   randomCodes,
   sessionRows,
   shuffle,
@@ -52,6 +53,41 @@ describe('randomCodes', () => {
     const codes = randomCodes(20, seeded(3));
     expect(new Set(codes).size).toBe(20);
     for (const code of codes) expect(code).toMatch(/^[1-9]\d\d$/);
+  });
+});
+
+describe('randomCodes with exclusions', () => {
+  it('never returns a code already in use', () => {
+    const used = new Set(Array.from({ length: 890 }, (_, index) => String(index + 100)));
+    const codes = randomCodes(10, seeded(4), used);
+    expect(codes.sort()).toEqual(Array.from({ length: 10 }, (_, index) => String(index + 990)));
+    expect(() => randomCodes(11, seeded(4), used)).toThrow('Demasiadas muestras');
+  });
+});
+
+describe('preparationPlan', () => {
+  const ANCHOR = 'ancla';
+  const anchor: SampleRef = { code: '900', voice: ANCHOR, fragment: 2 };
+
+  it('synthesizes every selected voice when nothing is prepared', () => {
+    const plan = preparationPlan([], VOICES, 5, ANCHOR);
+    expect(plan).toEqual({ keep: [], drop: [], pending: VOICES });
+  });
+
+  it('keeps complete voices and resumes with the rest', () => {
+    const partial = SAMPLES.filter((s) => s.voice === VOICES[1]).slice(0, 3);
+    const existing = [...SAMPLES.filter((s) => s.voice === VOICES[0]), ...partial, anchor];
+    const plan = preparationPlan(existing, VOICES, 5, ANCHOR);
+    expect(plan.keep).toEqual([...SAMPLES.filter((s) => s.voice === VOICES[0]), anchor]);
+    expect(plan.drop).toEqual(partial);
+    expect(plan.pending).toEqual([VOICES[1], VOICES[2]]);
+  });
+
+  it('drops voices that are no longer selected but never the own recording', () => {
+    const plan = preparationPlan([...SAMPLES, anchor], [VOICES[2]], 5, ANCHOR);
+    expect(plan.keep).toEqual([...SAMPLES.filter((s) => s.voice === VOICES[2]), anchor]);
+    expect(plan.drop).toHaveLength(10);
+    expect(plan.pending).toEqual([]);
   });
 });
 
