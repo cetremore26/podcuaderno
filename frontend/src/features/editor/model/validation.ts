@@ -1,5 +1,5 @@
 import { MAX_CHARACTERS, MAX_CONCEPTS, MAX_TITLE_LENGTH, MAX_TOPICS } from './limits';
-import { textToListen } from './textToListen';
+import { textToListen } from '@/core/audio/script/textToListen';
 import type { Outline } from './types';
 
 /** Error under a title field (sketch B23), or undefined when the title can be saved. */

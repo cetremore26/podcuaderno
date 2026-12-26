@@ -6,7 +6,7 @@ import {
   conceptToggleId,
 } from '../model/domIds';
 import type { ConceptChanges } from '../model/operations';
-import { normalizeSpokenText } from '../model/textToListen';
+import { normalizeSpokenText } from '@/core/audio/script/textToListen';
 import type { EditableConcept } from '../model/types';
 import { ConceptPanel } from './ConceptPanel';
 import { DragHandle } from './DragHandle';

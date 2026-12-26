@@ -15,8 +15,14 @@ Areas:
     and treats a reused one as theft (ADR-0009).
   - A 401 triggers one renewal and one retry; a token close to its expiry is renewed first.
     Requests with `{ authenticated: false }` (the `/auth/**` endpoints) never send `Authorization`.
-- `core/audio`: in-browser voice engine and audiobook assembly, with `ports/`,
-  `adapters/` (WebAssembly, Web Worker) and `services/` (created with HU-14 and HU-15).
+- `core/audio`: in-browser voice and audiobook assembly (ADR-0018, ADR-0021).
+  - `script/`: the text to listen to of a concept (HU-12), the speech script of a notebook
+    (`buildSpeechScript`: «Tema: …» per topic, title + 0.6 s + text per concept) and the key of
+    each segment (`segmentKey`: SHA-256 of the voice, the model revision, the speed and the
+    prepared texts, so only what changed is generated again).
+  - `text/`: Spanish normalization for a voice that reads characters: numbers, dates, times,
+    ordinals, units, signs, acronyms, Roman numerals and respelled anglicisms.
+  - `adapters/supertonic/`: the text preparation and chunking of Supertonic (MIT, Supertone Inc.).
 - `core/storage`: browser storage behind interfaces. `DraftStore` keeps the unsaved notebook changes in
   `localStorage`, one entry per user and notebook (ADR-0015); never the access token (ADR-0011).
 
