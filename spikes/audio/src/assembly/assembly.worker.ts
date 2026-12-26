@@ -8,7 +8,7 @@ import {
 } from './m4bAssembler';
 import { audiobookTags, drawCover } from './audiobookMetadata';
 import { addChapters, opfsFile, variantFileName, type ChapterVariant } from './m4bChapters';
-import { encodeTopicMp3, registerMp3Encoder, topicFileName } from './mp3Topics';
+import { diagnoseMp3, encodeTopicMp3, registerMp3Encoder, topicFileName } from './mp3Topics';
 import { createOutputFile, outputDirectory } from './opfsTarget';
 import { syntheticSpeech } from './syntheticSpeech';
 
@@ -34,7 +34,9 @@ export type AssemblyRequest =
   | { type: 'speech-chapter'; title: string; samples: Float32Array }
   | { type: 'speech-end' }
   /** MP3 path (contingency of R-08): `minutes` of synthetic speech split into `topics` files. */
-  | { type: 'mp3'; prefix: string; minutes: number; topics: number; bitrate: number };
+  | { type: 'mp3'; prefix: string; minutes: number; topics: number; bitrate: number }
+  /** Registers LAME and encodes two seconds in memory, reporting each step (no OPFS). */
+  | { type: 'mp3-diagnose'; bitrate: number };
 
 export interface Mp3File {
   readonly name: string;
@@ -67,6 +69,7 @@ export type AssemblyResponse =
       coverBytes: number;
     }
   | { type: 'mp3-done'; files: Mp3File[]; encodeSeconds: number; audioSeconds: number }
+  | { type: 'mp3-diagnosis'; lines: string[] }
   | { type: 'error'; message: string };
 
 function reply(message: AssemblyResponse) {
@@ -174,8 +177,19 @@ async function speechAudiobook(request: Extract<AssemblyRequest, { type: 'speech
   reply({ type: 'speech-done', stats, files, coverBytes: cover?.length ?? 0 });
 }
 
+const MP3_WORKER_URL = '/vendor/mediabunny/mediabunny-mp3-encoder.worker.js';
+
+async function mp3Diagnosis(request: Extract<AssemblyRequest, { type: 'mp3-diagnose' }>) {
+  const violations: string[] = [];
+  self.addEventListener('securitypolicyviolation', (event) => {
+    violations.push(`CSP en el worker: ${event.violatedDirective} bloqueó ${event.blockedURI}`);
+  });
+  const lines = await diagnoseMp3(MP3_WORKER_URL, SYNTHETIC_RATE, request.bitrate);
+  reply({ type: 'mp3-diagnosis', lines: [...lines, ...violations] });
+}
+
 async function mp3Topics(request: Extract<AssemblyRequest, { type: 'mp3' }>) {
-  await registerMp3Encoder('/vendor/mediabunny/mediabunny-mp3-encoder.worker.js');
+  await registerMp3Encoder(MP3_WORKER_URL);
   const perTopic = Math.round((request.minutes * 60) / request.topics / SYNTHETIC_CHAPTER_SECONDS);
   const files: Mp3File[] = [];
   let encodeSeconds = 0;
@@ -213,6 +227,7 @@ self.onmessage = (event: MessageEvent<AssemblyRequest>) => {
   if (request.type === 'memory') memoryTest(request).catch(fail);
   else if (request.type === 'speech-start') speechAudiobook(request).catch(fail);
   else if (request.type === 'mp3') mp3Topics(request).catch(fail);
+  else if (request.type === 'mp3-diagnose') mp3Diagnosis(request).catch(fail);
   else if (request.type === 'speech-chapter') {
     const samples = request.samples;
     queue?.push({ title: request.title, samples: () => samples });

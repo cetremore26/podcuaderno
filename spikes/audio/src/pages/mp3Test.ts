@@ -85,3 +85,36 @@ export async function runMp3Test(
     release();
   }
 }
+
+/** CSP violations seen by the page since it loaded (the worker reports its own). */
+const pageViolations: string[] = [];
+if (typeof window !== 'undefined') {
+  window.addEventListener('securitypolicyviolation', (event) => {
+    pageViolations.push(
+      `CSP en la página: ${event.violatedDirective} bloqueó ${event.blockedURI || '(en línea)'}`,
+    );
+  });
+}
+
+/** Asks a fresh assembly worker to register LAME and encode two seconds in memory. */
+export async function runMp3Diagnosis(): Promise<string[]> {
+  const worker = new Worker(new URL('../assembly/assembly.worker.ts', import.meta.url), {
+    type: 'module',
+  });
+  try {
+    const lines = await new Promise<string[]>((resolve) => {
+      worker.onmessage = (event: MessageEvent<AssemblyResponse>) => {
+        const message = event.data;
+        if (message.type === 'mp3-diagnosis') resolve(message.lines);
+        else if (message.type === 'error') resolve([`Error del worker: ${message.message}`]);
+      };
+      worker.onerror = (event) =>
+        resolve([`El worker de armado falló: ${event.message || '(sin mensaje)'}`]);
+      const request: AssemblyRequest = { type: 'mp3-diagnose', bitrate: MP3_BITRATE };
+      worker.postMessage(request);
+    });
+    return [...lines, ...pageViolations];
+  } finally {
+    worker.terminate();
+  }
+}

@@ -2,6 +2,7 @@ import { ALL_FORMATS, BufferSource, BufferTarget, Input, MP3 } from 'mediabunny'
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SPIKE_ARTIST } from './audiobookMetadata';
 import {
+  diagnoseMp3,
   encodeTopicMp3,
   mp3RowId,
   registerMp3Encoder,
@@ -69,5 +70,17 @@ describe('encodeTopicMp3', () => {
       trackNumber: 2,
       tracksTotal: 10,
     });
+  }, 30_000);
+});
+
+describe('diagnoseMp3', () => {
+  it('reports each step of the MP3 path, ending with two seconds encoded in memory', async () => {
+    const lines = await diagnoseMp3('/no-se-usa-en-node.js', RATE, 64_000);
+    expect(lines).toEqual([
+      'AudioEncoder (WebCodecs): no',
+      'Registro de LAME: ok',
+      'canEncodeAudio mp3 22050 Hz mono 64 kbps: sí',
+      expect.stringMatching(/^Codificar 2 s en memoria: ok, \d+ bytes$/),
+    ]);
   }, 30_000);
 });
