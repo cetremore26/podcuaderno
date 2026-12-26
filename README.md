@@ -90,13 +90,45 @@ Other optional settings (all documented in `.env.example`):
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `FRONTEND_URL` | `http://localhost:3000` | Base URL of the links in the emails; must match `FRONTEND_PORT`. |
+| `FRONTEND_URL` | `http://localhost:3000` | Base URL of the links in the emails; must match `FRONTEND_PORT`, or the tunnel address when testing on a phone. |
+| `ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Origins allowed by CORS; add the tunnel address when testing on a phone. |
 | `PRIVACY_CONTACT_EMAIL` | empty | Contact email shown on the privacy policy page; empty means it has not been published yet. |
 | `JWT_SECRET` | empty | Base64 of 32+ bytes that signs the access tokens; empty means a random key per start (ADR-0009). |
 | `REFRESH_COOKIE_SECURE` | `true` | `Secure` flag of the refresh cookie; set it to `false` only for Safari against plain-http localhost. |
 | `SMTP_*`, `MAIL_FROM` | Mailpit | Real email delivery through Resend (ADR-0012). |
 
 Stop the stack with `docker compose down` (add `-v` to also delete the database volume).
+
+## Testing on a phone over HTTPS
+
+A phone needs HTTPS to use the app: OPFS, Cache Storage, `crypto.subtle`, `SharedArrayBuffer` and the `Secure` session cookie only work in a secure context, so `http://192.168.x.x:3000` is not enough. A Cloudflare quick tunnel gives the local stack a temporary HTTPS address, without an account and without installing anything on the phone (ADR-0021).
+
+1. Install `cloudflared` once (on Windows: `winget install --id Cloudflare.cloudflared`).
+2. Start the stack: `docker compose up -d --build --wait`.
+3. In another terminal, open the tunnel and leave it open:
+
+   ```bash
+   cloudflared tunnel --url http://localhost:3000
+   ```
+
+   It prints an address like `https://palabras-al-azar.trycloudflare.com`.
+4. Put that address in `.env` (create it from `.env.example` if you do not have one):
+
+   ```bash
+   FRONTEND_URL=https://palabras-al-azar.trycloudflare.com
+   ALLOWED_ORIGINS=https://palabras-al-azar.trycloudflare.com,http://localhost:3000
+   ```
+
+5. Restart the backend so it reads them: `docker compose up -d backend`.
+6. Open the address in Safari on the phone and log in.
+
+Good to know:
+
+- The address changes every time the tunnel starts: repeat steps 3 to 5.
+- While the tunnel is open anyone with the address can reach the app. Use test accounts only and close it with Ctrl+C when you finish.
+- Why `ALLOWED_ORIGINS`: behind the tunnel the browser sends the `https://` origin, while the backend receives plain HTTP from nginx, so Spring treats the request as cross-origin and rejects it unless the origin is allowed.
+- Verification and password reset emails still arrive in Mailpit, at `http://localhost:8025` on the computer, unless the `SMTP_*` variables point to Resend.
+- The voice models are downloaded by the phone directly from Hugging Face, not through the tunnel.
 
 ## Local development
 
