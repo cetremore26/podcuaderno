@@ -51,7 +51,7 @@ describe('security headers (ADR-0021, T1 and T2)', () => {
   it('every location of nginx that serves the SPA includes the headers', () => {
     const conf = readFileSync(new URL('../../nginx.conf', import.meta.url), 'utf8');
     const spaLocations = [...conf.matchAll(/location (\/assets\/|\/vendor\/|\/) \{([^}]*)\}/g)];
-    expect(spaLocations.length).toBeGreaterThanOrEqual(2);
+    expect(spaLocations.map(([, path]) => path)).toEqual(['/assets/', '/vendor/', '/']);
     for (const [, path, body] of spaLocations) {
       expect(body, `location ${path}`).toContain(
         'include /etc/nginx/snippets/security-headers.conf;',
