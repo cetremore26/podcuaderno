@@ -14,6 +14,7 @@ frontend/coverage/
 frontend/.vite/
 frontend/blob-report/
 frontend/playwright/.cache/
+frontend/public/vendor/
 *.tsbuildinfo
 npm-debug.log*
 yarn-error.log*

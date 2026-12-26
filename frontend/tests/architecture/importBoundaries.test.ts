@@ -68,4 +68,19 @@ describe('import boundaries (docs/05 §6.2)', () => {
       'no-restricted-globals',
     );
   });
+
+  it('allows fetch in the model store of core/audio only, to download the voice models', async () => {
+    expect(await ruleIdsFor(fetchCall, 'src/core/audio/adapters/models/x.ts')).not.toContain(
+      'no-restricted-globals',
+    );
+    expect(await ruleIdsFor(fetchCall, 'src/core/audio/adapters/supertonic/x.ts')).toContain(
+      'no-restricted-globals',
+    );
+    expect(
+      await ruleIdsFor(
+        'export const request = new XMLHttpRequest();\n',
+        'src/core/audio/adapters/models/x.ts',
+      ),
+    ).toContain('no-restricted-globals');
+  });
 });

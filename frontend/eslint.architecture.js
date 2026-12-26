@@ -49,7 +49,8 @@ function restrictImports(...patterns) {
   return ['error', { patterns: [...basePatterns, ...patterns] }];
 }
 
-const networkMessage = 'Only src/core/http talks to the network (docs/05 §6.2, rule 1)';
+const networkMessage =
+  'Only src/core/http talks to the API, and src/core/audio/adapters/models downloads the voice models (docs/05 §6.2, rule 1)';
 
 export const architectureRules = [
   {
@@ -73,6 +74,13 @@ export const architectureRules = [
     rules: {
       'no-restricted-globals': 'off',
       'no-restricted-properties': 'off',
+    },
+  },
+  {
+    // The voice models come from Hugging Face, not from the API (ADR-0021, docs/05 §6.2 rule 1).
+    files: ['src/core/audio/adapters/models/**'],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'XMLHttpRequest', message: networkMessage }],
     },
   },
   {

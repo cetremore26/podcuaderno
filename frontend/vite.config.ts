@@ -29,6 +29,8 @@ export default defineConfig({
   server: { proxy: { '/api': 'http://localhost:8080' }, headers: isolationHeaders },
   preview: { headers: securityHeaders },
   worker: { format: 'es' },
+  // Pre-bundled when the dev server starts, so the first use of the voice does not reload the page.
+  optimizeDeps: { include: ['onnxruntime-web/wasm'] },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
@@ -37,7 +39,14 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx', 'src/test/**'],
+      // Code that only runs in ONNX Runtime or as a worker entry (sonar-project.properties).
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/main.tsx',
+        'src/test/**',
+        'src/core/audio/adapters/supertonic/supertonicRuntime.ts',
+        'src/**/*.worker.ts',
+      ],
     },
   },
 });
