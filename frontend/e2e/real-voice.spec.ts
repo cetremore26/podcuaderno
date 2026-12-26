@@ -17,9 +17,10 @@ test('the real voice downloads and says «Hola.» @voz-real', async ({ page }) =
     const { SupertonicEngine } = await load(
       '/src/core/audio/adapters/supertonic/supertonicEngine.ts',
     );
-    const { availableThreads, createOrtRuntime } = await load(
+    const { createOrtRuntime } = await load(
       '/src/core/audio/adapters/supertonic/supertonicRuntime.ts',
     );
+    const { availableThreads } = await load('/src/core/audio/adapters/supertonic/threads.ts');
     const { ModelStore } = await load('/src/core/audio/adapters/models/modelStore.ts');
     const { SUPERTONIC_F3_INT8 } = await load('/src/core/audio/models/catalog.ts');
     const { toStorageRate } = await load('/src/core/audio/pcm/pcm.ts');

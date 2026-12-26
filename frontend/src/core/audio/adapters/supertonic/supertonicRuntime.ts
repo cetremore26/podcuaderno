@@ -26,12 +26,6 @@ interface OrtEncodedText extends EncodedText {
   readonly embedding: ort.Tensor;
 }
 
-/** Threads for WebAssembly: up to 4 when the page is cross-origin isolated, else 1 (ADR-0018). */
-export function availableThreads(): number {
-  if (!globalThis.crossOriginIsolated) return 1;
-  return Math.max(1, Math.min(4, navigator.hardwareConcurrency || 1));
-}
-
 function styleTensor(style: StyleJson['style_ttl']): ort.Tensor {
   return new ort.Tensor(
     'float32',
