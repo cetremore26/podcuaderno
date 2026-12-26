@@ -3,20 +3,35 @@ package com.podcuaderno.importing.adapter.out.document;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.NUMBERING;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.SPANISH_WORD_STYLES;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.docx;
+import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.encrypted;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.item;
+import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.oldWord;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.p;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.run;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.style;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.styled;
+import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.withEntry;
+import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.zipWith;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.podcuaderno.importing.domain.exception.DocumentTooLongException;
+import com.podcuaderno.importing.domain.exception.PasswordProtectedDocumentException;
+import com.podcuaderno.importing.domain.exception.UnreadableDocumentException;
 import com.podcuaderno.importing.domain.model.DocumentFormat;
 import com.podcuaderno.importing.domain.model.HeadingBlock;
 import com.podcuaderno.importing.domain.model.OmittedElement;
 import com.podcuaderno.importing.domain.model.OmittedElementKind;
 import com.podcuaderno.importing.domain.model.ParagraphBlock;
 import com.podcuaderno.importing.domain.model.RawDocument;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class DocxDocumentReaderTests {
 
@@ -324,5 +339,95 @@ class DocxDocumentReaderTests {
                 + "</w:sdtPr><w:sdtContent>" + p("Portada") + "</w:sdtContent></w:sdt>";
 
         assertThat(read(control).blocks()).containsExactly(new ParagraphBlock("Portada"));
+    }
+
+    private static final String DOCUMENT_PART = "word/document.xml";
+
+    private static String documentPart(String body) {
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:document" + DocxFixtures.NAMESPACES + "><w:body>" + body
+                + "</w:body></w:document>";
+    }
+
+    @Test
+    void aPictureRenamedToDocxIsUnreadable() {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13};
+
+        assertThatThrownBy(() -> reader.read(png)).isInstanceOf(UnreadableDocumentException.class);
+        assertThatThrownBy(() -> reader.read(new byte[] {'P'})).isInstanceOf(UnreadableDocumentException.class);
+    }
+
+    @Test
+    void anOldWordFileRenamedToDocxIsUnreadable() {
+        assertThatThrownBy(() -> reader.read(oldWord())).isInstanceOf(UnreadableDocumentException.class);
+    }
+
+    @Test
+    void aBrokenOle2ContainerIsUnreadable() {
+        byte[] header = Arrays.copyOf(oldWord(), 600);
+
+        assertThatThrownBy(() -> reader.read(header)).isInstanceOf(UnreadableDocumentException.class);
+    }
+
+    @Test
+    void aZipWithoutTheWordDocumentIsUnreadable() {
+        assertThatThrownBy(() -> reader.read(zipWith("hola.txt", "Hola")))
+                .isInstanceOf(UnreadableDocumentException.class);
+    }
+
+    @Test
+    void aTruncatedDocumentIsUnreadable() {
+        byte[] whole = docx(p("Texto completo"));
+
+        assertThatThrownBy(() -> reader.read(Arrays.copyOf(whole, whole.length / 2)))
+                .isInstanceOf(UnreadableDocumentException.class);
+    }
+
+    @Test
+    void malformedXmlIsUnreadable() {
+        byte[] broken = withEntry(docx(p("Texto")), DOCUMENT_PART, "<w:document><w:body><w:p>");
+
+        assertThatThrownBy(() -> reader.read(broken)).isInstanceOf(UnreadableDocumentException.class);
+    }
+
+    @Test
+    void aDocumentWithAPasswordIsProtected() {
+        byte[] locked = encrypted(docx(p("Secreto")), "candado");
+
+        assertThatThrownBy(() -> reader.read(locked)).isInstanceOf(PasswordProtectedDocumentException.class);
+    }
+
+    @Test
+    void aZipBombIsUnreadable() {
+        String bomb = documentPart("<w:p><w:r><w:t>" + "a".repeat(20_000_000) + "</w:t></w:r></w:p>");
+
+        assertThatThrownBy(() -> reader.read(withEntry(docx(p("Texto")), DOCUMENT_PART, bomb)))
+                .isInstanceOf(UnreadableDocumentException.class);
+    }
+
+    @Test
+    void externalEntitiesAreNeverResolved(@TempDir Path folder) throws IOException {
+        Path secret = Files.writeString(folder.resolve("secreto.txt"), "CONTENIDO-PRIVADO", StandardCharsets.UTF_8);
+        String document = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<!DOCTYPE w:document [<!ENTITY secreto SYSTEM \"" + secret.toUri() + "\">]>"
+                + documentPart("<w:p><w:r><w:t>&secreto;</w:t></w:r></w:p>").substring(38);
+
+        byte[] attack = withEntry(docx(p("Texto")), DOCUMENT_PART, document);
+
+        assertThatThrownBy(() -> reader.read(attack)).isInstanceOf(UnreadableDocumentException.class);
+    }
+
+    @Test
+    void readingStopsAsSoonAsTheTextIsTooLong() {
+        Random random = new Random(42);
+        StringBuilder paragraphs = new StringBuilder();
+        for (int paragraph = 0; paragraph < 450; paragraph++) {
+            StringBuilder words = new StringBuilder();
+            for (int letter = 0; letter < 1_000; letter++) {
+                words.append(random.nextInt(6) == 0 ? ' ' : (char) ('a' + random.nextInt(26)));
+            }
+            paragraphs.append(p(words.toString()));
+        }
+
+        assertThatThrownBy(() -> reader.read(docx(paragraphs.toString()))).isInstanceOf(DocumentTooLongException.class);
     }
 }

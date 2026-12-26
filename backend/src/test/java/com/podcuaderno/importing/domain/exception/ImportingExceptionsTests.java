@@ -18,6 +18,9 @@ class ImportingExceptionsTests {
                         "unsupported-file-type"),
                 Arguments.of(
                         (Supplier<BusinessRuleViolationException>) UnreadableDocumentException::new, "unreadable-file"),
+                Arguments.of(
+                        (Supplier<BusinessRuleViolationException>) PasswordProtectedDocumentException::new,
+                        "protected-file"),
                 Arguments.of((Supplier<BusinessRuleViolationException>) EmptyDocumentException::new, "empty-document"),
                 Arguments.of((Supplier<BusinessRuleViolationException>) DocumentTooLongException::new, "text-too-long"),
                 Arguments.of(
