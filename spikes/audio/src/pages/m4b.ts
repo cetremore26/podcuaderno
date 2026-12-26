@@ -10,7 +10,7 @@ import { h } from '../ui/dom';
 import { journal, results } from '../ui/state';
 import { keepScreenOn } from '../ui/wakeLock';
 import { runAllSteps } from './home';
-import { runMp3Test } from './mp3Test';
+import { runMp3Diagnosis, runMp3Test } from './mp3Test';
 import { audiobookChapterCount, buildRealAudiobook } from './realAudiobook';
 
 export const MEMORY_TEST_MINUTES = [15, 30, 60, 90] as const;
@@ -180,6 +180,7 @@ export function renderM4b(main: HTMLElement): void {
     status.textContent = text;
     progress.value = fraction;
   };
+  const diagnosis = h('pre', { class: 'diagnosis', 'aria-live': 'polite' });
   const button = (label: string, task: () => Promise<void>) => {
     const element = h('button', { type: 'button', onclick: () => guard(task) }, label);
     buttons.push(element);
@@ -242,7 +243,13 @@ export function renderM4b(main: HTMLElement): void {
         const outcome = await runMp3Test(60, 10, show);
         status.textContent = `MP3 60 min: ${outcome.row.terminó}, ${outcome.row.archivo_MB} MB en ${outcome.row.total_s} s.`;
       }),
+      button('Diagnóstico MP3', async () => {
+        diagnosis.textContent = 'Diagnóstico MP3: probando…';
+        diagnosis.textContent = `Diagnóstico MP3\n${(await runMp3Diagnosis()).join('\n')}`;
+        status.textContent = 'Diagnóstico MP3 listo (abajo).';
+      }),
     ),
+    diagnosis,
     progress,
     status,
     h('h2', {}, 'Archivos generados'),

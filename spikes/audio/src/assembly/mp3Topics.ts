@@ -1,4 +1,12 @@
-import { AudioSample, AudioSampleSource, Mp3OutputFormat, Output, type Target } from 'mediabunny';
+import {
+  AudioSample,
+  AudioSampleSource,
+  BufferTarget,
+  Mp3OutputFormat,
+  Output,
+  canEncodeAudio,
+  type Target,
+} from 'mediabunny';
 import { SPIKE_ARTIST } from './audiobookMetadata';
 import type { ChapterAudio } from './m4bAssembler';
 
@@ -22,6 +30,63 @@ export async function registerMp3Encoder(workerUrl?: string): Promise<void> {
   const { registerMp3Encoder: register } = await import('@mediabunny/mp3-encoder');
   register();
   wasmRegistered = true;
+}
+
+function describe(error: unknown): string {
+  if (error instanceof Error)
+    return `${error.name}: ${error.message}${error.stack ? `\n${error.stack}` : ''}`;
+  return String(error);
+}
+
+/**
+ * Each step of the MP3 path, for the page: registering LAME, what mediabunny answers for the
+ * spike's configuration, and two seconds encoded in memory. If registering says «ok» and
+ * `canEncodeAudio` says «no», LAME went into another copy of mediabunny than the one encoding.
+ */
+export async function diagnoseMp3(
+  workerUrl: string,
+  sampleRate: number,
+  bitrate: number,
+): Promise<string[]> {
+  const lines: string[] = [
+    `AudioEncoder (WebCodecs): ${typeof AudioEncoder !== 'undefined' ? 'sí' : 'no'}`,
+  ];
+  try {
+    await registerMp3Encoder(workerUrl);
+    lines.push('Registro de LAME: ok');
+  } catch (error) {
+    lines.push(`Registro de LAME: error ${describe(error)}`);
+  }
+  try {
+    const can = await canEncodeAudio('mp3', { numberOfChannels: 1, sampleRate, bitrate });
+    lines.push(
+      `canEncodeAudio mp3 ${sampleRate} Hz mono ${bitrate / 1000} kbps: ${can ? 'sí' : 'no'}`,
+    );
+  } catch (error) {
+    lines.push(`canEncodeAudio: error ${describe(error)}`);
+  }
+  try {
+    const target = new BufferTarget();
+    const samples = new Float32Array(sampleRate * 2);
+    for (let index = 0; index < samples.length; index++)
+      samples[index] = 0.2 * Math.sin((2 * Math.PI * 220 * index) / sampleRate);
+    await encodeTopicMp3({
+      target,
+      topic: {
+        number: 1,
+        title: 'Diagnóstico',
+        chapters: [{ title: 'Tono', samples: () => samples }],
+      },
+      album: 'Diagnóstico MP3',
+      totalTopics: 1,
+      sampleRate,
+      bitrate,
+    });
+    lines.push(`Codificar 2 s en memoria: ok, ${target.buffer?.byteLength ?? 0} bytes`);
+  } catch (error) {
+    lines.push(`Codificar 2 s en memoria: error ${describe(error)}`);
+  }
+  return lines;
 }
 
 /** One topic of the notebook: its title, its position and its chapters' audio, in order. */
