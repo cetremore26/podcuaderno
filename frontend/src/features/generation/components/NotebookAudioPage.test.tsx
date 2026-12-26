@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   pause: vi.fn(),
   resume: vi.fn(),
+  reset: vi.fn(),
   refetch: vi.fn(),
   deleteAudio: vi.fn(),
   supported: { value: true },
@@ -49,6 +50,7 @@ vi.mock('../hooks/useSpeechGeneration', async (importOriginal) => ({
     start: mocks.start,
     pause: mocks.pause,
     resume: mocks.resume,
+    reset: mocks.reset,
   }),
 }));
 vi.mock('../hooks/useAudioDevice', () => ({
@@ -444,6 +446,7 @@ describe('NotebookAudioPage', () => {
     });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Borrar' }));
     expect(mocks.deleteAudio).toHaveBeenCalled();
+    expect(mocks.reset).toHaveBeenCalled();
     expect(mocks.refetch).toHaveBeenCalled();
   });
 });

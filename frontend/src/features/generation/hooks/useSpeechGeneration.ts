@@ -200,6 +200,13 @@ export function useSpeechGeneration({ script, location, plan, readyConcepts, ref
     void start();
   }, [start]);
 
+  /** After the audio is deleted: nothing generated in this visit is stored any more. */
+  const reset = useCallback(() => {
+    setGenerated(new Set());
+    setResumedWith(null);
+    setPhase({ kind: 'idle' });
+  }, []);
+
   /** What the journal says when the page opens: resume, wait, or stop a loop of closes. */
   const recover = useCallback(
     (loaded: readonly PlannedSegment[]) => {
@@ -238,5 +245,5 @@ export function useSpeechGeneration({ script, location, plan, readyConcepts, ref
     };
   }, [journal, release]);
 
-  return { phase, threads, announcement, generated, resumedWith, start, pause, resume };
+  return { phase, threads, announcement, generated, resumedWith, start, pause, resume, reset };
 }

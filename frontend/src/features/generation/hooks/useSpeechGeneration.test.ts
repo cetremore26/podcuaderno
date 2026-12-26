@@ -174,6 +174,24 @@ describe('useSpeechGeneration', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('forgets what it generated once the audio is deleted', async () => {
+    const { result } = render();
+    await act(() => result.current.start());
+    act(() => worker()({ type: 'event', event: { type: 'started', ...count(0) } }));
+    act(() => worker()({ type: 'event', event: { type: 'progress', key: 'k-0', ...count(1) } }));
+    act(() =>
+      worker()({
+        type: 'event',
+        event: { type: 'finished', generatedSegments: 1, seconds: 1, audioSeconds: 5 },
+      }),
+    );
+    expect(result.current.generated.size).toBe(1);
+
+    act(() => result.current.reset());
+    expect(result.current.generated.size).toBe(0);
+    expect(result.current.phase).toEqual({ kind: 'idle' });
+  });
+
   it('has no real-time factor when nothing was generated', async () => {
     const { result } = render();
     await act(() => result.current.start());

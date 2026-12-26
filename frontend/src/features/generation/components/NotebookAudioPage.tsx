@@ -138,7 +138,10 @@ function NotebookAudio({ notebook }: { readonly notebook: SavedNotebook }) {
             focusTarget.current = PAUSE_BUTTON_ID;
             generation.resume();
           }}
-          onDeleted={() => void query.refetch()}
+          onDeleted={() => {
+            generation.reset();
+            void query.refetch();
+          }}
         />
       ) : null}
     </>
