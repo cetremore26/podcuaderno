@@ -4,10 +4,14 @@ const PORT = 4173;
 const isCi = Boolean(process.env.CI);
 // Set to run against an already running stack (docker compose in CI) instead of vite preview.
 const externalBaseUrl = process.env.E2E_BASE_URL;
+// Tests tagged @voz-real download the real voice: only when asked (VOZ_REAL=1), never in CI.
+const realVoice = Boolean(process.env.VOZ_REAL);
 
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: isCi,
+  grep: realVoice ? /@voz-real/ : undefined,
+  grepInvert: realVoice ? undefined : /@voz-real/,
   retries: isCi ? 1 : 0,
   reporter: isCi ? [['html', { open: 'never' }], ['github']] : 'list',
   use: { baseURL: externalBaseUrl ?? `http://localhost:${PORT}`, trace: 'on-first-retry' },
