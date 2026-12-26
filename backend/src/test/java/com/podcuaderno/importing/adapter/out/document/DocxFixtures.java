@@ -36,6 +36,20 @@ final class DocxFixtures {
     /** Parses the content of the wrapping element into the type, without the element itself. */
     private static final XmlOptions CONTENT_ONLY = new XmlOptions().setLoadReplaceDocumentElement(null);
 
+    /** List 1 is decimal with lettered sub-items, list 2 has bullets and list 3 is list 1 starting at 5. */
+    static final String NUMBERING = "<w:abstractNum w:abstractNumId=\"0\">"
+            + "<w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.\"/></w:lvl>"
+            + "<w:lvl w:ilvl=\"1\"><w:start w:val=\"1\"/><w:numFmt w:val=\"lowerLetter\"/><w:lvlText w:val=\"%2)\"/></w:lvl>"
+            + "<w:lvl w:ilvl=\"2\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%3.\"/></w:lvl>"
+            + "</w:abstractNum>"
+            + "<w:abstractNum w:abstractNumId=\"1\">"
+            + "<w:lvl w:ilvl=\"0\"><w:numFmt w:val=\"bullet\"/><w:lvlText w:val=\"•\"/></w:lvl>"
+            + "</w:abstractNum>"
+            + "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num>"
+            + "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num>"
+            + "<w:num w:numId=\"3\"><w:abstractNumId w:val=\"0\"/>"
+            + "<w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"5\"/></w:lvlOverride></w:num>";
+
     private DocxFixtures() {}
 
     static byte[] docx(String body) {
@@ -78,6 +92,12 @@ final class DocxFixtures {
     /** A paragraph with a style and one run of text. */
     static String styled(String styleId, String text) {
         return "<w:p><w:pPr><w:pStyle w:val=\"" + styleId + "\"/></w:pPr>" + run(text) + "</w:p>";
+    }
+
+    /** An item of a numbered or bulleted list. */
+    static String item(int list, int level, String text) {
+        return "<w:p><w:pPr><w:pStyle w:val=\"Prrafodelista\"/><w:numPr><w:ilvl w:val=\"" + level + "\"/>"
+                + "<w:numId w:val=\"" + list + "\"/></w:numPr></w:pPr>" + run(text) + "</w:p>";
     }
 
     static String run(String text) {

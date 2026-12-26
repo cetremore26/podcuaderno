@@ -4,10 +4,16 @@ import com.podcuaderno.importing.domain.exception.UnreadableDocumentException;
 import com.podcuaderno.importing.domain.model.DocumentBlock;
 import com.podcuaderno.importing.domain.model.HeadingBlock;
 import com.podcuaderno.importing.domain.model.ImportLimits;
+import com.podcuaderno.importing.domain.model.OmittedElement;
+import com.podcuaderno.importing.domain.model.OmittedElementKind;
 import com.podcuaderno.importing.domain.model.ParagraphBlock;
 import com.podcuaderno.importing.domain.model.RawDocument;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Pattern;
 import javax.xml.namespace.QName;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.xmlbeans.XmlCursor;
@@ -17,22 +23,32 @@ import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTP;
 /**
  * Walks the body of a Word document in order and keeps what the student sees as the final version (ADR-0020): text
  * runs, hyperlinks, field results, smart tags, content controls and tracked insertions. Deletions, hidden text and
- * field codes are skipped; comments, headers and footers live in other parts and are never read.
+ * field codes are skipped; comments, headers and footers live in other parts and are never read. Tables, images,
+ * text boxes, equations, footnotes and the table of contents are omitted and counted.
  */
 final class DocxBodyWalker {
 
     static final String WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     static final String MARKUP_COMPATIBILITY = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+    static final String MATH = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+
+    /** Entries and title of a table of contents: {@code toc N} in Word, {@code Contents N} in LibreOffice. */
+    private static final Pattern TABLE_OF_CONTENTS_STYLE = Pattern.compile("(?:toc|contents) ?(?:[1-9]|heading)");
 
     /** Content controls and custom XML can nest; a document that nests deeper than this is not a real one. */
     private static final int MAX_DEPTH = 64;
 
     private final DocxHeadingLevels headings;
+    private final DocxListNumbering numbering;
     private final List<DocumentBlock> blocks = new ArrayList<>();
+    private final Map<OmittedElementKind, Integer> omitted = new EnumMap<>(OmittedElementKind.class);
+    private final StringBuilder list = new StringBuilder();
+    private boolean afterTableOfContents;
     private int characters;
 
     private DocxBodyWalker(XWPFDocument document) {
         this.headings = new DocxHeadingLevels(document.getStyles());
+        this.numbering = new DocxListNumbering(document.getNumbering(), headings);
     }
 
     static RawDocument read(XWPFDocument document) {
@@ -42,7 +58,11 @@ final class DocxBodyWalker {
     }
 
     private RawDocument document() {
-        return new RawDocument(blocks, List.of());
+        closeList();
+        List<OmittedElement> counts = omitted.entrySet().stream()
+                .map(entry -> new OmittedElement(entry.getKey(), entry.getValue()))
+                .toList();
+        return new RawDocument(blocks, counts);
     }
 
     /** Children of the body, a content control or custom XML: paragraphs, tables and nested containers. */
@@ -51,7 +71,14 @@ final class DocxBodyWalker {
         for (XmlObject child : children(container)) {
             switch (wordName(child)) {
                 case "p" -> visitParagraph((CTP) child);
-                case "sdt" -> visitBlocks(contentOf(child), depth + 1);
+                case "tbl" -> omitBlock(OmittedElementKind.TABLE);
+                case "sdt" -> {
+                    if (isTableOfContents(child)) {
+                        omitTableOfContents();
+                    } else {
+                        visitBlocks(contentOf(child), depth + 1);
+                    }
+                }
                 case "customXml", "ins", "moveTo" -> visitBlocks(child, depth + 1);
                 default -> {
                     // section properties, bookmarks, deletions and moved-from content add nothing
@@ -61,13 +88,81 @@ final class DocxBodyWalker {
     }
 
     private void visitParagraph(CTP paragraph) {
+        if (TABLE_OF_CONTENTS_STYLE.matcher(headings.ownStyleName(paragraph)).matches()) {
+            omitTableOfContents();
+            return;
+        }
+        afterTableOfContents = false;
         String text = paragraphText(paragraph);
         int level = headings.levelOf(paragraph);
         if (level != DocxHeadingLevels.BODY_TEXT) {
+            closeList();
             blocks.add(new HeadingBlock(Math.min(level, HeadingBlock.MAX_LEVEL), text));
-        } else {
+            return;
+        }
+        Optional<String> listPrefix = numbering.prefixOf(paragraph);
+        if (listPrefix.isPresent()) {
+            addListItem(listPrefix.get(), text);
+        } else if (!text.isBlank()) {
+            closeList();
             blocks.add(new ParagraphBlock(text));
         }
+    }
+
+    /** Consecutive list items form one block, one line per item; blank paragraphs between them do not split it. */
+    private void addListItem(String prefix, String text) {
+        if (text.isBlank()) {
+            return;
+        }
+        if (!list.isEmpty()) {
+            list.append('\n');
+        }
+        list.append(prefix).append(text.strip());
+    }
+
+    private void closeList() {
+        if (!list.isEmpty()) {
+            blocks.add(new ParagraphBlock(list.toString()));
+            list.setLength(0);
+        }
+    }
+
+    private void omitBlock(OmittedElementKind kind) {
+        closeList();
+        afterTableOfContents = false;
+        omit(kind);
+    }
+
+    /** The paragraphs of one table of contents are counted once. */
+    private void omitTableOfContents() {
+        closeList();
+        if (!afterTableOfContents) {
+            omit(OmittedElementKind.TABLE_OF_CONTENTS);
+        }
+        afterTableOfContents = true;
+    }
+
+    private void omit(OmittedElementKind kind) {
+        omitted.merge(kind, 1, Integer::sum);
+    }
+
+    /** A block content control from the «Table of Contents» gallery, as Word and LibreOffice write it. */
+    private static boolean isTableOfContents(XmlObject contentControl) {
+        for (XmlObject property : children(contentControl)) {
+            if ("sdtPr".equals(wordName(property))) {
+                for (XmlObject part : children(property)) {
+                    if ("docPartObj".equals(wordName(part))) {
+                        for (XmlObject gallery : children(part)) {
+                            if ("docPartGallery".equals(wordName(gallery))
+                                    && attribute(gallery, "val").startsWith("Table of Contents")) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private String paragraphText(CTP paragraph) {
@@ -83,6 +178,12 @@ final class DocxBodyWalker {
             QName name = nameOf(child);
             if (MARKUP_COMPATIBILITY.equals(name.getNamespaceURI())) {
                 appendAlternative(child, text, depth);
+                continue;
+            }
+            if (MATH.equals(name.getNamespaceURI())) {
+                if ("oMath".equals(name.getLocalPart()) || "oMathPara".equals(name.getLocalPart())) {
+                    omit(OmittedElementKind.EQUATION);
+                }
                 continue;
             }
             switch (wordName(child)) {
@@ -123,11 +224,32 @@ final class DocxBodyWalker {
                 case "br" -> appendBreak(child, text);
                 case "cr" -> append(text, "\n");
                 case "noBreakHyphen" -> append(text, "-");
+                case "drawing", "pict" -> omit(kindOfDrawing(child));
+                case "object" -> omit(OmittedElementKind.IMAGE);
+                case "footnoteReference", "endnoteReference" -> omit(OmittedElementKind.FOOTNOTE);
                 default -> {
                     // deleted text, field codes, symbols and properties are not read
                 }
             }
         }
+    }
+
+    /** Pictures, charts, SmartArt and shapes are images; a drawing that holds text is a text box. */
+    private static OmittedElementKind kindOfDrawing(XmlObject drawing) {
+        return containsTextBox(drawing, 0) ? OmittedElementKind.TEXT_BOX : OmittedElementKind.IMAGE;
+    }
+
+    private static boolean containsTextBox(XmlObject element, int depth) {
+        if (depth > MAX_DEPTH) {
+            return false;
+        }
+        for (XmlObject child : children(element)) {
+            String name = nameOf(child).getLocalPart();
+            if ("txbxContent".equals(name) || "txbx".equals(name) || containsTextBox(child, depth + 1)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Line breaks become new lines; page and column breaks are ignored. */

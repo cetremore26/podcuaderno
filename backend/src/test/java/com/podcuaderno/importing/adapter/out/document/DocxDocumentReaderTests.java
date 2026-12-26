@@ -1,7 +1,9 @@
 package com.podcuaderno.importing.adapter.out.document;
 
+import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.NUMBERING;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.SPANISH_WORD_STYLES;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.docx;
+import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.item;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.p;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.run;
 import static com.podcuaderno.importing.adapter.out.document.DocxFixtures.style;
@@ -10,6 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.podcuaderno.importing.domain.model.DocumentFormat;
 import com.podcuaderno.importing.domain.model.HeadingBlock;
+import com.podcuaderno.importing.domain.model.OmittedElement;
+import com.podcuaderno.importing.domain.model.OmittedElementKind;
 import com.podcuaderno.importing.domain.model.ParagraphBlock;
 import com.podcuaderno.importing.domain.model.RawDocument;
 import org.junit.jupiter.api.Test;
@@ -163,5 +167,141 @@ class DocxDocumentReaderTests {
                 + "</mc:Choice><mc:Fallback>" + run("Repetido") + "</mc:Fallback></mc:AlternateContent></w:p>";
 
         assertThat(read(body).blocks()).containsExactly(new ParagraphBlock("Elegido"));
+    }
+
+    private RawDocument readList(String body) {
+        return reader.read(docx(SPANISH_WORD_STYLES, NUMBERING, body));
+    }
+
+    @Test
+    void consecutiveListItemsAreOneBlockAndDecimalItemsKeepTheirNumber() {
+        RawDocument document = readList(p("Pasos:")
+                + item(1, 0, "Identifica el infinitivo.")
+                + item(1, 0, "Quita la terminación.")
+                + p("Y además:")
+                + item(2, 0, "Primera idea")
+                + p("")
+                + item(2, 0, "Segunda idea"));
+
+        assertThat(document.blocks())
+                .containsExactly(
+                        new ParagraphBlock("Pasos:"),
+                        new ParagraphBlock("1. Identifica el infinitivo.\n2. Quita la terminación."),
+                        new ParagraphBlock("Y además:"),
+                        new ParagraphBlock("Primera idea\nSegunda idea"));
+    }
+
+    @Test
+    void numbersContinueAcrossParagraphsAndDeeperLevelsStartAgain() {
+        RawDocument document = readList(item(1, 0, "Uno")
+                + item(1, 1, "letra")
+                + item(1, 2, "detalle")
+                + item(1, 2, "otro detalle")
+                + item(1, 0, "Dos")
+                + item(1, 2, "detalle nuevo")
+                + p("Pausa")
+                + item(1, 0, "Tres")
+                + item(3, 0, "Cinco"));
+
+        assertThat(document.blocks())
+                .containsExactly(
+                        new ParagraphBlock("1. Uno\nletra\n1. detalle\n2. otro detalle\n2. Dos\n1. detalle nuevo"),
+                        new ParagraphBlock("Pausa"),
+                        new ParagraphBlock("3. Tres\n5. Cinco"));
+    }
+
+    @Test
+    void aListOfAnUnknownNumberingIsStillAList() {
+        RawDocument document = reader.read(docx(SPANISH_WORD_STYLES, null, item(7, 0, "Uno") + item(7, 0, "Dos")));
+
+        assertThat(document.blocks()).containsExactly(new ParagraphBlock("Uno\nDos"));
+    }
+
+    @Test
+    void aHeadingClosesTheList() {
+        RawDocument document = readList(item(2, 0, "Idea") + styled("Ttulo2", "Concepto") + p("Texto"));
+
+        assertThat(document.blocks())
+                .containsExactly(
+                        new ParagraphBlock("Idea"), new HeadingBlock(2, "Concepto"), new ParagraphBlock("Texto"));
+    }
+
+    @Test
+    void tablesAreOmittedAndCounted() {
+        String table = "<w:tbl><w:tr><w:tc>" + p("Celda") + "</w:tc></w:tr></w:tbl>";
+
+        RawDocument document = read(p("Antes") + table + p("Después") + table);
+
+        assertThat(document.blocks()).containsExactly(new ParagraphBlock("Antes"), new ParagraphBlock("Después"));
+        assertThat(document.omitted()).containsExactly(new OmittedElement(OmittedElementKind.TABLE, 2));
+    }
+
+    @Test
+    void imagesTextBoxesEquationsAndFootnotesAreOmittedAndCounted() {
+        String picture = "<w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri=\"pic\"/></a:graphic>"
+                + "</wp:inline></w:drawing></w:r>";
+        String textBox = "<w:r><mc:AlternateContent><mc:Choice Requires=\"wps\"><w:drawing><wp:anchor><a:graphic>"
+                + "<a:graphicData uri=\"wps\"><wps:wsp><wps:txbx><w:txbxContent>" + p("En la caja")
+                + "</w:txbxContent></wps:txbx></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing>"
+                + "</mc:Choice><mc:Fallback><w:pict><v:shape><v:textbox><w:txbxContent>" + p("En la caja")
+                + "</w:txbxContent></v:textbox></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r>";
+        String oldTextBox = "<w:r><w:pict><v:shape><v:textbox><w:txbxContent>" + p("Vieja")
+                + "</w:txbxContent></v:textbox></v:shape></w:pict></w:r>";
+        String embedded = "<w:r><w:object/></w:r>";
+        String equation = "<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>";
+        String footnote = "<w:r><w:footnoteReference w:id=\"1\"/></w:r>";
+        String endnote = "<w:r><w:endnoteReference w:id=\"2\"/></w:r>";
+
+        RawDocument document = read("<w:p>" + run("La figura") + picture + run(" y la caja") + textBox + "</w:p>"
+                + "<w:p>" + oldTextBox + embedded + run("Según") + equation + run(" la fuente") + footnote + endnote
+                + "</w:p>");
+
+        assertThat(document.blocks())
+                .containsExactly(new ParagraphBlock("La figura y la caja"), new ParagraphBlock("Según la fuente"));
+        assertThat(document.omitted())
+                .containsExactly(
+                        new OmittedElement(OmittedElementKind.IMAGE, 2),
+                        new OmittedElement(OmittedElementKind.TEXT_BOX, 2),
+                        new OmittedElement(OmittedElementKind.EQUATION, 1),
+                        new OmittedElement(OmittedElementKind.FOOTNOTE, 2));
+    }
+
+    @Test
+    void theTableOfContentsOfWordIsOmittedAndCountedOnce() {
+        String contents = "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Table of Contents\"/>"
+                + "<w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>" + p("Contenido")
+                + styled("TDC1", "Tema 1") + styled("TDC2", "Concepto 1") + "</w:sdtContent></w:sdt>";
+
+        RawDocument document = read(contents + styled("Ttulo1", "Tema 1") + p("Texto"));
+
+        assertThat(document.blocks()).containsExactly(new HeadingBlock(1, "Tema 1"), new ParagraphBlock("Texto"));
+        assertThat(document.omitted()).containsExactly(new OmittedElement(OmittedElementKind.TABLE_OF_CONTENTS, 1));
+    }
+
+    @Test
+    void tableOfContentsParagraphsWithoutAControlAreOmittedAndCountedOncePerTable() {
+        String styles = SPANISH_WORD_STYLES
+                + style("ContentsHeading", "Contents Heading", "Normal", null, false)
+                + style("Contents1", "Contents 1", "Normal", null, false);
+
+        RawDocument document = reader.read(docx(
+                styles,
+                null,
+                styled("ContentsHeading", "Índice")
+                        + styled("Contents1", "Tema 1")
+                        + styled("TDC1", "Tema 2")
+                        + p("Texto")
+                        + styled("TDC1", "Otra vez")));
+
+        assertThat(document.blocks()).containsExactly(new ParagraphBlock("Texto"));
+        assertThat(document.omitted()).containsExactly(new OmittedElement(OmittedElementKind.TABLE_OF_CONTENTS, 2));
+    }
+
+    @Test
+    void otherContentControlsAreNotATableOfContents() {
+        String control = "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Cover Pages\"/></w:docPartObj>"
+                + "</w:sdtPr><w:sdtContent>" + p("Portada") + "</w:sdtContent></w:sdt>";
+
+        assertThat(read(control).blocks()).containsExactly(new ParagraphBlock("Portada"));
     }
 }
