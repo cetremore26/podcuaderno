@@ -1,8 +1,8 @@
 # Backlog, historias de usuario y casos de uso
 
 **Proyecto:** Podcuaderno
-**Versión:** 0.8 (borrador)
-**Fecha:** 15 de diciembre de 2026
+**Versión:** 0.10 (borrador)
+**Fecha:** 26 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -93,6 +93,12 @@
 - Dado un DOCX con estilos Título 1 y Título 2, cuando lo importo, entonces Título 1 crea temas y Título 2 crea conceptos.
 - Dado un DOCX con tablas o imágenes, cuando lo importo, entonces se conserva el texto y se informa qué elementos se omitieron.
 - Dado un archivo con extensión `.docx` que no es un Word válido, cuando lo subo, entonces se rechaza sin errores del servidor.
+- Alcance ([ADR-0020](adr/0020-importacion-de-word.md)):
+  - un título se reconoce por su nivel de esquema (también heredado de su estilo) o por el estilo Título N, así que funcionan Word en español, Google Docs y LibreOffice;
+  - el estilo «Título» del Word es el nombre sugerido del cuaderno;
+  - las tablas, imágenes, cuadros de texto, ecuaciones, notas al pie y la tabla de contenido se omiten y se informan;
+  - un Word con contraseña responde `protected-file`, con un mensaje propio;
+  - `.doc` no se admite: se pide guardarlo como `.docx`.
 
 **HU-09 · Detectar estructura sin títulos** · S · 3 pts · RF-08
 > Como **estudiante** con apuntes sin formato, quiero que la aplicación proponga una división, para no tener que hacerla a mano.
@@ -154,6 +160,12 @@
 - Dado que cierro la pestaña a la mitad, cuando vuelvo, entonces la generación continúa desde el último concepto terminado.
 - Dado que edito un concepto después de generar, cuando vuelvo a generar, entonces solo se regenera ese concepto.
 - Dado un concepto con texto para audio (HU-12), cuando genero la voz, entonces se usa ese texto en lugar del original.
+- Alcance ([ADR-0021](adr/0021-generacion-de-la-voz-del-cuaderno.md)):
+  - la voz es Supertonic 2 F3 a velocidad 1,0 hasta que HU-17 permita elegir;
+  - los conceptos sin texto no se incluyen y la pantalla lo dice;
+  - la generación vive en `/cuadernos/:id/audio`; al volver a esa pantalla sigue sola desde el primer concepto que falta, salvo que se haya pausado o que se haya cortado dos veces en el mismo concepto;
+  - se puede escuchar un concepto ya generado (no es la vista previa de HU-18);
+  - el audio queda en el dispositivo (OPFS) y se borra al eliminar el cuaderno o la cuenta, o con «Borrar el audio de este cuaderno»; al cerrar sesión se conserva.
 
 **HU-17 · Elegir voz y velocidad** · S · 2 pts · RF-14
 > Como **estudiante**, quiero elegir la voz y la velocidad, para escuchar de forma cómoda.
@@ -344,7 +356,7 @@ flowchart LR
 | Flujo principal | 1. Toca "Nuevo cuaderno". 2. Pega texto o sube un TXT, MD o DOCX. 3. El sistema valida el tamaño y el formato. 4. Detecta temas y conceptos. 5. Muestra la vista previa de la estructura. 6. El estudiante confirma y el cuaderno se guarda. |
 | Flujos alternos | 3a. Archivo muy grande o no válido: mensaje con la causa. 4a. Sin títulos: división por párrafos (HU-09). 6a. Invitado: se guarda en el navegador. |
 | Historias | HU-06 a HU-09, HU-21 |
-| Notas | El invitado se difiere a HU-21: en el Sprint 2 la importación exige sesión (ADR-0013). En la interfaz el paso 1 es "Importar apuntes"; "+ Nuevo cuaderno" crea un cuaderno vacío (HU-06). |
+| Notas | El invitado se difiere a HU-21: en el Sprint 2 la importación exige sesión (ADR-0013). En la interfaz el paso 1 es "Importar apuntes"; "+ Nuevo cuaderno" crea un cuaderno vacío (HU-06). El `.docx` del paso 2 llega en el Sprint 4 (HU-08, [ADR-0020](adr/0020-importacion-de-word.md)). |
 
 **CU-04 · Editar estructura y texto**
 
@@ -366,6 +378,7 @@ flowchart LR
 | Flujos alternos | 4a. Cierra la pestaña: al volver continúa desde el último concepto. 4b. Cancela: se conserva lo generado. 5a. El dispositivo no tiene memoria suficiente: se recomienda descargar los MP3 por tema o usar un computador. |
 | Postcondición | El estudiante tiene su audiolibro. |
 | Historias | HU-16 a HU-20 |
+| Notas | Desde el Sprint 4 ([ADR-0021](adr/0021-generacion-de-la-voz-del-cuaderno.md)): 4a sigue sola al volver a la pantalla del audio; 4b es «Pausar», y «Seguir generando» continúa. El paso 1 llega con HU-17; hasta entonces la voz es Supertonic 2 F3. |
 
 **CU-06 · Pasar cuadernos de invitado a una cuenta**
 
@@ -407,3 +420,4 @@ flowchart LR
 | 0.7 | 14 de diciembre de 2026 | Alcance de HU-04, HU-11 y HU-12 según ADR-0015 y ADR-0017; criterio de HU-16 sobre el texto para audio; nota de CU-04 sobre el invitado. Bocetos del Sprint 3 en [`bocetos/sprint-3.md`](bocetos/sprint-3.md). |
 | 0.8 | 15 de diciembre de 2026 | HU-01 y CU-01: el dueño de un correo ya registrado recibe un aviso por correo (enmienda de ADR-0009). |
 | 0.9 | 26 de diciembre de 2026 | Resultados de los spikes HU-14 y HU-15 (ADR-0018 y ADR-0019). |
+| 0.10 | 26 de diciembre de 2026 | Alcance de HU-08 y HU-16 según ADR-0020 y ADR-0021; notas de CU-03 y CU-05. Bocetos del Sprint 4 en [`bocetos/sprint-4.md`](bocetos/sprint-4.md). |
