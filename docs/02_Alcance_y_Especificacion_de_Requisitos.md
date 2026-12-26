@@ -2,8 +2,8 @@
 
 **Proyecto:** Podcuaderno
 **Documento:** Especificación de requisitos de software (basada en ISO/IEC/IEEE 29148)
-**Versión:** 0.6 (borrador)
-**Fecha:** 14 de diciembre de 2026
+**Versión:** 0.7 (borrador)
+**Fecha:** 26 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -83,8 +83,10 @@ flowchart LR
         TTS[Motor de voz gratuita<br/>WebAssembly]
         ENS[Ensamblador de audio<br/>M4B y MP3]
         IDB[(IndexedDB<br/>caché local)]
-        UI --> TTS --> IDB
-        IDB --> ENS
+        OPFS[(OPFS<br/>audio generado)]
+        UI --> IDB
+        UI --> TTS --> OPFS
+        OPFS --> ENS
     end
 
     subgraph Servidor
@@ -213,7 +215,7 @@ Prioridad MoSCoW: **M** obligatorio, **S** importante, **C** deseable. Versión:
 | Clean Architecture con puertos y adaptadores (ADR-0002) | Capas clásicas con entidades JPA como modelo | Negocio independiente de la tecnología y fácil de probar; costo de mappers aceptado. |
 | Voz gratuita en el navegador (modelo de código abierto en WebAssembly) | Voz gratuita en el servidor | Costo de servidor 0 y privacidad. **Se valida en el Sprint 0** (calidad, velocidad en celular y licencia). |
 | Ensamblado del audio en el navegador | Ensamblado en el servidor | Evita subir audio pesado al servidor. **Se valida en el Sprint 0.** |
-| Apache POI para leer DOCX | Conversión en el navegador | Librería madura en Java; mantiene el procesamiento de archivos en el backend con validaciones. |
+| Apache POI para leer DOCX ([ADR-0020](adr/0020-importacion-de-word.md)) | Conversión en el navegador | Librería madura en Java; mantiene el procesamiento de archivos en el backend con validaciones. |
 | JWT + refresh token en cookie | Sesiones en servidor | API sin estado, preparada para escalar; refresh en cookie `HttpOnly` reduce el riesgo de XSS. |
 | Azure AI Speech (v2) | Google Cloud TTS | Voces neuronales en español de Colombia y SDK oficial para Java. |
 | Mercado Pago Suscripciones (v2) | Stripe | Stripe no está disponible para empresas en Colombia; Mercado Pago acepta PSE y Efecty. |
@@ -342,3 +344,4 @@ erDiagram
 | 0.4 | 26 de noviembre de 2026 | Modelo de datos en inglés y por módulo, sin claves foráneas entre módulos (ADR-0010); `status` y `email_verified_at` en lugar de `correo_verificado`; tablas de tokens de verificación y de sesión; `SameSite=Strict` en RNF-01 (ADR-0009). |
 | 0.5 | 27 de noviembre de 2026 | Tabla `password_reset_tokens` en el modelo de datos de `identity` (ADR-0014). |
 | 0.6 | 14 de diciembre de 2026 | `notebooks.version` y la regla de `spoken_text` en el modelo de datos (ADR-0015); qué borra cada módulo al eliminar una cuenta (ADR-0017); RNF-11 remite a lo que se cuenta. |
+| 0.7 | 26 de diciembre de 2026 | El diagrama de §3.2 guarda el audio generado en OPFS (ADR-0021); la fila de Apache POI enlaza ADR-0020. |

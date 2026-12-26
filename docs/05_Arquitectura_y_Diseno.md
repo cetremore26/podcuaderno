@@ -2,8 +2,8 @@
 
 **Proyecto:** Podcuaderno
 **Documento:** Arquitectura de software, diseño y estándares de código
-**Versión:** 0.8 (borrador)
-**Fecha:** 15 de diciembre de 2026
+**Versión:** 1.0 (borrador)
+**Fecha:** 26 de diciembre de 2026
 **Autor:** Sebastián
 
 ---
@@ -48,7 +48,7 @@ flowchart TB
 |---|---|---|
 | SPA | React + TypeScript + Vite | Interfaz, editor, generación de voz gratuita y armado del audiolibro en el navegador. |
 | Motor de audio | WebAssembly dentro de Web Workers: ONNX Runtime Web con Supertonic 2 o Piper (ADR-0018) y mediabunny (ADR-0019) | Sintetizar voz y armar el M4B sin bloquear la interfaz. |
-| Caché local | IndexedDB, Cache Storage y OPFS | Audios ya generados y cuadernos del modo invitado (IndexedDB); modelos de voz verificados (Cache Storage); audiolibro mientras se arma (OPFS). |
+| Caché local | IndexedDB, Cache Storage y OPFS | Cuadernos del modo invitado (IndexedDB); modelos de voz verificados (Cache Storage); audio generado de cada concepto y audiolibro mientras se arma (OPFS). El audio va en OPFS y no en IndexedDB desde [ADR-0021](adr/0021-generacion-de-la-voz-del-cuaderno.md). |
 | API | Java 25 + Spring Boot 4 (monolito modular) | Cuentas, cuadernos, importación, métricas; en la v2, voz premium y suscripciones. |
 | Base de datos | PostgreSQL | Datos de usuarios, cuadernos y eventos de uso. |
 
@@ -103,7 +103,7 @@ El código usa nombres en inglés (ADR-0005). La tabla relaciona cada módulo co
 |---|---|---|---|
 | `identity` | Identidad | Registro, verificación, inicio de sesión, recuperación y eliminación de cuenta, consentimientos. | `shared` |
 | `notebooks` | Cuadernos | Cuadernos, temas y conceptos; reglas de edición y de propiedad. | `shared` y los eventos de `identity` (`identity :: events`, ADR-0017) |
-| `importing` | Importación | Leer TXT, Markdown y DOCX y detectar la estructura. No guarda nada: devuelve una vista previa. | `shared` |
+| `importing` | Importación | Leer TXT, Markdown y DOCX (Apache POI, [ADR-0020](adr/0020-importacion-de-word.md)) y detectar la estructura. No guarda nada: devuelve una vista previa. | `shared` |
 | `metrics` | Métricas | Registrar eventos de uso agregados y calcular las métricas del panel. | `shared` y los eventos de `identity` y `notebooks` |
 | `shared` | Núcleo compartido | Tipos comunes (`UserId`, errores base), configuración de seguridad y manejo global de errores. | — |
 | `premiumvoice` (v2) | Voz premium | Cola de trabajos y síntesis con el proveedor de voz. | `shared` |
@@ -298,7 +298,7 @@ sequenceDiagram
 El módulo `importing` no conoce a `notebooks`: devuelve una vista previa y es el frontend el que confirma la creación. Así cada módulo tiene una sola razón para cambiar.
 
 Contrato vigente desde el Sprint 2 ([ADR-0013](adr/0013-importacion-de-apuntes.md)):
-- `POST /api/v1/imports` acepta `multipart/form-data` con la parte `file` (`.txt`, `.md` o `.markdown`) o JSON `{"text": "…"}` para el texto pegado. Exige sesión y responde 200 con la vista previa (`suggestedTitle`, `structure`, conteos, elementos omitidos y temas con sus conceptos). No guarda nada.
+- `POST /api/v1/imports` acepta `multipart/form-data` con la parte `file` (`.txt`, `.md`, `.markdown` o, desde el Sprint 4, `.docx`, que lee `DocxDocumentReader` según [ADR-0020](adr/0020-importacion-de-word.md)) o JSON `{"text": "…"}` para el texto pegado. Exige sesión y responde 200 con la vista previa (`suggestedTitle`, `structure`, conteos, elementos omitidos y temas con sus conceptos). No guarda nada.
 - El servicio elige el lector con `DocumentReaderFactory`, una clase Java pura de `importing.application.port.out` que construye una `@Configuration` del adaptador `adapter.out.document` con los `DocumentReader` disponibles.
 - `POST /api/v1/notebooks` recibe `{title, topics?}` con la estructura confirmada y responde 201 con la cabecera `Location: /api/v1/notebooks/{id}`. `GET /api/v1/notebooks/{id}` devuelve el cuaderno con sus temas y conceptos.
 
@@ -322,7 +322,7 @@ Contrato vigente desde el Sprint 2 ([ADR-0013](adr/0013-importacion-de-apuntes.m
 
 El `title` y el `detail` de los Problem Details van en inglés porque los consume el frontend; la interfaz muestra al usuario un mensaje en español según el `type`.
 
-Las reglas de negocio llevan además una propiedad `code` (por defecto `business-rule`) para que el frontend distinga los casos sin leer el `detail`: por ejemplo `email-not-verified`, `invalid-verification-token`, `outdated-privacy-policy`, `invalid-email`, `invalid-password` e `invalid-title`. El Sprint 2 agrega `unsupported-file-type`, `unreadable-file`, `empty-document`, `text-too-long`, `too-many-concepts`, `notebook-too-long` e `invalid-password-reset-token`. El Sprint 3 agrega `invalid-structure` y `email-confirmation-mismatch` (422) y `notebook-changed` (409, [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md)).
+Las reglas de negocio llevan además una propiedad `code` (por defecto `business-rule`) para que el frontend distinga los casos sin leer el `detail`: por ejemplo `email-not-verified`, `invalid-verification-token`, `outdated-privacy-policy`, `invalid-email`, `invalid-password` e `invalid-title`. El Sprint 2 agrega `unsupported-file-type`, `unreadable-file`, `empty-document`, `text-too-long`, `too-many-concepts`, `notebook-too-long` e `invalid-password-reset-token`. El Sprint 3 agrega `invalid-structure` y `email-confirmation-mismatch` (422) y `notebook-changed` (409, [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md)). El Sprint 4 agrega `protected-file` (422, un Word con contraseña, [ADR-0020](adr/0020-importacion-de-word.md)).
 
 ### 5.7 Validación en tres niveles
 
@@ -357,27 +357,35 @@ frontend/src
 │   ├── notebooks/
 │   ├── editor/             ← editor del cuaderno, guardado automático (ADR-0015)
 │   ├── import/
-│   ├── generation/
+│   ├── generation/         ← pantalla del audio del cuaderno (ADR-0021)
 │   ├── privacy/            ← política de datos pública y su versión
 │   ├── account/            ← Mi cuenta y eliminación de la cuenta (ADR-0017)
 │   └── admin/
 │       └── (cada una con) components/  hooks/  api/  model/
 ├── core/                   ← lógica sin React, independiente de la interfaz
-│   ├── audio/
-│   │   ├── ports/          ← VoiceEngine, AudiobookAssembler (interfaces)
-│   │   ├── adapters/       ← Supertonic 2 y Piper (ONNX Runtime Web) y mediabunny,
-│   │   │                     cada uno en su Web Worker (ADR-0018 y ADR-0019)
-│   │   └── services/       ← GenerateAudiobook (caso de uso del navegador)
+│   ├── audio/              ← voz del cuaderno (ADR-0018, ADR-0019 y ADR-0021)
+│   │   ├── text/           ← normalización del español (números, siglas, símbolos)
+│   │   ├── script/         ← texto para escuchar, guion del audio y claves de segmento
+│   │   ├── ports/          ← VoiceEngine, AudioStore, AudiobookAssembler (interfaces)
+│   │   ├── models/         ← catálogo de voces: archivos, revisiones y SHA-256
+│   │   ├── adapters/
+│   │   │   ├── models/     ← descarga y caché verificada de modelos (único fetch)
+│   │   │   ├── supertonic/ ← Supertonic 2 sobre ONNX Runtime Web
+│   │   │   ├── synthetic/  ← voz sintética determinista para pruebas y el CI
+│   │   │   └── opfs/       ← segmentos WAV en OPFS
+│   │   ├── pcm/            ← diezmador a 22 050 Hz y WAV de 16 bits
+│   │   ├── services/       ← GenerateNotebookSpeech (caso de uso) y progreso
+│   │   ├── worker/         ← entrada del Worker de generación y su protocolo
+│   │   └── client/         ← cliente del Worker, Web Lock, diario y espacio
 │   ├── storage/            ← almacenamiento local detrás de interfaces: DraftStore
-│   │                         (borradores del editor en localStorage, ADR-0015); la
-│   │                         caché de audio (HU-16) podrá usar IndexedDB
+│   │                         (borradores del editor en localStorage, ADR-0015)
 │   └── http/               ← cliente HTTP, renovación de tokens, errores
 └── shared/                 ← componentes de interfaz genéricos, utilidades
 ```
 
 ### 6.2 Reglas del frontend
 
-1. **Los componentes no llaman a `fetch`.** Usan hooks, que usan la capa `api/`.
+1. **Los componentes no llaman a `fetch`.** Usan hooks, que usan la capa `api/`. Fuera de `core/http`, solo `core/audio/adapters/models` puede usar `fetch`, para descargar los modelos de voz (ADR-0021).
 2. **`core/` no importa React.** Es TypeScript puro y se prueba sin navegador.
 3. **Una funcionalidad no importa los archivos internos de otra.** Cada una expone su API en un `index.ts`.
 4. **La voz y el armado del audio corren en un Web Worker**, para que la interfaz no se congele mientras se procesa (el hilo principal y el event loop quedan libres).
@@ -386,10 +394,10 @@ frontend/src
 7. **Voz y audiolibro sin sorpresas en el dispositivo** (ADR-0018 y ADR-0019):
    - los modelos se descargan en una revisión fija y con el SHA-256 verificado;
    - hay un solo motor de voz cargado a la vez;
-   - espeak-ng (GPL) se carga solo con la voz davefx;
+   - espeak-ng (GPL) se carga solo con la voz davefx; en el Sprint 4 solo hay Supertonic y una prueba impide que entre código GPL al build hasta el ADR de licencia (ADR-0021);
    - mediabunny va en un solo fragmento del build;
    - los temporales de OPFS se borran después de guardar.
-8. **Sin atributos `style` en línea:** la CSP con `style-src 'self'` los bloquea.
+8. **Sin atributos `style` en línea:** la CSP con `style-src 'self'` los bloquea. Se prohíben los atributos `style` en el HTML y `setAttribute('style', …)`. Se admite la prop `style` de React solo para valores calculados (las transformaciones de dnd-kit), porque React la aplica por CSSOM y la CSP no la bloquea; el E2E comprueba que no hay violaciones de la CSP (ADR-0021, T4).
 
 ### 6.2.1 Cómo quedó el Sprint 1
 
@@ -424,25 +432,26 @@ frontend/src
 ```ts
 // core/audio/ports/VoiceEngine.ts
 export interface VoiceEngine {
-  listVoices(): Promise<Voice[]>;
-  synthesize(text: string, options: VoiceOptions): Promise<AudioClip>;
+  prepare(text: string): PreparedText;            // pura: sirve para calcular la clave
+  init(onProgress?: DownloadListener): Promise<void>;
+  synthesize(prepared: PreparedText): Promise<SpeechAudio>;
+  dispose(): Promise<void>;
 }
 
-// core/audio/services/GenerateAudiobook.ts
-export class GenerateAudiobook {
+// core/audio/services/GenerateNotebookSpeech.ts
+export class GenerateNotebookSpeech {
   constructor(
     private readonly voice: VoiceEngine,          // no sabe qué motor es
-    private readonly cache: AudioCache,
-    private readonly assembler: AudiobookAssembler,
+    private readonly store: AudioStore,           // segmentos WAV en OPFS
   ) {}
 
-  async execute(notebook: NotebookForAudio, onProgress: ProgressListener): Promise<Audiobook> {
-    // por cada concepto: buscar en caché o sintetizar; luego armar el M4B
+  async execute(script: SpeechScript, onProgress: ProgressListener): Promise<void> {
+    // por cada segmento: si su clave ya está guardada, se salta; si no, se sintetiza
   }
 }
 ```
 
-La v1.0 usa un adaptador de voz en WebAssembly. En la v2, un `PremiumVoiceEngine` llama a la API del servidor e implementa la misma interfaz. `GenerateAudiobook` no cambia.
+La v1.0 usa un adaptador de voz en WebAssembly. En la v2, un `PremiumVoiceEngine` llama a la API del servidor e implementa la misma interfaz. `GenerateNotebookSpeech` no cambia, y HU-19 lo compone con el `AudiobookAssembler` para armar el M4B (ADR-0021).
 
 ## 7. SOLID aplicado en este proyecto
 
@@ -506,7 +515,7 @@ La v1.0 usa un adaptador de voz en WebAssembly. En la v2, un `PremiumVoiceEngine
 | Arquitectura | De arquitectura | ArchUnit, Spring Modulith | Reglas de dependencia y límites entre módulos. |
 | Frontend `core/` | Unitarias | Vitest | Lógica del audio y de la caché, sin navegador. |
 | Frontend componentes | De componentes | Vitest + Testing Library | Comportamiento visible para el usuario. |
-| Sistema | Extremo a extremo | Playwright | Flujo completo: registrarse, importar, editar, generar y descargar. |
+| Sistema | Extremo a extremo | Playwright | Flujo completo: registrarse, importar, editar, generar y descargar. En el CI la voz es `SyntheticVoiceEngine` (`VITE_VOICE_ENGINE=synthetic`); el motor real se prueba a mano con `@voz-real` (ADR-0021). |
 
 ## 11. Verificación automática de la arquitectura
 
@@ -577,7 +586,7 @@ Configuración de Spring Modulith (ADR-0008): `shared` es un módulo abierto (`O
 - `shared` no depende de los módulos de negocio;
 - no se usan `System.out` ni `java.util.logging`.
 
-**Frontend:** reglas de importación con ESLint (`no-restricted-imports` o `eslint-plugin-boundaries`): `core/` no puede importar React ni `features/`, y una funcionalidad solo puede importar el `index.ts` de otra.
+**Frontend:** reglas de importación con ESLint (`no-restricted-imports` o `eslint-plugin-boundaries`): `core/` no puede importar React ni `features/`, y una funcionalidad solo puede importar el `index.ts` de otra. Desde el Sprint 4: `fetch` solo en `core/http` y `core/audio/adapters/models`; una prueba de arquitectura impide que entre código GPL al build (`@diffusionstudio/piper-wasm` o `piper_phonemize*`) y otra compara las cabeceras de `vite preview` con las de nginx (ADR-0021).
 
 ## 12. Lo que NO se hace (para no caer en sobreingeniería)
 
@@ -623,6 +632,14 @@ Configuración de Spring Modulith (ADR-0008): `shared` es un módulo abierto (`O
 | Cuaderno por crear, con o sin temas importados | `NewNotebook` |
 | Esquema de temas y conceptos en pantalla | `NotebookOutline` (frontend) |
 | Audiolibro | `Audiobook` |
+| Guion del audio de un cuaderno | `SpeechScript` |
+| Segmento del audio (anuncio de un tema o un concepto) | `SpeechSegment` |
+| Clave de un segmento | `SegmentKey` |
+| Almacén del audio generado (OPFS) | `AudioStore` |
+| Almacén de modelos de voz (Cache Storage) | `ModelStore` |
+| Generar la voz del cuaderno | `GenerateNotebookSpeech` |
+| Motor de voz sintética para pruebas | `SyntheticVoiceEngine` |
+| Lector de Word | `DocxDocumentReader` |
 | Voz gratuita / premium | `BrowserVoiceEngine` / `PremiumVoiceEngine` |
 
 ## 14. Decisiones de arquitectura registradas
@@ -648,8 +665,10 @@ Configuración de Spring Modulith (ADR-0008): `shared` es un módulo abierto (`O
 | [ADR-0017](adr/0017-eliminacion-de-cuenta.md) | Eliminación de la cuenta: borrado físico confirmado con el correo, `UserDeleted` hacia `notebooks` y `metrics`, y página «Mi cuenta». |
 | [ADR-0018](adr/0018-voz-en-el-navegador.md) | Voz gratuita en el navegador: Supertonic 2 F3 y M3 int8 por defecto y Piper davefx opcional, con espeak-ng (GPL) aparte; ONNX Runtime Web en WebAssembly y modelos con revisión fija. |
 | [ADR-0019](adr/0019-armado-del-m4b-en-el-navegador.md) | Armado del M4B en el navegador: AAC con WebCodecs, mediabunny por partes en OPFS, capítulos QuickTime y Nero, BookPlayer recomendado en el iPhone y MP3 por tema como alternativa. |
+| [ADR-0020](adr/0020-importacion-de-word.md) | Importación de Word con Apache POI: nivel de esquema y estilos de título, estilo «Título» como nombre sugerido, listas, elementos omitidos, `protected-file` y límites contra bombas ZIP y XXE. |
+| [ADR-0021](adr/0021-generacion-de-la-voz-del-cuaderno.md) | Generación de la voz del cuaderno: guion y claves por segmento, WAV de 22 050 Hz en OPFS, un Worker por generación, diario para reanudar, aislamiento entre orígenes y CSP en nginx. |
 
-Las decisiones pendientes (hosting y licencia del código) se registrarán como ADR-0020 en adelante.
+Las decisiones pendientes (licencia del código y hosting) se registrarán como ADR-0022 en adelante.
 
 ## Historial de versiones
 
@@ -664,3 +683,4 @@ Las decisiones pendientes (hosting y licencia del código) se registrarán como 
 | 0.7 | 14 de diciembre de 2026 | Sprint 3: `notebooks` escucha los eventos de `identity` (§5.1); el ejemplo de §5.4 queda como ilustrativo (ADR-0015); 409 `/errors/conflict` y códigos nuevos (§5.6); `editor/`, `account/` y `DraftStore` en el frontend (§6.1); términos nuevos en el lenguaje ubicuo; ADR-0015 a ADR-0017. |
 | 0.8 | 15 de diciembre de 2026 | Cierre del Sprint 3: cómo quedaron el editor, `AutosaveQueue`, `DraftStore`, `Dialog` en `shared`, el arrastre con dnd-kit y sus botones, y `features/account` en el frontend (§6.2.3). |
 | 0.9 | 26 de diciembre de 2026 | Cierre de los spikes de audio: Hugging Face en el contexto (§2), motor de audio y caché local (§3), adaptadores de `core/audio` (§6.1), reglas 7 y 8 del frontend (§6.2) y ADR-0018 y ADR-0019 (§14). |
+| 1.0 | 26 de diciembre de 2026 | Sprint 4: audio en OPFS (§3, enmienda de ADR-0021); DOCX en `importing` y `protected-file` (§5.1, §5.5 y §5.6, ADR-0020); estructura de `core/audio` y `features/generation` (§6.1); reglas 1, 7 y 8 del frontend (§6.2); `VoiceEngine` y `GenerateNotebookSpeech` (§6.3); voz sintética en el E2E (§10); reglas nuevas de ESLint (§11); términos nuevos (§13); ADR-0020 y ADR-0021 (§14). |
