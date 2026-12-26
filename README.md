@@ -62,7 +62,7 @@ The app serves the API under `/api/` from the same origin, so no CORS setup is n
 
 **Emails stay local.** Every email the app sends (the account verification link and the password reset link) is caught by Mailpit: open `http://localhost:8025` to read it. Nothing reaches a real inbox unless the `SMTP_*` variables point to Resend (see the table below and ADR-0012).
 
-**Importing notes.** After logging in, "Importar apuntes" takes pasted text or a `.txt`, `.md` or `.markdown` file of up to 5 MB. Markdown headings become the structure (`#` for topics, `##` for concepts); notes without `#` or `##` headings become one topic with a concept per paragraph. Code blocks, tables, images and HTML are left out, because they cannot be listened to, and the preview says how many. Nothing is stored until you confirm the preview and save the notebook, which holds up to 200 000 characters and 5 000 concepts (RNF-11, ADR-0013).
+**Importing notes.** After logging in, "Importar apuntes" takes pasted text or a `.txt`, `.md`, `.markdown` or Word `.docx` file of up to 5 MB. Markdown headings (`#` for topics, `##` for concepts) and the Word styles Heading 1 and Heading 2 («Título 1» and «Título 2») become the structure, and the Word «Title» style becomes the suggested name; notes without headings become one topic with a concept per paragraph. Code blocks, tables, images, HTML, text boxes, equations, footnotes and the table of contents are left out, because they cannot be listened to, and the preview says how many. A Word file with a password is rejected with its own message (ADR-0020). Nothing is stored until you confirm the preview and save the notebook, which holds up to 200 000 characters and 5 000 concepts (RNF-11, ADR-0013).
 
 **Editing notebooks.** Opening a notebook from "Mis cuadernos" opens its editor: add, rename and delete topics and concepts, edit titles and texts, merge a concept with the next one or split it at the cursor. Every change is saved automatically, one second after typing stops and at once after a structural change. Without connection the changes wait on this device (also across a reload) and are sent when it is back; if the same notebook changed in another tab or device, the editor asks which version to keep (ADR-0015). Topics and concepts are reordered by dragging their ⠿ handle (a long press on touch screens, or Space and the arrow keys), or with the "Subir", "Bajar" and "Mover a otro tema" buttons (ADR-0016). Each concept can have a **text for audio**, which says how it should sound without changing the text shown (HU-12); both the shown and the listened text count against the 200 000-character limit.
 
@@ -90,13 +90,45 @@ Other optional settings (all documented in `.env.example`):
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `FRONTEND_URL` | `http://localhost:3000` | Base URL of the links in the emails; must match `FRONTEND_PORT`. |
+| `FRONTEND_URL` | `http://localhost:3000` | Base URL of the links in the emails; must match `FRONTEND_PORT`, or the tunnel address when testing on a phone. |
+| `ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Origins allowed by CORS; add the tunnel address when testing on a phone. |
 | `PRIVACY_CONTACT_EMAIL` | empty | Contact email shown on the privacy policy page; empty means it has not been published yet. |
 | `JWT_SECRET` | empty | Base64 of 32+ bytes that signs the access tokens; empty means a random key per start (ADR-0009). |
 | `REFRESH_COOKIE_SECURE` | `true` | `Secure` flag of the refresh cookie; set it to `false` only for Safari against plain-http localhost. |
 | `SMTP_*`, `MAIL_FROM` | Mailpit | Real email delivery through Resend (ADR-0012). |
 
 Stop the stack with `docker compose down` (add `-v` to also delete the database volume).
+
+## Testing on a phone over HTTPS
+
+A phone needs HTTPS to use the app: OPFS, Cache Storage, `crypto.subtle`, `SharedArrayBuffer` and the `Secure` session cookie only work in a secure context, so `http://192.168.x.x:3000` is not enough. A Cloudflare quick tunnel gives the local stack a temporary HTTPS address, without an account and without installing anything on the phone (ADR-0021).
+
+1. Install `cloudflared` once (on Windows: `winget install --id Cloudflare.cloudflared`).
+2. Start the stack: `docker compose up -d --build --wait`.
+3. In another terminal, open the tunnel and leave it open:
+
+   ```bash
+   cloudflared tunnel --config cloudflared-quick.yml --url http://localhost:3000
+   ```
+
+   It prints an address like `https://palabras-al-azar.trycloudflare.com`; it may take a few seconds to answer. The `--config` file stops cloudflared from using a named tunnel of `~/.cloudflared/config.yml`, which would answer 404.
+4. Put that address in `.env` (create it from `.env.example` if you do not have one):
+
+   ```bash
+   FRONTEND_URL=https://palabras-al-azar.trycloudflare.com
+   ALLOWED_ORIGINS=https://palabras-al-azar.trycloudflare.com,http://localhost:3000
+   ```
+
+5. Restart the backend so it reads them: `docker compose up -d backend`.
+6. Open the address in Safari on the phone and log in.
+
+Good to know:
+
+- The address changes every time the tunnel starts: repeat steps 3 to 5.
+- While the tunnel is open anyone with the address can reach the app. Use test accounts only and close it with Ctrl+C when you finish.
+- Why `ALLOWED_ORIGINS`: behind the tunnel the browser sends the `https://` origin, while the backend receives plain HTTP from nginx, so Spring treats the request as cross-origin and rejects it unless the origin is allowed.
+- Verification and password reset emails still arrive in Mailpit, at `http://localhost:8025` on the computer, unless the `SMTP_*` variables point to Resend.
+- The voice models are downloaded by the phone directly from Hugging Face, not through the tunnel.
 
 ## Local development
 
@@ -178,6 +210,7 @@ podcuaderno/
 ├── frontend/             React SPA
 ├── docs/                 Project documentation and ADRs
 ├── .github/              CI workflows, Dependabot and templates
+├── cloudflared-quick.yml Quick tunnel settings to test on a phone over HTTPS
 └── docker-compose.yml    Local stack: PostgreSQL, Mailpit, backend and frontend
 ```
 

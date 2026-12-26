@@ -34,6 +34,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:-no-responder@podcuaderno.local}
       # Links in the emails point to the frontend served by this stack.
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      # Origins allowed by CORS; add the HTTPS tunnel URL to test on a phone (README).
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
       # Optional: base64 of 32+ bytes; empty = a random key per start (ADR-0009).
       JWT_SECRET: ${JWT_SECRET:-}
       REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-true}
