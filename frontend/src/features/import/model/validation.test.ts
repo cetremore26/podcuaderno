@@ -1,25 +1,43 @@
 import { describe, expect, it } from 'vitest';
 import { formatBytes } from './formatBytes';
 import { MAX_CHARACTERS, MAX_FILE_BYTES } from './limits';
-import { fileProblem, textProblem } from './validation';
+import { fileProblem, isWordFile, textProblem } from './validation';
 
 function fileOf(size: number, name = 'apuntes.md'): File {
   return new File([new Uint8Array(size)], name);
 }
 
 describe('fileProblem', () => {
-  it('accepts .txt, .md and .markdown files up to exactly 5 MB, whatever the case', () => {
+  it('accepts .txt, .md, .markdown and .docx files up to exactly 5 MB, whatever the case', () => {
     expect(fileProblem(fileOf(MAX_FILE_BYTES))).toBeNull();
     expect(fileProblem(fileOf(10, 'CLASE.TXT'))).toBeNull();
     expect(fileProblem(fileOf(10, 'clase.Markdown'))).toBeNull();
+    expect(fileProblem(fileOf(10, 'Clase-3.DOCX'))).toBeNull();
+  });
+
+  it('asks to save old Word and LibreOffice files as .docx', () => {
+    expect(fileProblem(fileOf(10, 'clase-3.doc'))).toBe(
+      '«clase-3.doc» es un Word antiguo. Ábrelo en Word y guárdalo como .docx.',
+    );
+    expect(fileProblem(fileOf(10, 'Clase.ODT'))).toBe(
+      '«Clase.ODT» no es un Word. Guárdalo como .docx desde LibreOffice.',
+    );
+  });
+
+  it('knows a Word file by its extension', () => {
+    expect(isWordFile('apuntes.DocX')).toBe(true);
+    expect(isWordFile('apuntes.doc')).toBe(false);
+    expect(isWordFile('apuntes.md')).toBe(false);
   });
 
   it('asks for a file, a supported type and some content', () => {
     expect(fileProblem(undefined)).toBe('Elige un archivo para continuar.');
     expect(fileProblem(fileOf(10, 'clase-3.pdf'))).toBe(
-      'Por ahora solo puedes subir archivos .txt o .md.',
+      'Por ahora solo puedes subir archivos .txt, .md o .docx.',
     );
-    expect(fileProblem(fileOf(10, 'md'))).toBe('Por ahora solo puedes subir archivos .txt o .md.');
+    expect(fileProblem(fileOf(10, 'md'))).toBe(
+      'Por ahora solo puedes subir archivos .txt, .md o .docx.',
+    );
     expect(fileProblem(fileOf(0))).toBe('El archivo está vacío.');
   });
 

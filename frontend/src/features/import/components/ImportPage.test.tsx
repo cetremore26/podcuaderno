@@ -150,12 +150,43 @@ describe('ImportPage', () => {
     await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
 
     expect(
-      await screen.findByText('Por ahora solo puedes subir archivos .txt o .md.'),
+      await screen.findByText('Por ahora solo puedes subir archivos .txt, .md o .docx.'),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Archivo')).toHaveAccessibleDescription(
-      '.txt o .md, hasta 5 MB Por ahora solo puedes subir archivos .txt o .md.',
+      '.txt, .md o .docx, hasta 5 MB Por ahora solo puedes subir archivos .txt, .md o .docx.',
     );
     expect(api.importFile).not.toHaveBeenCalled();
+  });
+
+  it('asks to save an old Word file as .docx without calling the server', async () => {
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['DOC'], 'clase-3.doc'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(
+      await screen.findByText(
+        '«clase-3.doc» es un Word antiguo. Ábrelo en Word y guárdalo como .docx.',
+      ),
+    ).toBeInTheDocument();
+    expect(api.importFile).not.toHaveBeenCalled();
+  });
+
+  it('accepts Word files in the file picker, also from the iPhone files app', async () => {
+    renderPage();
+
+    await chooseFileMode(user());
+
+    const accept = screen.getByLabelText('Archivo').getAttribute('accept') ?? '';
+    expect(accept.split(',')).toEqual(
+      expect.arrayContaining([
+        '.docx',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ]),
+    );
+    expect(screen.getByText(/sube un archivo \.txt, \.md o \.docx \(Word\)/)).toBeInTheDocument();
   });
 
   it('rejects a file over 5 MB without calling the server', async () => {

@@ -13,7 +13,7 @@ function businessRule(code: string): ApiError {
 
 describe('importErrorMessage', () => {
   it.each([
-    ['unsupported-file-type', 'Por ahora solo puedes subir archivos .txt o .md.'],
+    ['unsupported-file-type', 'Por ahora solo puedes subir archivos .txt, .md o .docx.'],
     [
       'unreadable-file',
       'No pudimos leer el archivo. Guárdalo como texto (UTF-8) y vuelve a intentarlo.',

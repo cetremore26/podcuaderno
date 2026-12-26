@@ -42,8 +42,8 @@ export function ImportPage() {
           Importar apuntes
         </h1>
         <p>
-          Pega tu texto o sube un archivo .txt o .md. Si usas # para los temas y ## para los
-          conceptos, respetamos esa estructura.
+          Pega tu texto o sube un archivo .txt, .md o .docx (Word). Si usas # y ##, o los estilos
+          Título 1 y Título 2 de Word, respetamos esa estructura.
         </p>
         <ImportSourceForm
           pending={importNotes.isPending}

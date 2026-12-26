@@ -9,7 +9,9 @@ import { MAX_CHARACTERS } from '../model/limits';
 import { importSourceSchema, toImportSource, type ImportSourceValues } from '../model/schemas';
 import type { ImportSource } from '../model/types';
 
-const ACCEPT = '.txt,.md,.markdown,text/plain,text/markdown';
+// The Word MIME type lets the iPhone offer .docx files from «Archivos»; the server still decides by extension.
+const ACCEPT =
+  '.txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 interface ImportSourceFormProps {
   readonly pending: boolean;
@@ -66,7 +68,7 @@ export function ImportSourceForm({ pending, errorMessage, onSubmit }: ImportSour
           label="Archivo"
           type="file"
           accept={ACCEPT}
-          hint=".txt o .md, hasta 5 MB"
+          hint=".txt, .md o .docx, hasta 5 MB"
           error={errors.files?.message}
           {...register('files')}
         />
