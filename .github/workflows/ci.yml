@@ -148,6 +148,9 @@ jobs:
           asset=$(curl -fsS http://localhost:3000/ | grep -o '/assets/[^"]*\.js' | head -n 1)
           test -n "$asset"
           curl -fsS -D - -o /dev/null "http://localhost:3000$asset" | grep -qi '^cross-origin-embedder-policy: require-corp'
+          wasm=$(curl -fsS -D - -o /dev/null http://localhost:3000/vendor/onnxruntime-web-1.31.1/ort-wasm-simd-threaded.wasm)
+          echo "$wasm" | grep -qi '^content-type: application/wasm'
+          echo "$wasm" | grep -qi '^cross-origin-embedder-policy: require-corp'
       - if: failure()
         run: docker compose logs
       - if: always()
