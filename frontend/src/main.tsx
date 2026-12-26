@@ -1,3 +1,5 @@
+// First import: it configures Zod before any schema is used.
+import './app/strictCspZod';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';

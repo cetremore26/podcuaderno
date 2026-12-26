@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/csp';
 import { logIn, randomPassword, registerVerifiedStudent } from './support/accounts';
 import { linkFromEmail, needsStack } from './support/mailpit';
 

@@ -137,6 +137,17 @@ jobs:
         run: |
           curl -fsS http://localhost:3000/ | grep -q Podcuaderno
           curl -fsS http://localhost:8080/actuator/health | grep -q UP
+      # The on-device voice needs cross-origin isolation (ADR-0021): the page and every asset
+      # it loads must carry the isolation headers, and the page its content security policy.
+      - name: Security headers
+        run: |
+          page=$(curl -fsS -D - -o /dev/null http://localhost:3000/)
+          echo "$page" | grep -qi '^cross-origin-opener-policy: same-origin'
+          echo "$page" | grep -qi '^cross-origin-embedder-policy: require-corp'
+          echo "$page" | grep -qi '^content-security-policy:'
+          asset=$(curl -fsS http://localhost:3000/ | grep -o '/assets/[^"]*\.js' | head -n 1)
+          test -n "$asset"
+          curl -fsS -D - -o /dev/null "http://localhost:3000$asset" | grep -qi '^cross-origin-embedder-policy: require-corp'
       - if: failure()
         run: docker compose logs
       - if: always()
