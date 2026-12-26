@@ -17,6 +17,9 @@ Solo se listan las dependencias directas. Las versiones exactas están en `backe
 | PostgreSQL JDBC | Controlador de la base de datos | BSD-2-Clause | Sí |
 | Bouncy Castle (`bcprov-jdk18on`) | Hash Argon2id de contraseñas | MIT | Sí |
 | commonmark-java y `commonmark-ext-gfm-tables` | Lectura de Markdown al importar (ADR-0013) | BSD-2-Clause | Sí |
+| Apache POI (`poi-ooxml`) | Lectura de Word al importar (ADR-0020) | Apache-2.0 | Sí |
+| Dependencias de Apache POI: XMLBeans, Commons Compress, Commons IO, Commons Collections, Commons Math, Commons Codec, log4j-api y SparseBitSet | Las trae POI | Apache-2.0 | Sí |
+| curvesapi (dependencia de Apache POI) | Las trae POI | BSD-3-Clause | Sí |
 | ArchUnit | Pruebas de arquitectura (solo pruebas) | Apache-2.0 | Sí |
 | Testcontainers | Pruebas de integración (solo pruebas) | MIT | Sí |
 

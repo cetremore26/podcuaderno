@@ -9,6 +9,7 @@ palantir-java-format = "2.103.0"
 jacoco = "0.8.16"
 bouncycastle = "1.87"
 commonmark = "0.33.0"
+poi = "5.5.1"
 
 [libraries]
 springdoc-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
@@ -16,6 +17,7 @@ archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref
 bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
 commonmark-gfm-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
+poi-ooxml = { module = "org.apache.poi:poi-ooxml", version.ref = "poi" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
