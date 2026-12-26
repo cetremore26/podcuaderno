@@ -44,6 +44,27 @@ class DocxDocumentReaderTests {
     }
 
     @Test
+    void theFirstTitleStyleIsTheTitleOfTheDocumentAndIsNotRepeated() {
+        RawDocument document = read(styled("Ttulo", "")
+                + styled("Ttulo", "Bases de datos")
+                + styled("Subttulo", "Segundo semestre")
+                + styled("Ttulo", "Otro título")
+                + styled("Ttulo1", "Tema"));
+
+        assertThat(document.title()).isEqualTo("Bases de datos");
+        assertThat(document.blocks())
+                .containsExactly(
+                        new ParagraphBlock("Segundo semestre"),
+                        new ParagraphBlock("Otro título"),
+                        new HeadingBlock(1, "Tema"));
+    }
+
+    @Test
+    void aDocumentWithoutTitleStyleHasNoTitle() {
+        assertThat(read(p("Texto")).title()).isEmpty();
+    }
+
+    @Test
     void textBeforeTheFirstHeadingIsKept() {
         assertThat(read(p("Apuntes de la clase.") + styled("Ttulo1", "Tema")).blocks())
                 .containsExactly(new ParagraphBlock("Apuntes de la clase."), new HeadingBlock(1, "Tema"));

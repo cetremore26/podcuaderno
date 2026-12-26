@@ -35,6 +35,9 @@ final class DocxBodyWalker {
     /** Entries and title of a table of contents: {@code toc N} in Word, {@code Contents N} in LibreOffice. */
     private static final Pattern TABLE_OF_CONTENTS_STYLE = Pattern.compile("(?:toc|contents) ?(?:[1-9]|heading)");
 
+    /** The «Title» style: Word keeps the built-in name in English; other programs may translate it. */
+    private static final Pattern TITLE_STYLE = Pattern.compile("title|t[ií]tulo");
+
     /** Content controls and custom XML can nest; a document that nests deeper than this is not a real one. */
     private static final int MAX_DEPTH = 64;
 
@@ -44,6 +47,7 @@ final class DocxBodyWalker {
     private final Map<OmittedElementKind, Integer> omitted = new EnumMap<>(OmittedElementKind.class);
     private final StringBuilder list = new StringBuilder();
     private boolean afterTableOfContents;
+    private String title = "";
     private int characters;
 
     private DocxBodyWalker(XWPFDocument document) {
@@ -62,7 +66,7 @@ final class DocxBodyWalker {
         List<OmittedElement> counts = omitted.entrySet().stream()
                 .map(entry -> new OmittedElement(entry.getKey(), entry.getValue()))
                 .toList();
-        return new RawDocument(blocks, counts);
+        return new RawDocument(blocks, counts, title);
     }
 
     /** Children of the body, a content control or custom XML: paragraphs, tables and nested containers. */
@@ -98,6 +102,12 @@ final class DocxBodyWalker {
         if (level != DocxHeadingLevels.BODY_TEXT) {
             closeList();
             blocks.add(new HeadingBlock(Math.min(level, HeadingBlock.MAX_LEVEL), text));
+            return;
+        }
+        if (title.isEmpty()
+                && !text.isBlank()
+                && TITLE_STYLE.matcher(headings.ownStyleName(paragraph)).matches()) {
+            title = text; // the first «Title» names the notebook and is not repeated as a paragraph
             return;
         }
         Optional<String> listPrefix = numbering.prefixOf(paragraph);

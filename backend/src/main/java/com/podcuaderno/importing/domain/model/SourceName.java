@@ -1,14 +1,23 @@
 package com.podcuaderno.importing.domain.model;
 
-/** Suggested notebook title from the name of the uploaded file. Works on strings only, never on paths. */
+/**
+ * Suggested notebook title from the title the document declares or the name of the uploaded file. Works on strings
+ * only, never on paths.
+ */
 public final class SourceName {
 
     public static final String DEFAULT_TITLE = "Mis apuntes";
 
     private SourceName() {}
 
-    /** The file name without folders or extension; else the first topic heading; else "Mis apuntes". */
+    /**
+     * The title of the document (the «Title» style of Word, ADR-0020); else the file name without folders or
+     * extension; else the first topic heading; else "Mis apuntes".
+     */
     public static String suggestedTitle(String sourceName, RawDocument document) {
+        if (!document.title().isEmpty()) {
+            return Titles.fit(document.title(), DEFAULT_TITLE);
+        }
         String fromName = fromFileName(sourceName);
         if (!fromName.isEmpty()) {
             return Titles.fit(fromName, DEFAULT_TITLE);
