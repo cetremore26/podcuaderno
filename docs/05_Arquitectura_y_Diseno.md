@@ -31,6 +31,7 @@ flowchart TB
     AZ[[Azure AI Speech<br/>v2]]
     MP[[Mercado Pago<br/>v2]]
     APPS[[Apps de audiolibros<br/>BookPlayer, Apple Books]]
+    HF[[Hugging Face<br/>modelos de voz]]
 
     Est -- importa apuntes, edita,<br/>genera y descarga --> SYS
     Adm -- consulta métricas --> SYS
@@ -38,6 +39,7 @@ flowchart TB
     SYS -. voz premium .-> AZ
     SYS -. suscripciones .-> MP
     Est -- abre el M4B en --> APPS
+    SYS -- descarga los modelos de voz<br/>(revisión fija y SHA-256) --> HF
 ```
 
 ## 3. Vista de contenedores (C4, nivel 2)
@@ -45,8 +47,8 @@ flowchart TB
 | Contenedor | Tecnología | Responsabilidad |
 |---|---|---|
 | SPA | React + TypeScript + Vite | Interfaz, editor, generación de voz gratuita y armado del audiolibro en el navegador. |
-| Motor de audio | WebAssembly dentro de un Web Worker | Sintetizar voz y armar el M4B sin bloquear la interfaz. |
-| Caché local | IndexedDB | Audios ya generados y cuadernos del modo invitado. |
+| Motor de audio | WebAssembly dentro de Web Workers: ONNX Runtime Web con Supertonic 2 o Piper (ADR-0018) y mediabunny (ADR-0019) | Sintetizar voz y armar el M4B sin bloquear la interfaz. |
+| Caché local | IndexedDB, Cache Storage y OPFS | Audios ya generados y cuadernos del modo invitado (IndexedDB); modelos de voz verificados (Cache Storage); audiolibro mientras se arma (OPFS). |
 | API | Java 25 + Spring Boot 4 (monolito modular) | Cuentas, cuadernos, importación, métricas; en la v2, voz premium y suscripciones. |
 | Base de datos | PostgreSQL | Datos de usuarios, cuadernos y eventos de uso. |
 
@@ -363,7 +365,8 @@ frontend/src
 ├── core/                   ← lógica sin React, independiente de la interfaz
 │   ├── audio/
 │   │   ├── ports/          ← VoiceEngine, AudiobookAssembler (interfaces)
-│   │   ├── adapters/       ← implementación WebAssembly, Web Worker
+│   │   ├── adapters/       ← Supertonic 2 y Piper (ONNX Runtime Web) y mediabunny,
+│   │   │                     cada uno en su Web Worker (ADR-0018 y ADR-0019)
 │   │   └── services/       ← GenerateAudiobook (caso de uso del navegador)
 │   ├── storage/            ← almacenamiento local detrás de interfaces: DraftStore
 │   │                         (borradores del editor en localStorage, ADR-0015); la
@@ -380,6 +383,13 @@ frontend/src
 4. **La voz y el armado del audio corren en un Web Worker**, para que la interfaz no se congele mientras se procesa (el hilo principal y el event loop quedan libres).
 5. **Estado del servidor con TanStack Query** (caché, reintentos, sincronización). Estado local con el estado de React; se agrega una librería global solo si hace falta.
 6. **Formularios con React Hook Form y validación con Zod**, con los mismos límites que el backend.
+7. **Voz y audiolibro sin sorpresas en el dispositivo** (ADR-0018 y ADR-0019):
+   - los modelos se descargan en una revisión fija y con el SHA-256 verificado;
+   - hay un solo motor de voz cargado a la vez;
+   - espeak-ng (GPL) se carga solo con la voz davefx;
+   - mediabunny va en un solo fragmento del build;
+   - los temporales de OPFS se borran después de guardar.
+8. **Sin atributos `style` en línea:** la CSP con `style-src 'self'` los bloquea.
 
 ### 6.2.1 Cómo quedó el Sprint 1
 
@@ -636,8 +646,10 @@ Configuración de Spring Modulith (ADR-0008): `shared` es un módulo abierto (`O
 | [ADR-0015](adr/0015-edicion-de-cuadernos-y-guardado-automatico.md) | Edición de cuadernos: instantánea con versión (`PUT` y 409), ids del cliente, persistencia por diferencias, guardado automático, borradores en el dispositivo y texto para audio. |
 | [ADR-0016](adr/0016-arrastrar-y-soltar-accesible.md) | Arrastrar y soltar con dnd-kit, manija táctil, teclado con anuncios en español y botones Subir, Bajar y Mover a otro tema. |
 | [ADR-0017](adr/0017-eliminacion-de-cuenta.md) | Eliminación de la cuenta: borrado físico confirmado con el correo, `UserDeleted` hacia `notebooks` y `metrics`, y página «Mi cuenta». |
+| [ADR-0018](adr/0018-voz-en-el-navegador.md) | Voz gratuita en el navegador: Supertonic 2 F3 y M3 int8 por defecto y Piper davefx opcional, con espeak-ng (GPL) aparte; ONNX Runtime Web en WebAssembly y modelos con revisión fija. |
+| [ADR-0019](adr/0019-armado-del-m4b-en-el-navegador.md) | Armado del M4B en el navegador: AAC con WebCodecs, mediabunny por partes en OPFS, capítulos QuickTime y Nero, BookPlayer recomendado en el iPhone y MP3 por tema como alternativa. |
 
-Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licencia del código) se registrarán como ADR-0018 en adelante.
+Las decisiones pendientes (hosting y licencia del código) se registrarán como ADR-0020 en adelante.
 
 ## Historial de versiones
 
@@ -651,3 +663,4 @@ Las decisiones pendientes (voz en el navegador, armado del M4B, hosting, licenci
 | 0.6 | 11 de diciembre de 2026 | Cierre del Sprint 2: cómo quedaron la importación, `NotebookOutline`, el `FormData` en `requestJson`, `useMutationOnce`, `EmailLinkRequestForm` y la recuperación de contraseña en el frontend (§6.2.2); términos nuevos en el lenguaje ubicuo. |
 | 0.7 | 14 de diciembre de 2026 | Sprint 3: `notebooks` escucha los eventos de `identity` (§5.1); el ejemplo de §5.4 queda como ilustrativo (ADR-0015); 409 `/errors/conflict` y códigos nuevos (§5.6); `editor/`, `account/` y `DraftStore` en el frontend (§6.1); términos nuevos en el lenguaje ubicuo; ADR-0015 a ADR-0017. |
 | 0.8 | 15 de diciembre de 2026 | Cierre del Sprint 3: cómo quedaron el editor, `AutosaveQueue`, `DraftStore`, `Dialog` en `shared`, el arrastre con dnd-kit y sus botones, y `features/account` en el frontend (§6.2.3). |
+| 0.9 | 26 de diciembre de 2026 | Cierre de los spikes de audio: Hugging Face en el contexto (§2), motor de audio y caché local (§3), adaptadores de `core/audio` (§6.1), reglas 7 y 8 del frontend (§6.2) y ADR-0018 y ADR-0019 (§14). |

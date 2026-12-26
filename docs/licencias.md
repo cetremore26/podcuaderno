@@ -33,6 +33,19 @@ Solo se listan las dependencias directas. Las versiones exactas están en `backe
 | Vite y Vitest | Compilación y pruebas (solo desarrollo) | MIT | Sí |
 | Playwright | Pruebas de extremo a extremo (solo desarrollo) | Apache-2.0 | Sí |
 
+## Motor de voz y audiolibro (navegador)
+
+Decididos en [ADR-0018](adr/0018-voz-en-el-navegador.md) y [ADR-0019](adr/0019-armado-del-m4b-en-el-navegador.md). Hoy viven en `spikes/audio` y pasan a `frontend/` con HU-16 y HU-19; en ese PR se fijan las versiones en `frontend/pnpm-lock.yaml`.
+
+| Dependencia | Uso | Licencia | Uso comercial | Obligaciones |
+|---|---|---|---|---|
+| onnxruntime-web 1.31.1 | Inferencia de las voces en WebAssembly | MIT | Sí | Aviso de copyright. |
+| Código de inferencia de Supertonic | Adaptado del ejemplo web de `supertone-inc/supertonic` | MIT | Sí | Aviso de copyright de Supertone Inc. en los archivos adaptados. |
+| `@diffusionstudio/piper-wasm` 1.0.0 | Texto a fonemas de la voz opcional davefx, en su propio Worker | MIT (envoltorio y piper-phonemize) + **GPL-3.0-or-later** (espeak-ng) | Sí, cumpliendo la GPL | Solo se carga con davefx. Publicar la atribución, el texto de la GPL y el código fuente correspondiente de espeak-ng (riesgo R-14). |
+| mediabunny 1.66.7 | Armado del MP4/M4B y metadatos | MPL-2.0 | Sí | Publicar el código fuente de los archivos de mediabunny modificados (hoy ninguno). |
+| `@mediabunny/aac-encoder` 1.66.7 | AAC en WebAssembly cuando el navegador no tiene WebCodecs | MPL-2.0 (envoltorio) + LGPL-2.1-or-later (FFmpeg) | Sí, cumpliendo la LGPL | Se carga aparte y solo si hace falta. Atribución, texto de la LGPL y enlace al código fuente de FFmpeg (R-14). |
+| `@mediabunny/mp3-encoder` 1.66.7 | MP3 por tema (HU-20) con LAME 3.100 en WebAssembly | MPL-2.0 (envoltorio) + LGPL-2.0 (LAME) | Sí, cumpliendo la LGPL | Se carga aparte y solo para MP3. Atribución («usa LAME»), texto de la LGPL y enlace al código fuente (R-14). |
+
 ## Modelos de voz
 
 Decididos en [ADR-0018](adr/0018-voz-en-el-navegador.md). El navegador los descarga de Hugging Face en la revisión indicada y verifica su SHA-256. No se guardan en el repositorio. Cada modelo o voz nueva se registra aquí con su licencia antes de incorporarla.
