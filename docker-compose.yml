@@ -14,7 +14,7 @@ services:
       timeout: 5s
       retries: 12
   mailpit:
-    image: axllent/mailpit:v1.34
+    image: axllent/mailpit:v1.35
     ports: ["${MAILPIT_UI_PORT:-8025}:8025", "${MAILPIT_SMTP_PORT:-1025}:1025"]
     # The image ships its own HEALTHCHECK (/mailpit readyz).
   backend:
