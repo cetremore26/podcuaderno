@@ -268,6 +268,53 @@ describe('ImportPage', () => {
     expect(screen.queryByRole('heading', { name: 'Importar apuntes' })).toBeNull();
   });
 
+  it('explains the Word styles it used and the Word elements it left out', async () => {
+    api.importFile.mockResolvedValue({
+      ...headingsPreview,
+      suggestedTitle: 'Bases de datos',
+      omitted: [
+        { kind: 'TABLE', count: 2 },
+        { kind: 'IMAGE', count: 3 },
+        { kind: 'TABLE_OF_CONTENTS', count: 1 },
+      ],
+    });
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['PK'], 'clase-3.docx'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(await screen.findByRole('heading', { name: 'Revisa tus apuntes' })).toBeVisible();
+    expect(
+      screen.getByText(
+        'Usamos los estilos de tu Word: Título 1 para los temas y Título 2 para los conceptos.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'No incluimos 2 tablas, 3 imágenes y 1 índice porque no se pueden escuchar. Si una tabla tiene algo importante, escríbelo en el editor.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre del cuaderno')).toHaveValue('Bases de datos');
+  });
+
+  it('explains the paragraph structure of a Word file without heading styles', async () => {
+    api.importFile.mockResolvedValue(paragraphsPreview);
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['PK'], 'clase-3.docx'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(
+      await screen.findByText(
+        'Tu documento no usa los estilos Título 1 y Título 2. Creamos un tema con un concepto por párrafo, y cada uno lleva sus primeras 6 palabras como título.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('explains the paragraph structure of notes without headings (HU-09)', async () => {
     api.importText.mockResolvedValue(paragraphsPreview);
     renderPage();

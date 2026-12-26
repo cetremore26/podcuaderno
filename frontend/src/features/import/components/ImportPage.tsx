@@ -4,12 +4,18 @@ import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { useImportNotes } from '../hooks/useImportNotes';
 import { useSaveImportedNotebook } from '../hooks/useSaveImportedNotebook';
 import { importErrorMessage, saveImportErrorMessage } from '../model/errorMessages';
-import type { ImportPreview } from '../model/types';
+import type { ImportPreview, ImportSource } from '../model/types';
+import { isWordFile } from '../model/validation';
 import { ImportPreviewView } from './ImportPreviewView';
 import { ImportSourceForm } from './ImportSourceForm';
 
 type Step =
-  { readonly step: 'source' } | { readonly step: 'preview'; readonly preview: ImportPreview };
+  | { readonly step: 'source' }
+  | { readonly step: 'preview'; readonly preview: ImportPreview; readonly word: boolean };
+
+function isWordSource(source: ImportSource): boolean {
+  return source.mode === 'file' && isWordFile(source.file.name);
+}
 
 /**
  * Import notes (HU-07, HU-09): first the source, then the preview of the detected structure. The source form
@@ -50,7 +56,8 @@ export function ImportPage() {
           errorMessage={importNotes.isError ? importErrorMessage(importNotes.error) : undefined}
           onSubmit={(source) =>
             importNotes.mutate(source, {
-              onSuccess: (preview) => setCurrent({ step: 'preview', preview }),
+              onSuccess: (preview) =>
+                setCurrent({ step: 'preview', preview, word: isWordSource(source) }),
             })
           }
         />
@@ -58,6 +65,7 @@ export function ImportPage() {
       {current.step === 'preview' ? (
         <ImportPreviewView
           preview={current.preview}
+          word={current.word}
           saving={saveNotebook.isPending}
           errorMessage={
             saveNotebook.isError ? saveImportErrorMessage(saveNotebook.error) : undefined

@@ -26,6 +26,30 @@ describe('omittedSummary', () => {
         { kind: 'HTML', count: 1 },
         { kind: 'IMAGE', count: 2 },
       ]),
-    ).toBe('No incluimos 3 tablas, 1 fragmento de HTML y 2 imágenes porque no se pueden escuchar.');
+    ).toBe(
+      'No incluimos 3 tablas, 1 fragmento de HTML y 2 imágenes porque no se pueden escuchar. Si una tabla tiene algo importante, escríbelo en el editor.',
+    );
+  });
+
+  it('names the elements of Word that cannot be listened to', () => {
+    expect(
+      omittedSummary([
+        { kind: 'TEXT_BOX', count: 2 },
+        { kind: 'EQUATION', count: 1 },
+        { kind: 'FOOTNOTE', count: 3 },
+        { kind: 'TABLE_OF_CONTENTS', count: 1 },
+      ]),
+    ).toBe(
+      'No incluimos 2 cuadros de texto, 1 fórmula, 3 notas al pie y 1 índice porque no se pueden escuchar.',
+    );
+    expect(omittedSummary([{ kind: 'TABLE', count: 1 }])).toBe(
+      'No incluimos 1 tabla porque no se puede escuchar. Si una tabla tiene algo importante, escríbelo en el editor.',
+    );
+  });
+
+  it('still counts a kind it does not know yet', () => {
+    expect(omittedSummary([{ kind: 'CHART' as unknown as 'IMAGE', count: 2 }])).toBe(
+      'No incluimos 2 elementos porque no se pueden escuchar.',
+    );
   });
 });
