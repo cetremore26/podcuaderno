@@ -161,7 +161,10 @@ class ImportIntegrationTests {
 
     @Test
     void theOpenApiDocumentDescribesTheImportEndpoint() {
-        assertThat(mvc.get().uri("/v3/api-docs")).hasStatusOk().bodyText().contains("/api/v1/imports");
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("/api/v1/imports", ".docx", "protected-file");
     }
 
     /**
