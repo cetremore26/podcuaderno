@@ -242,6 +242,48 @@ describe('ImportPage', () => {
     expect(screen.getByRole('button', { name: 'Ver vista previa' })).toBeEnabled();
   });
 
+  it('explains why a Word file could not be read', async () => {
+    api.importFile.mockRejectedValue(
+      new ApiError({
+        type: '/errors/business-rule',
+        title: 'Business rule violated',
+        status: 422,
+        code: 'unreadable-file',
+      }),
+    );
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['x'], 'clase-3.docx'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No pudimos leer el archivo de Word. Ábrelo en Word y guárdalo de nuevo como .docx.',
+    );
+  });
+
+  it('asks to remove the password of a protected Word file', async () => {
+    api.importFile.mockRejectedValue(
+      new ApiError({
+        type: '/errors/business-rule',
+        title: 'Business rule violated',
+        status: 422,
+        code: 'protected-file',
+      }),
+    );
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['x'], 'clase-3.docx'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'El documento tiene contraseña. Quítala en Word (Archivo > Información > Proteger documento) y vuelve a subirlo.',
+    );
+  });
+
   it('shows the detected topics and concepts with the title to confirm', async () => {
     api.importText.mockResolvedValue(headingsPreview);
     renderPage();

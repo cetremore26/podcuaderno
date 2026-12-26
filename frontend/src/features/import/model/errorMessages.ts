@@ -16,10 +16,22 @@ const MESSAGES_BY_CODE: Readonly<Record<string, string>> = {
   'empty-document': 'No encontramos texto en tus apuntes.',
   'text-too-long': `Tus apuntes superan el límite de ${formatCount(MAX_CHARACTERS)} caracteres. Divídelos en dos cuadernos.`,
   'too-many-concepts': `Tus apuntes se dividen en más de ${formatCount(MAX_CONCEPTS)} conceptos. Agrega títulos con # y ## o divídelos en varios cuadernos.`,
+  'protected-file':
+    'El documento tiene contraseña. Quítala en Word (Archivo > Información > Proteger documento) y vuelve a subirlo.',
 };
 
-/** Why the notes could not be read. nginx answers 413 and 429 without problem details, so the status decides. */
-export function importErrorMessage(error: unknown): string {
+/** The same rules said for a Word file (sketch B32). */
+const WORD_MESSAGES_BY_CODE: Readonly<Record<string, string>> = {
+  'unreadable-file':
+    'No pudimos leer el archivo de Word. Ábrelo en Word y guárdalo de nuevo como .docx.',
+  'too-many-concepts': `Tus apuntes se dividen en más de ${formatCount(MAX_CONCEPTS)} conceptos. Usa los estilos Título 1 y Título 2 o divídelos en varios cuadernos.`,
+};
+
+/**
+ * Why the notes could not be read; a Word file gets its own advice. nginx answers 413 and 429 without problem
+ * details, so the status decides.
+ */
+export function importErrorMessage(error: unknown, word = false): string {
   if (error instanceof TypeError) {
     return NETWORK_ERROR_MESSAGE;
   }
@@ -30,7 +42,9 @@ export function importErrorMessage(error: unknown): string {
     return 'Hiciste muchas importaciones seguidas. Espera un minuto y vuelve a intentarlo.';
   }
   if (isProblem(error, ProblemType.businessRule) && error.problem.code) {
-    const message = MESSAGES_BY_CODE[error.problem.code];
+    const message =
+      (word ? WORD_MESSAGES_BY_CODE[error.problem.code] : undefined) ??
+      MESSAGES_BY_CODE[error.problem.code];
     if (message) {
       return message;
     }

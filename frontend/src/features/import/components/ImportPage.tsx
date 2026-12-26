@@ -53,7 +53,14 @@ export function ImportPage() {
         </p>
         <ImportSourceForm
           pending={importNotes.isPending}
-          errorMessage={importNotes.isError ? importErrorMessage(importNotes.error) : undefined}
+          errorMessage={
+            importNotes.isError
+              ? importErrorMessage(
+                  importNotes.error,
+                  importNotes.variables !== undefined && isWordSource(importNotes.variables),
+                )
+              : undefined
+          }
           onSubmit={(source) =>
             importNotes.mutate(source, {
               onSuccess: (preview) =>
