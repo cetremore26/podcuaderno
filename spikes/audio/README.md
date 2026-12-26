@@ -7,6 +7,17 @@ Prueba técnica temporal de Podcuaderno. Mide en el navegador del dispositivo:
 
 No forma parte de la aplicación: vive fuera de `frontend/`, del CI, de SonarCloud y de Dependabot (enmienda de ADR-0006). Lo que sirva se promueve a `frontend/src/core/audio` con pruebas en HU-16 y HU-19. Los resultados se registran en ADR-0018 y ADR-0019.
 
+## Qué pasó a la aplicación (Sprint 4)
+
+HU-16 promovió a `frontend/src/core/audio`, con pruebas:
+
+- el motor de Supertonic (`adapters/supertonic`), con la descarga verificada de los modelos (`adapters/models`);
+- la normalización del español (`text/`), con las correcciones de la escucha («Git», «deadline», «Lucía», «1969», «4,2 %»);
+- el diezmador y el WAV (`pcm/`);
+- la voz sintética del E2E (`adapters/synthetic`).
+
+Siguen aquí, como referencia para HU-17 (elegir voz y velocidad) y HU-19 (exportar el audiolibro): la voz davefx con espeak-ng, las demás voces de Piper, el armado del M4B y del MP3 con mediabunny y la página de escucha a ciegas.
+
 ## Cómo correrlo
 
 ```bash

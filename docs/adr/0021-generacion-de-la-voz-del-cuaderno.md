@@ -124,3 +124,10 @@ Las fuerzas son:
 - Pruebas de componentes de B35 a B38.
 - E2E con la voz sintética: generar, recargar a la mitad, editar un concepto y borrar, sin violaciones de la CSP.
 - La medición de los 20 000 caracteres en el iPhone 15 Pro, que se anota aquí al cierre del sprint.
+
+**Resultado (cierre del Sprint 4, 26 de diciembre de 2026):**
+- **Tiempo.** En un iPhone 15 Pro con Safari, por el túnel de Cloudflare, un cuaderno de 19 995 caracteres (10 temas y 60 conceptos) se generó en unos 6 min con Supertonic 2 F3 int8 y 4 hilos. No cuenta la primera descarga del modelo (92 MB). Es lo mismo que midió el spike (6,03 min, ADR-0018) y queda dentro de la meta de 10 min (R-01).
+- **Reanudación.** Al cerrar Safari a la mitad y volver, la pantalla dijo «Seguimos donde quedó…» y siguió sola. «Pausar» y «Seguir generando» funcionaron.
+- **Regeneración.** Al editar un concepto, la pantalla ofreció «Actualizar el audio (1 concepto)» y solo ese se regeneró.
+- **Escucha.** «▶ Escuchar» reprodujo los conceptos generados.
+- **Pendiente:** la medición en un celular de gama media y en Android (R-01), y ajustar las pronunciaciones con más casos (`respellings.ts` y HU-13).

@@ -6,6 +6,39 @@ Cada versión publicada tiene aquí su sección, de la más reciente a la más a
 
 ---
 
+## Sin publicar (v0.2.0)
+
+Lo que ya está en `develop` y saldrá en la v0.2.0.
+
+### Novedades
+
+- **Importar Word** (HU-08):
+  - archivos `.docx` hechos con Word, Google Docs o LibreOffice;
+  - «Título 1» crea temas y «Título 2» crea conceptos; el estilo «Título» es el nombre sugerido del cuaderno;
+  - las listas se conservan como texto; las tablas, imágenes, cuadros de texto, ecuaciones, notas al pie y la tabla de contenido se omiten y la vista previa lo informa;
+  - un Word con contraseña, un `.doc` o un `.odt` reciben un mensaje que explica qué hacer.
+- **Generar el audio del cuaderno** (HU-16):
+  - la voz se genera en el propio dispositivo, sin enviar los apuntes a otro servidor; la primera vez descarga el modelo de voz (92 MB);
+  - muestra el porcentaje, el tiempo restante y el estado de cada concepto;
+  - si se cierra la pestaña, al volver sigue sola donde quedó; también se puede pausar;
+  - al editar un concepto, solo ese se vuelve a generar;
+  - cada concepto generado se puede escuchar;
+  - el audio queda en el dispositivo: se borra con el botón, al eliminar el cuaderno o al eliminar la cuenta, y se conserva al cerrar sesión.
+
+### Límites conocidos
+
+- Una sola voz (Supertonic 2 F3) a velocidad normal. Elegir voz y velocidad (HU-17), la vista previa (HU-18) y exportar el audiolibro (HU-19) llegan después.
+- Algunas palabras en inglés y algunos nombres pueden sonar raros; el diccionario de pronunciación llega con HU-13.
+- El audio ocupa unos 4 KB por carácter en el dispositivo (unos 80 MB por cada 20 000 caracteres).
+- Las tablas del Word no se leen.
+
+### Lo que conviene saber
+
+- **Tiempo.** En un iPhone 15 Pro, 20 000 caracteres tardan unos 6 minutos. Falta medir en celulares de gama media y en Android.
+- **HTTPS.** En el iPhone la generación necesita HTTPS; para probar desde el PC se usa un túnel de Cloudflare (README).
+
+---
+
 ## v0.1.0 · 15 de diciembre de 2026
 
 Primera versión con la que se puede trabajar de principio a fin con los apuntes: crear la cuenta, importar los apuntes y editarlos. Todavía no genera audio.

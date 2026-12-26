@@ -99,6 +99,7 @@
   - las tablas, imágenes, cuadros de texto, ecuaciones, notas al pie y la tabla de contenido se omiten y se informan;
   - un Word con contraseña responde `protected-file`, con un mensaje propio;
   - `.doc` no se admite: se pide guardarlo como `.docx`.
+- Resultado (Sprint 4): el responsable del producto importó sus documentos Word desde un iPhone y los temas, conceptos y omitidos salieron como se esperaba.
 
 **HU-09 · Detectar estructura sin títulos** · S · 3 pts · RF-08
 > Como **estudiante** con apuntes sin formato, quiero que la aplicación proponga una división, para no tener que hacerla a mano.
@@ -166,6 +167,7 @@
   - la generación vive en `/cuadernos/:id/audio`; al volver a esa pantalla sigue sola desde el primer concepto que falta, salvo que se haya pausado o que se haya cortado dos veces en el mismo concepto;
   - se puede escuchar un concepto ya generado (no es la vista previa de HU-18);
   - el audio queda en el dispositivo (OPFS) y se borra al eliminar el cuaderno o la cuenta, o con «Borrar el audio de este cuaderno»; al cerrar sesión se conserva.
+- Resultado ([ADR-0021](adr/0021-generacion-de-la-voz-del-cuaderno.md)): en un iPhone 15 Pro, un cuaderno de 20 000 caracteres (10 temas y 60 conceptos) se generó en unos 6 min con 4 hilos, sin contar la descarga de 92 MB del modelo. Se comprobaron la reanudación al cerrar Safari, la pausa, la regeneración de un solo concepto editado y la escucha de conceptos.
 
 **HU-17 · Elegir voz y velocidad** · S · 2 pts · RF-14
 > Como **estudiante**, quiero elegir la voz y la velocidad, para escuchar de forma cómoda.
@@ -421,3 +423,4 @@ flowchart LR
 | 0.8 | 15 de diciembre de 2026 | HU-01 y CU-01: el dueño de un correo ya registrado recibe un aviso por correo (enmienda de ADR-0009). |
 | 0.9 | 26 de diciembre de 2026 | Resultados de los spikes HU-14 y HU-15 (ADR-0018 y ADR-0019). |
 | 0.10 | 26 de diciembre de 2026 | Alcance de HU-08 y HU-16 según ADR-0020 y ADR-0021; notas de CU-03 y CU-05. Bocetos del Sprint 4 en [`bocetos/sprint-4.md`](bocetos/sprint-4.md). |
+| 0.11 | 26 de diciembre de 2026 | Resultados de HU-08 y HU-16 en el iPhone (cierre del Sprint 4). |

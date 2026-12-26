@@ -92,3 +92,5 @@ Las fuerzas son:
 - Tres documentos reales (Word, Google Docs y LibreOffice) en `ImportCorpusTests`.
 - `ImportIntegrationTests`: 200 con un `.docx`, 422 con su `code` por cada archivo inválido y nunca 500.
 - El E2E de la importación con un `.docx`.
+
+**Resultado (cierre del Sprint 4, 26 de diciembre de 2026):** el responsable del producto importó sus documentos Word desde un iPhone, por el túnel de Cloudflare. Los temas, los conceptos y los elementos omitidos salieron como se esperaba.
