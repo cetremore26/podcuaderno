@@ -1,0 +1,4 @@
+# Settings of the Cloudflare quick tunnel used to test on a phone (README, "Testing on a phone over HTTPS").
+# Passing this file with --config keeps cloudflared from loading ~/.cloudflared/config.yml, whose named
+# tunnels and ingress rules would answer 404 to the quick tunnel address.
+no-autoupdate: true

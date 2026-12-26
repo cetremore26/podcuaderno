@@ -108,10 +108,10 @@ A phone needs HTTPS to use the app: OPFS, Cache Storage, `crypto.subtle`, `Share
 3. In another terminal, open the tunnel and leave it open:
 
    ```bash
-   cloudflared tunnel --url http://localhost:3000
+   cloudflared tunnel --config cloudflared-quick.yml --url http://localhost:3000
    ```
 
-   It prints an address like `https://palabras-al-azar.trycloudflare.com`.
+   It prints an address like `https://palabras-al-azar.trycloudflare.com`; it may take a few seconds to answer. The `--config` file stops cloudflared from using a named tunnel of `~/.cloudflared/config.yml`, which would answer 404.
 4. Put that address in `.env` (create it from `.env.example` if you do not have one):
 
    ```bash
@@ -210,6 +210,7 @@ podcuaderno/
 ├── frontend/             React SPA
 ├── docs/                 Project documentation and ADRs
 ├── .github/              CI workflows, Dependabot and templates
+├── cloudflared-quick.yml Quick tunnel settings to test on a phone over HTTPS
 └── docker-compose.yml    Local stack: PostgreSQL, Mailpit, backend and frontend
 ```
 
