@@ -8,6 +8,6 @@ public class UnsupportedFileTypeException extends BusinessRuleViolationException
     public static final String ERROR_CODE = "unsupported-file-type";
 
     public UnsupportedFileTypeException() {
-        super(ERROR_CODE, "Only .txt, .md and .markdown files can be imported.");
+        super(ERROR_CODE, "Only .txt, .md, .markdown and .docx files can be imported.");
     }
 }

@@ -1,0 +1,217 @@
+package com.podcuaderno.importing.adapter.out.document;
+
+import com.podcuaderno.importing.domain.exception.UnreadableDocumentException;
+import com.podcuaderno.importing.domain.model.DocumentBlock;
+import com.podcuaderno.importing.domain.model.HeadingBlock;
+import com.podcuaderno.importing.domain.model.ImportLimits;
+import com.podcuaderno.importing.domain.model.ParagraphBlock;
+import com.podcuaderno.importing.domain.model.RawDocument;
+import java.util.ArrayList;
+import java.util.List;
+import javax.xml.namespace.QName;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.xmlbeans.XmlCursor;
+import org.apache.xmlbeans.XmlObject;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTP;
+
+/**
+ * Walks the body of a Word document in order and keeps what the student sees as the final version (ADR-0020): text
+ * runs, hyperlinks, field results, smart tags, content controls and tracked insertions. Deletions, hidden text and
+ * field codes are skipped; comments, headers and footers live in other parts and are never read.
+ */
+final class DocxBodyWalker {
+
+    static final String WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    static final String MARKUP_COMPATIBILITY = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+
+    /** Content controls and custom XML can nest; a document that nests deeper than this is not a real one. */
+    private static final int MAX_DEPTH = 64;
+
+    private final DocxHeadingLevels headings;
+    private final List<DocumentBlock> blocks = new ArrayList<>();
+    private int characters;
+
+    private DocxBodyWalker(XWPFDocument document) {
+        this.headings = new DocxHeadingLevels(document.getStyles());
+    }
+
+    static RawDocument read(XWPFDocument document) {
+        DocxBodyWalker walker = new DocxBodyWalker(document);
+        walker.visitBlocks(document.getDocument().getBody(), 0);
+        return walker.document();
+    }
+
+    private RawDocument document() {
+        return new RawDocument(blocks, List.of());
+    }
+
+    /** Children of the body, a content control or custom XML: paragraphs, tables and nested containers. */
+    private void visitBlocks(XmlObject container, int depth) {
+        requireDepth(depth);
+        for (XmlObject child : children(container)) {
+            switch (wordName(child)) {
+                case "p" -> visitParagraph((CTP) child);
+                case "sdt" -> visitBlocks(contentOf(child), depth + 1);
+                case "customXml", "ins", "moveTo" -> visitBlocks(child, depth + 1);
+                default -> {
+                    // section properties, bookmarks, deletions and moved-from content add nothing
+                }
+            }
+        }
+    }
+
+    private void visitParagraph(CTP paragraph) {
+        String text = paragraphText(paragraph);
+        int level = headings.levelOf(paragraph);
+        if (level != DocxHeadingLevels.BODY_TEXT) {
+            blocks.add(new HeadingBlock(Math.min(level, HeadingBlock.MAX_LEVEL), text));
+        } else {
+            blocks.add(new ParagraphBlock(text));
+        }
+    }
+
+    private String paragraphText(CTP paragraph) {
+        StringBuilder text = new StringBuilder();
+        appendInline(paragraph, text, 0);
+        return text.toString();
+    }
+
+    /** Runs and the inline containers that hold them, in document order. */
+    private void appendInline(XmlObject parent, StringBuilder text, int depth) {
+        requireDepth(depth);
+        for (XmlObject child : children(parent)) {
+            QName name = nameOf(child);
+            if (MARKUP_COMPATIBILITY.equals(name.getNamespaceURI())) {
+                appendAlternative(child, text, depth);
+                continue;
+            }
+            switch (wordName(child)) {
+                case "r" -> appendRun(child, text, depth);
+                case "hyperlink", "smartTag", "customXml", "ins", "moveTo", "fldSimple", "dir", "bdo" ->
+                    appendInline(child, text, depth + 1);
+                case "sdt" -> appendInline(contentOf(child), text, depth + 1);
+                default -> {
+                    // properties, deletions, bookmarks, comment marks and proofing marks add no text
+                }
+            }
+        }
+    }
+
+    /** {@code mc:AlternateContent}: the first choice is what Word shows; the fallback repeats it. */
+    private void appendAlternative(XmlObject alternate, StringBuilder text, int depth) {
+        List<XmlObject> options = children(alternate);
+        if (!options.isEmpty()) {
+            appendInline(options.getFirst(), text, depth + 1);
+        }
+    }
+
+    private void appendRun(XmlObject run, StringBuilder text, int depth) {
+        if (isHidden(run)) {
+            return;
+        }
+        for (XmlObject child : children(run)) {
+            if (MARKUP_COMPATIBILITY.equals(nameOf(child).getNamespaceURI())) {
+                List<XmlObject> options = children(child);
+                if (!options.isEmpty()) {
+                    appendRun(options.getFirst(), text, depth + 1);
+                }
+                continue;
+            }
+            switch (wordName(child)) {
+                case "t" -> append(text, textOf(child));
+                case "tab", "ptab" -> append(text, " ");
+                case "br" -> appendBreak(child, text);
+                case "cr" -> append(text, "\n");
+                case "noBreakHyphen" -> append(text, "-");
+                default -> {
+                    // deleted text, field codes, symbols and properties are not read
+                }
+            }
+        }
+    }
+
+    /** Line breaks become new lines; page and column breaks are ignored. */
+    private void appendBreak(XmlObject lineBreak, StringBuilder text) {
+        String type = attribute(lineBreak, "type");
+        if (type.isEmpty() || "textWrapping".equals(type)) {
+            append(text, "\n");
+        }
+    }
+
+    private void append(StringBuilder text, String value) {
+        characters += value.length();
+        ImportLimits.requireReadableLength(characters); // stops as soon as the text is too long (R-09)
+        text.append(value);
+    }
+
+    /** {@code w:vanish} in the run properties, unless it is explicitly turned off. */
+    private static boolean isHidden(XmlObject run) {
+        for (XmlObject property : children(run)) {
+            if ("rPr".equals(wordName(property))) {
+                for (XmlObject format : children(property)) {
+                    if ("vanish".equals(wordName(format))) {
+                        return isOn(attribute(format, "val"));
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isOn(String value) {
+        return !("0".equals(value) || "false".equals(value) || "off".equals(value));
+    }
+
+    /** The {@code w:sdtContent} of a content control, or the control itself when it has none. */
+    static XmlObject contentOf(XmlObject contentControl) {
+        for (XmlObject child : children(contentControl)) {
+            if ("sdtContent".equals(wordName(child))) {
+                return child;
+            }
+        }
+        return contentControl;
+    }
+
+    static List<XmlObject> children(XmlObject parent) {
+        List<XmlObject> children = new ArrayList<>();
+        try (XmlCursor cursor = parent.newCursor()) {
+            if (cursor.toFirstChild()) {
+                do {
+                    children.add(cursor.getObject());
+                } while (cursor.toNextSibling());
+            }
+        }
+        return children;
+    }
+
+    static QName nameOf(XmlObject element) {
+        try (XmlCursor cursor = element.newCursor()) {
+            return cursor.getName();
+        }
+    }
+
+    /** The local name of an element of the WordprocessingML namespace, or an empty string. */
+    static String wordName(XmlObject element) {
+        QName name = nameOf(element);
+        return WORD.equals(name.getNamespaceURI()) ? name.getLocalPart() : "";
+    }
+
+    static String attribute(XmlObject element, String localName) {
+        try (XmlCursor cursor = element.newCursor()) {
+            String value = cursor.getAttributeText(new QName(WORD, localName));
+            return value == null ? "" : value;
+        }
+    }
+
+    private static String textOf(XmlObject element) {
+        try (XmlCursor cursor = element.newCursor()) {
+            return cursor.getTextValue();
+        }
+    }
+
+    private static void requireDepth(int depth) {
+        if (depth > MAX_DEPTH) {
+            throw new UnreadableDocumentException();
+        }
+    }
+}

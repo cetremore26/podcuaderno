@@ -10,6 +10,7 @@ public final class TestDocumentReaders {
 
     public static DocumentReaderFactory factory() {
         return new DocumentReadingConfiguration()
-                .documentReaderFactory(List.of(new PlainTextDocumentReader(), new MarkdownDocumentReader()));
+                .documentReaderFactory(
+                        List.of(new PlainTextDocumentReader(), new MarkdownDocumentReader(), new DocxDocumentReader()));
     }
 }
