@@ -29,6 +29,8 @@ export default defineConfig({
   server: { proxy: { '/api': 'http://localhost:8080' }, headers: isolationHeaders },
   preview: { headers: securityHeaders },
   worker: { format: 'es' },
+  // Pre-bundled when the dev server starts, so the first use of the voice does not reload the page.
+  optimizeDeps: { include: ['onnxruntime-web/wasm'] },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

@@ -12,12 +12,13 @@ const { version } = JSON.parse(
 const vendor = join(root, 'public', 'vendor');
 const target = join(vendor, `onnxruntime-web-${version}`);
 
-// Plain WebAssembly build with threads and SIMD (no JSEP, no WebGPU).
-const files = ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'];
+// The plain WebAssembly binary with threads and SIMD (no JSEP, no WebGPU). The JavaScript that
+// loads it comes bundled with onnxruntime-web/wasm (src/core/audio/adapters/supertonic/vendor.ts).
+const files = ['ort-wasm-simd-threaded.wasm'];
 
 rmSync(vendor, { recursive: true, force: true });
 mkdirSync(target, { recursive: true });
 for (const file of files) {
   copyFileSync(join(root, 'node_modules', 'onnxruntime-web', 'dist', file), join(target, file));
 }
-console.log(`vendor: ${files.length} files copied to public/vendor/onnxruntime-web-${version}`);
+console.log(`vendor: ${files.length} file(s) copied to public/vendor/onnxruntime-web-${version}`);

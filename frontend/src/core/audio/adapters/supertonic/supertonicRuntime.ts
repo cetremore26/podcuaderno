@@ -8,7 +8,7 @@ import * as ort from 'onnxruntime-web/wasm';
 import type { ModelFile, SupertonicFiles } from '@/core/audio/models/catalog';
 import type { CreateSupertonicRuntime, EncodedText, SupertonicRuntime } from './supertonicEngine';
 import { textToIds } from './supertonicText';
-import { ORT_WASM_PATH } from './vendor';
+import { ORT_WASM_FILE } from './vendor';
 
 interface Config {
   readonly ae: { readonly sample_rate: number; readonly base_chunk_size: number };
@@ -49,7 +49,7 @@ export const createOrtRuntime: CreateSupertonicRuntime = async (
   load: (file: ModelFile) => Promise<ArrayBuffer>,
   threads: number,
 ): Promise<SupertonicRuntime> => {
-  ort.env.wasm.wasmPaths = ORT_WASM_PATH;
+  ort.env.wasm.wasmPaths = { wasm: ORT_WASM_FILE };
   ort.env.wasm.numThreads = threads;
   ort.env.wasm.proxy = false;
   const json = async <T>(file: ModelFile) =>
