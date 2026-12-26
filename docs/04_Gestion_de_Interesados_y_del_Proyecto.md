@@ -111,8 +111,8 @@ Escala de 1 (bajo) a 3 (alto). Exposición = probabilidad × impacto.
 
 | ID | Riesgo | P | I | Exp. | Respuesta | Disparador |
 |---|---|---|---|---|---|---|
-| R-01 | La voz en el navegador es demasiado lenta o de mala calidad en celulares. | 2 | 3 | 6 | **Mitigar:** spike HU-14 en el Sprint 0. **Contingencia:** recomendar generar desde computador, o mover la voz gratuita al servidor con un modelo de código abierto (aumenta el costo de hosting). | > 10 min para 20 000 caracteres en un celular de gama media. |
-| R-02 | Los modelos de voz gratuitos no tienen licencia para uso comercial. | 2 | 3 | 6 | **Evitar:** revisar la licencia de cada modelo en el spike y llevar el inventario en `docs/licencias.md`. | Licencia "no comercial" o sin licencia clara. |
+| R-01 | La voz en el navegador es demasiado lenta o de mala calidad en celulares. | 2 | 3 | 6 | **Mitigar:** spike HU-14 hecho (ADR-0018). En un iPhone 15 Pro, 20 000 caracteres tardan 6,0 min con Supertonic F3 int8 y 1,9 min con davefx, con MOS 4,6 (1 evaluador). Falta medir en un celular de gama media y en Android antes de la v0.2.0. **Contingencia:** probar menos pasos de Supertonic (hoy 8), recomendar davefx o generar desde computador; en último caso, voz gratuita en el servidor (aumenta el costo de hosting). | > 10 min para 20 000 caracteres en un celular de gama media. |
+| R-02 | Los modelos de voz gratuitos no tienen licencia para uso comercial. | 1 | 3 | 3 | **Evitar:** revisado en el spike (ADR-0018) e inventario en `docs/licencias.md`. Supertonic 2 es OpenRAIL-M (comercial con las restricciones del anexo A: aviso de voz sintética y restricciones en los términos de uso) y davefx es CC0. Las obligaciones de espeak-ng (GPL-3.0-or-later) de la voz opcional van en R-14. | Licencia "no comercial" o sin licencia clara; un repositorio de modelo que cambie su licencia. |
 | R-03 | Falta de tiempo por trabajo y estudio. | 3 | 2 | 6 | **Mitigar:** límite WIP de 2, historias ≤ 8 puntos, orden de recorte definido. **Contingencia:** mover la v1.0.0 máximo 4 semanas. | Velocidad < 8 puntos dos sprints seguidos. |
 | R-04 | La detección de temas falla con apuntes desordenados. | 3 | 2 | 6 | **Mitigar:** vista previa antes de guardar y editor completo (HU-11). | Usuarios de la beta reportan que tuvieron que reorganizar todo. |
 | R-05 | Nadie usa la aplicación o nadie vuelve. | 2 | 2 | 4 | **Aceptar y aprender:** la beta existe para medirlo; el proyecto conserva su valor como portafolio. | No se cumple OE-5. |
@@ -189,3 +189,4 @@ Escala de 1 (bajo) a 3 (alto). Exposición = probabilidad × impacto.
 | 0.4 | 26 de noviembre de 2026 | Flujo de trabajo Gitflow (ADR-0006); herramientas de calidad definidas (Spotless, SonarCloud). |
 | 0.5 | 26 de noviembre de 2026 | Proveedor de correo transaccional: Resend por SMTP (ADR-0012). |
 | 0.6 | 15 de diciembre de 2026 | Las notas de versión viven en `docs/notas-de-version.md` y en GitHub Releases; la página «Novedades» queda pendiente (§2.3). |
+| 0.7 | 26 de diciembre de 2026 | Resultado del spike HU-14 en R-01 y R-02 (ADR-0018). |
