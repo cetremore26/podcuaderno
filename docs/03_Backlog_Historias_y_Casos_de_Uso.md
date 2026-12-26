@@ -131,6 +131,10 @@
 - Se mide el tiempo para 20 000 caracteres y se evalúa la calidad con 3 personas.
 - Se verifica que la licencia de cada modelo permite uso comercial.
 - El resultado y la decisión quedan en un ADR (registro de decisión de arquitectura, en `docs/adr/`). Si no cumple, el ADR define la alternativa.
+- Resultado ([ADR-0018](adr/0018-voz-en-el-navegador.md)):
+  - Supertonic 2 F3 y M3 int8 por defecto y Piper davefx opcional.
+  - En un iPhone 15 Pro, 20 000 caracteres tardan 6,0 min (F3) y 1,9 min (davefx), con MOS de 4,6.
+  - Diferencias con lo pedido: evaluó 1 persona y no se midió en Android ni en gama media; queda pendiente antes de la v0.2.0 (R-01).
 
 **HU-15 · Prueba de concepto: M4B en el navegador (spike)** · M · 3 pts · RF-16
 > Como **Product Owner**, quiero comprobar que el M4B con marcadores se puede armar en el navegador, sin subir audio al servidor.
@@ -138,6 +142,10 @@
 - Se genera un M4B de 10 conceptos con marcadores en el navegador y abre en BookPlayer y Apple Books.
 - Se mide el uso de memoria con un cuaderno de 60 minutos de audio en un iPhone.
 - El resultado queda en un ADR.
+- Resultado ([ADR-0019](adr/0019-armado-del-m4b-en-el-navegador.md)):
+  - el M4B de 10 conceptos abre en BookPlayer con capítulos, tildes y portada;
+  - 60 min se arman en 7,9 s (16,2 MB) y 90 min en 11,5 s, sin error de memoria.
+  - La hoja de compartir del iPhone no ofrece Apple Books: se recomienda BookPlayer y queda por confirmar Apple Books.
 
 **HU-16 · Generar la voz del cuaderno** · M · 8 pts · RF-13
 > Como **estudiante**, quiero generar el audio de mi cuaderno y ver cuánto falta, para saber cuándo estará listo.
@@ -398,3 +406,4 @@ flowchart LR
 | 0.6 | 27 de noviembre de 2026 | Alcance de HU-03, HU-07 y HU-09 según ADR-0013 y ADR-0014; nota de CU-03 sobre el invitado y el paso "Importar apuntes". Bocetos del Sprint 2 en [`bocetos/sprint-2.md`](bocetos/sprint-2.md). |
 | 0.7 | 14 de diciembre de 2026 | Alcance de HU-04, HU-11 y HU-12 según ADR-0015 y ADR-0017; criterio de HU-16 sobre el texto para audio; nota de CU-04 sobre el invitado. Bocetos del Sprint 3 en [`bocetos/sprint-3.md`](bocetos/sprint-3.md). |
 | 0.8 | 15 de diciembre de 2026 | HU-01 y CU-01: el dueño de un correo ya registrado recibe un aviso por correo (enmienda de ADR-0009). |
+| 0.9 | 26 de diciembre de 2026 | Resultados de los spikes HU-14 y HU-15 (ADR-0018 y ADR-0019). |
