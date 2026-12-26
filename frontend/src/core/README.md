@@ -22,7 +22,19 @@ Areas:
     prepared texts, so only what changed is generated again).
   - `text/`: Spanish normalization for a voice that reads characters: numbers, dates, times,
     ordinals, units, signs, acronyms, Roman numerals and respelled anglicisms.
-  - `adapters/supertonic/`: the text preparation and chunking of Supertonic (MIT, Supertone Inc.).
+  - `adapters/supertonic/`: Supertonic 2 F3 int8 (MIT code of Supertone Inc.): text preparation,
+    the flow of the model (`SupertonicEngine`) and ONNX Runtime Web (`supertonicRuntime.ts`, loaded
+    only inside the speech worker). `adapters/synthetic/` is the voice of tests and of the E2E stack.
+  - `adapters/models/`: downloads the voice once from Hugging Face, checks its SHA-256 and keeps it in
+    Cache Storage. It is the only code of `core/audio` that may call `fetch`.
+  - `adapters/opfs/`: one 16-bit WAV per segment in OPFS, `podcuaderno/audio/{sub}/{notebook}/{key}.wav`;
+    the header is written last, so a file cut short is known to be incomplete.
+  - `pcm/`: 44 100 → 22 050 Hz with a half-band filter, and WAV files.
+  - `services/`: `GenerateNotebookSpeech` (skips what is stored, writes the rest, deletes what left
+    the script) and the progress with the time left.
+  - `worker/` and `client/`: the speech worker, the client that starts and pauses it (pausing
+    terminates it), the Web Lock of one generation per browser, the journal that resumes a
+    generation after the tab closes, and the storage estimates.
 - `core/storage`: browser storage behind interfaces. `DraftStore` keeps the unsaved notebook changes in
   `localStorage`, one entry per user and notebook (ADR-0015); never the access token (ADR-0011).
 
