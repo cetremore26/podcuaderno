@@ -10,6 +10,15 @@ function isNotFound(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'NotFoundError';
 }
 
+/** The file, or null while a worker holds it open (some browsers refuse to read it then). */
+async function readable(handle: FileHandle): Promise<Blob | null> {
+  try {
+    return await handle.getFile();
+  } catch {
+    return null;
+  }
+}
+
 async function readHeader(file: Blob): Promise<Uint8Array> {
   return new Uint8Array(await file.slice(0, WAV_HEADER_BYTES).arrayBuffer());
 }
@@ -31,8 +40,8 @@ export class OpfsAudioStore implements AudioStore {
     const folder = await this.notebookFolder(location, false);
     if (!folder) return keys;
     for (const [name, handle] of await this.files(folder)) {
-      const file = await handle.getFile();
-      if (readWavHeader(await readHeader(file), file.size)) {
+      const file = await readable(handle);
+      if (file && readWavHeader(await readHeader(file), file.size)) {
         keys.add(name.slice(0, -EXTENSION.length));
       } else {
         await this.removeQuietly(folder, name);
@@ -80,7 +89,7 @@ export class OpfsAudioStore implements AudioStore {
     const folder = await this.notebookFolder(location, false);
     if (!folder) return 0;
     let bytes = 0;
-    for (const [, handle] of await this.files(folder)) bytes += (await handle.getFile()).size;
+    for (const [, handle] of await this.files(folder)) bytes += (await readable(handle))?.size ?? 0;
     return bytes;
   }
 

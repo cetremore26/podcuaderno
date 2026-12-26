@@ -25,7 +25,8 @@ export function DeleteAccountPage() {
       <ul>
         <li>tu correo y tu contraseña,</li>
         <li>tus cuadernos, con sus temas y conceptos,</li>
-        <li>tus consentimientos y tus eventos de uso.</li>
+        <li>tus consentimientos y tus eventos de uso,</li>
+        <li>el audio generado en este dispositivo.</li>
       </ul>
       <p>
         Se cierra tu sesión en todos tus dispositivos. No se puede deshacer. Podrás volver a

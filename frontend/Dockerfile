@@ -7,6 +7,8 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 # Contact email shown on the privacy policy page; empty until it is published.
 ARG VITE_PRIVACY_CONTACT_EMAIL=""
+# Voice engine: empty for the real voice; "synthetic" builds the fast test voice used by the E2E tests.
+ARG VITE_VOICE_ENGINE=""
 RUN pnpm build
 
 # Runs as the unprivileged "nginx" user (uid 101), so it listens on 8080 instead of 80.

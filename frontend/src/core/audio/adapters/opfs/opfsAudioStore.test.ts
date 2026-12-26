@@ -63,6 +63,17 @@ describe('OpfsAudioStore', () => {
     expect(root.at(`${folder}/busy.wav`)).toBeDefined();
   });
 
+  it('skips a file the browser refuses to read while a worker writes it', async () => {
+    const { root, store } = setup();
+    await writeSegment(store, 'k1');
+    const locked = await store.create(location, 'k2', 22_050);
+    const file = root.at(`${folder}/k2.wav`) as MemoryFile;
+    file.getFile = () => Promise.reject(new DOMException('busy', 'NoModificationAllowedError'));
+    expect(await store.keys(location)).toEqual(new Set(['k1']));
+    expect(await store.size(location)).toBe(48);
+    locked.commit();
+  });
+
   it('aborts a segment, deleting what it wrote', async () => {
     const { root, store } = setup();
     const writer = await store.create(location, 'k1', 22_050);

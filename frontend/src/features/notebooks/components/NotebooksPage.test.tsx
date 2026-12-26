@@ -158,7 +158,9 @@ describe('NotebooksPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Eliminar Bases de datos' }));
     let dialog = screen.getByRole('dialog', { name: '¿Eliminar «Bases de datos»?' });
-    expect(dialog).toHaveTextContent('Se borrarán todos sus temas y conceptos.');
+    expect(dialog).toHaveTextContent(
+      'Se borrarán todos sus temas y conceptos, y su audio en este dispositivo.',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(api.deleteNotebook).not.toHaveBeenCalled();
 

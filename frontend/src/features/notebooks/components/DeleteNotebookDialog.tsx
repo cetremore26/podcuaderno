@@ -29,7 +29,10 @@ export function DeleteNotebookDialog({
       onClose={onClose}
     >
       {errorMessage ? <Alert tone="error">{errorMessage}</Alert> : null}
-      <p>Se borrarán todos sus temas y conceptos. No se puede deshacer.</p>
+      <p>
+        Se borrarán todos sus temas y conceptos, y su audio en este dispositivo. No se puede
+        deshacer.
+      </p>
       <div className="dialog__actions">
         <Button variant="secondary" onClick={onClose}>
           Cancelar

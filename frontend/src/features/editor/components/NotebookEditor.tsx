@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { textToListen } from '@/core/audio/script/textToListen';
+import { NotebookAudioLink } from '@/features/generation';
 import { Alert } from '@/shared/components/Alert';
 import { Button } from '@/shared/components/Button';
 import { useEditor } from '../hooks/useEditor';
@@ -177,6 +179,13 @@ export function NotebookEditor({ notebook }: { readonly notebook: EditableNotebo
         <Alert>Recuperamos cambios que no se habían guardado. Los estamos guardando.</Alert>
       ) : null}
       <p className="muted">{formatEditorSummary(size)}</p>
+      <NotebookAudioLink
+        notebookId={notebook.id}
+        unsaved={status.state !== 'saved'}
+        hasText={topics.some((topic) =>
+          topic.concepts.some((concept) => textToListen(concept).trim() !== ''),
+        )}
+      />
       {topics.length === 0 ? (
         <p>Este cuaderno todavía no tiene temas.</p>
       ) : (

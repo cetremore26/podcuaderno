@@ -15,9 +15,13 @@ export async function previewFixtureNotes(
   await expect(page.getByRole('heading', { name: 'Revisa tus apuntes' })).toBeVisible();
 }
 
-/** Imports the Markdown fixture as a notebook with that title and returns the URL of its editor. */
-export async function importFixtureNotebook(page: Page, title: string): Promise<string> {
-  await previewFixtureNotes(page);
+/** Imports a fixture (the Markdown one by default) as a notebook with that title and returns the URL of its editor. */
+export async function importFixtureNotebook(
+  page: Page,
+  title: string,
+  fixture = 'apuntes-bases-de-datos.md',
+): Promise<string> {
+  await previewFixtureNotes(page, fixture);
   await page.getByLabel('Nombre del cuaderno').fill(title);
   await page.getByRole('button', { name: 'Guardar cuaderno' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();

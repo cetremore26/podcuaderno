@@ -77,4 +77,15 @@ describe('GenerationJournal', () => {
       expect(journal().read(), stored).toBeNull();
     }
   });
+
+  it('resumes without counting a close after the user went to another page', () => {
+    journal().started('F3', 1);
+    journal().segmentStarted('k1');
+    journal().left();
+    expect(journal().recover()).toEqual({ kind: 'resume' });
+    expect(journal().read()).toMatchObject({ state: 'left', interruptions: 0 });
+    journal().paused();
+    journal().left();
+    expect(journal().read()?.state).toBe('paused');
+  });
 });

@@ -2,7 +2,8 @@ import type { SegmentKey } from '@/core/audio/script/segmentKey';
 
 /** What a generation was doing when the page last saw it (ADR-0021 §12). */
 export interface JournalEntry {
-  readonly state: 'running' | 'paused';
+  /** `left`: the user went to another page of the app, which pauses without asking. */
+  readonly state: 'running' | 'paused' | 'left';
   readonly voice: string;
   readonly speed: number;
   /** The segment being generated, or null before the first one. */
@@ -31,7 +32,7 @@ function isEntry(value: unknown): value is JournalEntry {
   return (
     typeof entry === 'object' &&
     entry !== null &&
-    (entry.state === 'running' || entry.state === 'paused') &&
+    (entry.state === 'running' || entry.state === 'paused' || entry.state === 'left') &&
     typeof entry.voice === 'string' &&
     typeof entry.speed === 'number' &&
     (entry.segment === null || typeof entry.segment === 'string') &&
@@ -66,6 +67,7 @@ export class GenerationJournal {
   recover(): ResumeDecision {
     const entry = this.read();
     if (!entry) return { kind: 'none' };
+    if (entry.state === 'left') return { kind: 'resume' };
     if (entry.state === 'paused') {
       return entry.interruptions >= MAX_INTERRUPTIONS
         ? { kind: 'stuck', segment: entry.segment }
@@ -101,6 +103,12 @@ export class GenerationJournal {
   paused(): void {
     const entry = this.read();
     if (entry) this.write({ ...entry, state: 'paused', interruptions: 0 });
+  }
+
+  /** Leaving the page pauses the generation; coming back resumes it, and it is not a close. */
+  left(): void {
+    const entry = this.read();
+    if (entry?.state === 'running') this.write({ ...entry, state: 'left' });
   }
 
   finished(): void {
