@@ -4,6 +4,7 @@ import type { ListeningSession, SampleRef } from './session';
 /** Samples live in their own OPFS folder, apart from the audiobooks («Borrar archivos temporales»). */
 export const LISTENING_DIRECTORY = 'spike-audio-escucha';
 const KEY = 'spike-audio.listening';
+const SELECTION_KEY = 'spike-audio.listening.voices';
 
 /** The voice label of the optional high anchor: the evaluator's own recording (plan §5.4). */
 export const ANCHOR_VOICE = 'ancla (grabación propia)';
@@ -34,6 +35,20 @@ export class ListeningStore {
     this.store.setItem(KEY, JSON.stringify(state));
   }
 
+  /** The voices last marked in «Preparar muestras», or `null` if none was ever saved. */
+  loadSelection(): string[] | null {
+    try {
+      const parsed: unknown = JSON.parse(this.store.getItem(SELECTION_KEY) ?? '');
+      return Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string') : null;
+    } catch {
+      return null;
+    }
+  }
+
+  saveSelection(voices: readonly string[]): void {
+    this.store.setItem(SELECTION_KEY, JSON.stringify(voices));
+  }
+
   saveSession(session: ListeningSession): void {
     const state = this.load();
     const others = state.sessions.filter((existing) => existing.label !== session.label);
@@ -59,7 +74,6 @@ export async function sampleUrl(code: string, mime = 'audio/wav'): Promise<strin
   return URL.createObjectURL(new Blob([file], { type: mime }));
 }
 
-export async function removeSamples(): Promise<void> {
-  const root = await navigator.storage.getDirectory();
-  await root.removeEntry(LISTENING_DIRECTORY, { recursive: true }).catch(() => undefined);
+export async function removeSample(code: string): Promise<void> {
+  await (await directory()).removeEntry(code).catch(() => undefined);
 }
