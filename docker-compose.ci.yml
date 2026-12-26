@@ -11,5 +11,8 @@ services:
       cache_to: ["type=gha,scope=backend,mode=max"]
   frontend:
     build:
+      # The E2E tests generate audio with the fast synthetic voice instead of downloading the model.
+      args:
+        VITE_VOICE_ENGINE: synthetic
       cache_from: ["type=gha,scope=frontend"]
       cache_to: ["type=gha,scope=frontend,mode=max"]
