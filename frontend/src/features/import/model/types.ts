@@ -1,9 +1,17 @@
-/** How the structure was found: the Markdown headings, or one concept per paragraph (HU-09). */
+/** How the structure was found: the Markdown headings or Word styles, or one concept per paragraph (HU-09). */
 export type StructureSource = 'HEADINGS' | 'PARAGRAPHS';
 
 /** Content that cannot be listened to and was left out of the preview. */
 export interface OmittedElement {
-  readonly kind: 'CODE_BLOCK' | 'IMAGE' | 'TABLE' | 'HTML';
+  readonly kind:
+    | 'CODE_BLOCK'
+    | 'IMAGE'
+    | 'TABLE'
+    | 'HTML'
+    | 'TEXT_BOX'
+    | 'EQUATION'
+    | 'FOOTNOTE'
+    | 'TABLE_OF_CONTENTS';
   readonly count: number;
 }
 

@@ -13,7 +13,7 @@ function businessRule(code: string): ApiError {
 
 describe('importErrorMessage', () => {
   it.each([
-    ['unsupported-file-type', 'Por ahora solo puedes subir archivos .txt o .md.'],
+    ['unsupported-file-type', 'Por ahora solo puedes subir archivos .txt, .md o .docx.'],
     [
       'unreadable-file',
       'No pudimos leer el archivo. Guárdalo como texto (UTF-8) y vuelve a intentarlo.',
@@ -29,6 +29,26 @@ describe('importErrorMessage', () => {
     ],
   ])('explains the business rule %s', (code, message) => {
     expect(importErrorMessage(businessRule(code))).toBe(message);
+  });
+
+  it('explains a document with a password', () => {
+    expect(importErrorMessage(businessRule('protected-file'), true)).toBe(
+      'El documento tiene contraseña. Quítala en Word (Archivo > Información > Proteger documento) y vuelve a subirlo.',
+    );
+  });
+
+  it.each([
+    [
+      'unreadable-file',
+      'No pudimos leer el archivo de Word. Ábrelo en Word y guárdalo de nuevo como .docx.',
+    ],
+    [
+      'too-many-concepts',
+      'Tus apuntes se dividen en más de 5.000 conceptos. Usa los estilos Título 1 y Título 2 o divídelos en varios cuadernos.',
+    ],
+    ['empty-document', 'No encontramos texto en tus apuntes.'],
+  ])('gives its own advice for the rule %s of a Word file', (code, message) => {
+    expect(importErrorMessage(businessRule(code), true)).toBe(message);
   });
 
   it('explains oversized files, also when nginx answers without problem details', () => {

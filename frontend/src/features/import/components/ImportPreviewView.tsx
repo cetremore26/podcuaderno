@@ -11,15 +11,47 @@ import type { ImportPreview } from '../model/types';
 
 interface ImportPreviewViewProps {
   readonly preview: ImportPreview;
+  /** The notes came from a Word file, so the structure was found with its styles (sketch B33). */
+  readonly word: boolean;
   readonly saving: boolean;
   readonly errorMessage?: string;
   readonly onSave: (title: string) => void;
   readonly onBack: () => void;
 }
 
-/** Second step of the import (sketches B13 to B15): the detected structure, the title and the save button. */
+const PARAGRAPHS_RESULT =
+  'Creamos un tema con un concepto por párrafo, y cada uno lleva sus primeras 6 palabras como título.';
+
+/** How the structure was found: the headings of Markdown or the styles of Word, or one concept per paragraph. */
+function StructureNotice({
+  structure,
+  word,
+}: {
+  readonly structure: ImportPreview['structure'];
+  readonly word: boolean;
+}) {
+  if (structure === 'HEADINGS') {
+    return (
+      <Alert tone="success">
+        {word
+          ? 'Usamos los estilos de tu Word: Título 1 para los temas y Título 2 para los conceptos.'
+          : 'Usamos tus títulos: # para los temas y ## para los conceptos.'}
+      </Alert>
+    );
+  }
+  return (
+    <Alert>
+      {word
+        ? `Tu documento no usa los estilos Título 1 y Título 2. ${PARAGRAPHS_RESULT}`
+        : `Tus apuntes no tienen títulos. ${PARAGRAPHS_RESULT}`}
+    </Alert>
+  );
+}
+
+/** Second step of the import (sketches B13 to B15 and B33): the detected structure, the title and the save button. */
 export function ImportPreviewView({
   preview,
+  word,
   saving,
   errorMessage,
   onSave,
@@ -46,14 +78,7 @@ export function ImportPreviewView({
       <h1 ref={heading} tabIndex={-1}>
         Revisa tus apuntes
       </h1>
-      {preview.structure === 'HEADINGS' ? (
-        <Alert tone="success">Usamos tus títulos: # para los temas y ## para los conceptos.</Alert>
-      ) : (
-        <Alert>
-          Tus apuntes no tienen títulos. Creamos un tema con un concepto por párrafo, y cada uno
-          lleva sus primeras 6 palabras como título.
-        </Alert>
-      )}
+      <StructureNotice structure={preview.structure} word={word} />
       <p className="muted">
         {formatOutlineSummary(preview.topicCount, preview.conceptCount, preview.characterCount)}
       </p>

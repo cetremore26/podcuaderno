@@ -150,12 +150,43 @@ describe('ImportPage', () => {
     await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
 
     expect(
-      await screen.findByText('Por ahora solo puedes subir archivos .txt o .md.'),
+      await screen.findByText('Por ahora solo puedes subir archivos .txt, .md o .docx.'),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Archivo')).toHaveAccessibleDescription(
-      '.txt o .md, hasta 5 MB Por ahora solo puedes subir archivos .txt o .md.',
+      '.txt, .md o .docx, hasta 5 MB Por ahora solo puedes subir archivos .txt, .md o .docx.',
     );
     expect(api.importFile).not.toHaveBeenCalled();
+  });
+
+  it('asks to save an old Word file as .docx without calling the server', async () => {
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['DOC'], 'clase-3.doc'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(
+      await screen.findByText(
+        '«clase-3.doc» es un Word antiguo. Ábrelo en Word y guárdalo como .docx.',
+      ),
+    ).toBeInTheDocument();
+    expect(api.importFile).not.toHaveBeenCalled();
+  });
+
+  it('accepts Word files in the file picker, also from the iPhone files app', async () => {
+    renderPage();
+
+    await chooseFileMode(user());
+
+    const accept = screen.getByLabelText('Archivo').getAttribute('accept') ?? '';
+    expect(accept.split(',')).toEqual(
+      expect.arrayContaining([
+        '.docx',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ]),
+    );
+    expect(screen.getByText(/sube un archivo \.txt, \.md o \.docx \(Word\)/)).toBeInTheDocument();
   });
 
   it('rejects a file over 5 MB without calling the server', async () => {
@@ -211,6 +242,48 @@ describe('ImportPage', () => {
     expect(screen.getByRole('button', { name: 'Ver vista previa' })).toBeEnabled();
   });
 
+  it('explains why a Word file could not be read', async () => {
+    api.importFile.mockRejectedValue(
+      new ApiError({
+        type: '/errors/business-rule',
+        title: 'Business rule violated',
+        status: 422,
+        code: 'unreadable-file',
+      }),
+    );
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['x'], 'clase-3.docx'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No pudimos leer el archivo de Word. Ábrelo en Word y guárdalo de nuevo como .docx.',
+    );
+  });
+
+  it('asks to remove the password of a protected Word file', async () => {
+    api.importFile.mockRejectedValue(
+      new ApiError({
+        type: '/errors/business-rule',
+        title: 'Business rule violated',
+        status: 422,
+        code: 'protected-file',
+      }),
+    );
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['x'], 'clase-3.docx'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'El documento tiene contraseña. Quítala en Word (Archivo > Información > Proteger documento) y vuelve a subirlo.',
+    );
+  });
+
   it('shows the detected topics and concepts with the title to confirm', async () => {
     api.importText.mockResolvedValue(headingsPreview);
     renderPage();
@@ -235,6 +308,53 @@ describe('ImportPage', () => {
     expect(within(topic).getByText('Tablas')).toBeInTheDocument();
     expect(within(topic).getByText('(sin texto)')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Importar apuntes' })).toBeNull();
+  });
+
+  it('explains the Word styles it used and the Word elements it left out', async () => {
+    api.importFile.mockResolvedValue({
+      ...headingsPreview,
+      suggestedTitle: 'Bases de datos',
+      omitted: [
+        { kind: 'TABLE', count: 2 },
+        { kind: 'IMAGE', count: 3 },
+        { kind: 'TABLE_OF_CONTENTS', count: 1 },
+      ],
+    });
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['PK'], 'clase-3.docx'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(await screen.findByRole('heading', { name: 'Revisa tus apuntes' })).toBeVisible();
+    expect(
+      screen.getByText(
+        'Usamos los estilos de tu Word: Título 1 para los temas y Título 2 para los conceptos.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'No incluimos 2 tablas, 3 imágenes y 1 índice porque no se pueden escuchar. Si una tabla tiene algo importante, escríbelo en el editor.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre del cuaderno')).toHaveValue('Bases de datos');
+  });
+
+  it('explains the paragraph structure of a Word file without heading styles', async () => {
+    api.importFile.mockResolvedValue(paragraphsPreview);
+    renderPage();
+    const events = user();
+
+    await chooseFileMode(events);
+    await events.upload(screen.getByLabelText('Archivo'), new File(['PK'], 'clase-3.docx'));
+    await events.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+
+    expect(
+      await screen.findByText(
+        'Tu documento no usa los estilos Título 1 y Título 2. Creamos un tema con un concepto por párrafo, y cada uno lleva sus primeras 6 palabras como título.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('explains the paragraph structure of notes without headings (HU-09)', async () => {
