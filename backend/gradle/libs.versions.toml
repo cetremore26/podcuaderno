@@ -9,7 +9,7 @@ palantir-java-format = "2.103.0"
 jacoco = "0.8.16"
 bouncycastle = "1.87"
 commonmark = "0.33.0"
-poi = "5.5.1"
+poi = "6.0.1"
 
 [libraries]
 springdoc-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
